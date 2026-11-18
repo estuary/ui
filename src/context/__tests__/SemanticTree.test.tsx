@@ -10,6 +10,7 @@ import {
     PageViewTracker,
     SemanticTreeProvider,
 } from 'src/context/SemanticTree';
+import { captureAnonymousId, clearAnonymousId } from 'src/services/anonymousId';
 
 const { userState } = vi.hoisted(() => ({
     userState: { user: null as { id: string } | null },
@@ -41,6 +42,7 @@ beforeEach(() => {
     fetchMock.mockReset().mockResolvedValue({ ok: true });
     vi.stubGlobal('fetch', fetchMock);
     userState.user = null;
+    clearAnonymousId();
     window.history.replaceState(null, '', '/login?grantToken=secret#token');
 });
 
@@ -98,6 +100,7 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
                 origin: window.location.origin,
                 pathname: '/login',
                 user_id: null,
+                anonymous_id: null,
                 branches: ['Estuary'],
                 event_id: expect.any(String),
                 timestamp: expect.any(String),
@@ -118,5 +121,38 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
     expect(JSON.stringify(events)).not.toMatch(
         /grantToken|secret|private|#token/
     );
+    unmount();
+});
+
+it('keeps the marketing handoff ID on page views after login', () => {
+    const anonymousId = 'marketing-visitor-123';
+    window.history.replaceState(null, '', `/login#distinct_id=${anonymousId}`);
+    captureAnonymousId();
+
+    const { unmount } = render(
+        <SemanticTreeProvider>
+            <BrowserRouter>
+                <PageViewTracker />
+                <Navigation />
+            </BrowserRouter>
+        </SemanticTreeProvider>
+    );
+
+    userState.user = { id: 'user-123' };
+    fireEvent.click(screen.getByText('Admin'));
+
+    act(() => vi.runOnlyPendingTimers());
+    expect(getPostedEvents()).toEqual([
+        expect.objectContaining({
+            pathname: '/login',
+            user_id: null,
+            anonymous_id: anonymousId,
+        }),
+        expect.objectContaining({
+            pathname: '/admin',
+            user_id: 'user-123',
+            anonymous_id: anonymousId,
+        }),
+    ]);
     unmount();
 });

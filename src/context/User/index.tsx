@@ -2,11 +2,10 @@ import type { BaseComponentProps } from 'src/types';
 
 import { useEffect } from 'react';
 
-import { useShallow } from 'zustand/react/shallow';
-
 import { usePostHog } from '@posthog/react';
 
 import { useUserStore } from 'src/context/User/useUserContextStore';
+import { clearAnonymousId } from 'src/services/anonymousId';
 import {
     getUserDetails,
     logRocketConsole,
@@ -17,14 +16,10 @@ import { CustomEvents } from 'src/services/types';
 
 const UserStoreProvider = ({ children }: BaseComponentProps) => {
     const postHog = usePostHog();
-    const [setInitialized, setSession, setUser, setUserDetails] = useUserStore(
-        useShallow((state) => [
-            state.setInitialized,
-            state.setSession,
-            state.setUser,
-            state.setUserDetails,
-        ])
-    );
+    const setInitialized = useUserStore((state) => state.setInitialized);
+    const setSession = useUserStore((state) => state.setSession);
+    const setUser = useUserStore((state) => state.setUser);
+    const setUserDetails = useUserStore((state) => state.setUserDetails);
 
     useEffect(() => {
         // This listens for all events including sign in and sign out
@@ -46,6 +41,12 @@ const UserStoreProvider = ({ children }: BaseComponentProps) => {
                         trigger: 'UserContext:session',
                     });
                     postHog.reset();
+                    // Only on a real sign out: this branch also runs for a
+                    // visitor's initial, session-less page load, which is
+                    // exactly when the handoff ID must be kept.
+                    if (event === 'SIGNED_OUT') {
+                        clearAnonymousId();
+                    }
                     return;
                 }
 

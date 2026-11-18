@@ -7,15 +7,21 @@ import { useLocation } from 'react-router-dom';
 import { Branch, consoleLogAdapter, SemanticConfig } from 'react-semantic-tree';
 
 import { useUserStore } from 'src/context/User/useUserContextStore';
+import { captureAnonymousId, getAnonymousId } from 'src/services/anonymousId';
 import { createSemanticEventBatcher } from 'src/services/semanticEventBatcher';
 import { getAnalyticsEndpoint, isProduction } from 'src/utils/env-utils';
 
 const eventBatcher = createSemanticEventBatcher(getAnalyticsEndpoint());
 
+// Read the marketing handoff at module load, before routing or auth redirects
+// can replace the URL.
+captureAnonymousId();
+
 const reservedMetadataKeys = [
     'origin',
     'pathname',
     'user_id',
+    'anonymous_id',
     'branches',
     'event_id',
     'timestamp',
@@ -34,6 +40,8 @@ const adapter = (
         origin,
         pathname,
         user_id: useUserStore.getState().user?.id ?? null,
+        // Sent alongside user_id after login so the two can be linked.
+        anonymous_id: getAnonymousId(),
     };
 
     if (!isProduction) {
