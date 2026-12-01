@@ -39,7 +39,9 @@ describe('sanitizeUrl', () => {
     it('cleans a param appended after a nested redirect', () => {
         // A literal "?" inside a query value belongs to that value
         expect(
-            sanitizeUrl('https://example.com/auth?redirect_to=%2Fhome?grantToken=abc')
+            sanitizeUrl(
+                'https://example.com/auth?redirect_to=%2Fhome?grantToken=abc'
+            )
         ).toBe(
             `https://example.com/auth?redirect_to=${encodeURIComponent('/home')}`
         );
