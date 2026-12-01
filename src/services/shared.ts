@@ -5,7 +5,7 @@ import type { UserDetails } from 'src/types';
 import { isEmpty } from 'lodash';
 import LogRocket from 'logrocket';
 
-import { sanitizeLogValue } from 'src/services/sanitize';
+import { sanitizeRecordedValue } from 'src/services/sanitize';
 import { isProduction } from 'src/utils/env-utils';
 
 export const DEFAULT_FILTER = '__unknown__';
@@ -45,7 +45,7 @@ export const getUserDetails = (
 };
 
 export const logRocketConsole = (message: string, ...props: any[]) => {
-    const sanitizedProps = sanitizeLogValue(props);
+    const sanitizedProps = sanitizeRecordedValue(props);
 
     LogRocket.log(message, sanitizedProps);
 
@@ -59,7 +59,7 @@ export const logRocketEvent = (
     event: CustomEvents | KnownEvents | (string & {}),
     eventProperties?: any
 ) => {
-    const sanitizedProperties = sanitizeLogValue(eventProperties);
+    const sanitizedProperties = sanitizeRecordedValue(eventProperties);
 
     if (!isProduction && import.meta.env.VITE_LOG_LR_EVENTS === 'true') {
         console.log(`lr:event:"${event}"`, sanitizedProperties);

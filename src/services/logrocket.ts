@@ -5,7 +5,11 @@ import { isEmpty } from 'lodash';
 import LogRocket from 'logrocket';
 
 import { OAUTH_OPERATIONS } from 'src/api/shared';
-import { MASKED, maskKeys, sanitizeUrl } from 'src/services/sanitize';
+import {
+    MASKED,
+    sanitizeRecordedValue,
+    sanitizeUrl,
+} from 'src/services/sanitize';
 import { DEFAULT_FILTER, getUserDetails } from 'src/services/shared';
 import {
     getLogRocketSettings,
@@ -191,14 +195,16 @@ const maskContent = (requestResponse: any) => {
         ) {
             requestResponse.body = `${MASKED}_${parsedBody?.operation}`;
         } else if (parsedBody && typeof parsedBody === 'object') {
-            const maskedBody = maskKeys(parsedBody, MASKED);
+            const sanitizedBody = sanitizeRecordedValue(parsedBody);
 
-            if (maskedBody !== parsedBody) {
+            if (sanitizedBody !== parsedBody) {
                 requestResponse.body =
                     typeof requestResponse.body === 'string'
-                        ? JSON.stringify(maskedBody)
-                        : maskedBody;
+                        ? JSON.stringify(sanitizedBody)
+                        : sanitizedBody;
             }
+        } else if (typeof requestResponse.body === 'string') {
+            requestResponse.body = sanitizeRecordedValue(requestResponse.body);
         }
     }
 
@@ -222,6 +228,10 @@ const maskContent = (requestResponse: any) => {
             maskHeaderKeys,
             'mask'
         );
+    }
+
+    if (typeof requestResponse.url === 'string') {
+        requestResponse.url = sanitizeUrl(requestResponse.url);
     }
 
     return requestResponse;
