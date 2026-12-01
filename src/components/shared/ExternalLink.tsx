@@ -15,6 +15,15 @@ interface Props extends ExternalLinkOptions {
     link: string;
 }
 
+function isEstuaryLink(link: string) {
+    try {
+        const { hostname } = new URL(link);
+        return hostname === 'estuary.dev' || hostname.endsWith('.estuary.dev');
+    } catch {
+        return false;
+    }
+}
+
 function ExternalLink({ label, link, sx }: Props) {
     const { ref } = useLeaf(label, { href: link });
     const onClick = (event: MouseEvent) => {
@@ -26,7 +35,8 @@ function ExternalLink({ label, link, sx }: Props) {
             ref={ref}
             href={link}
             target="_blank"
-            rel="noopener noreferrer"
+            // Preserve referral attribution for docs and other Estuary sites.
+            rel={isEstuaryLink(link) ? 'noopener' : 'noopener noreferrer'}
             onClick={onClick}
             sx={{
                 'display': 'inline-flex',
