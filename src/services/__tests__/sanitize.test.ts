@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { maskKeys, sanitizeUrl } from 'src/services/sanitize';
+import {
+    MASKED,
+    maskKeys,
+    sanitizeLogValue,
+    sanitizeUrl,
+} from 'src/services/sanitize';
 
-const MASK = '**MASKED**';
+const MASK = MASKED;
 
 describe('sanitizeUrl', () => {
     it('removes the fragment', () => {
@@ -64,5 +69,63 @@ describe('maskKeys', () => {
     it('returns the same reference when nothing changes', () => {
         const input = { id: 1, logs_token: 'kept' };
         expect(maskKeys(input, MASK)).toBe(input);
+    });
+});
+
+describe('sanitizeLogValue', () => {
+    it('cleans relative paths and keeps other params', () => {
+        expect(sanitizeLogValue({ to: '/?grantToken=abc&keep=1' })).toEqual({
+            to: '/?keep=1',
+        });
+        expect(sanitizeLogValue({ to: '/home?grantToken=abc' })).toEqual({
+            to: '/home',
+        });
+    });
+
+    it('cleans location-shaped objects at any depth', () => {
+        const location = {
+            pathname: '/home',
+            search: '?grantToken=abc',
+            hash: '#a=1&b=2',
+            state: { from: { pathname: '/x', search: '?token=t&tab=2' } },
+        };
+
+        expect(sanitizeLogValue([{ from: location }])).toEqual([
+            {
+                from: {
+                    pathname: '/home',
+                    search: '',
+                    hash: '',
+                    state: { from: { pathname: '/x', search: '?tab=2' } },
+                },
+            },
+        ]);
+    });
+
+    it('converts URL objects to cleaned strings', () => {
+        const url = new URL('https://example.com/next?token=abc&orig=1');
+        expect(sanitizeLogValue({ url })).toEqual({
+            url: 'https://example.com/next?orig=1',
+        });
+    });
+
+    it('masks listed keys', () => {
+        expect(sanitizeLogValue({ token: 'abc', id: 1 })).toEqual({
+            token: MASKED,
+            id: 1,
+        });
+    });
+
+    it('leaves plain text and pointer-style fragments alone', () => {
+        const input = {
+            message: 'Something failed?',
+            pointer: '#/properties/name',
+            path: '/properties/name',
+        };
+        expect(sanitizeLogValue(input)).toBe(input);
+    });
+
+    it('handles undefined', () => {
+        expect(sanitizeLogValue(undefined)).toBeUndefined();
     });
 });

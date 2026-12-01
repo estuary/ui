@@ -1,7 +1,9 @@
 import { isPlainObject } from 'lodash';
 
+export const MASKED = '**MASKED**';
+
 // Query params removed from recorded URLs
-const strippedParams = ['grantToken', 'request', 'code', 'state'];
+const strippedParams = ['code', 'grantToken', 'request', 'state', 'token'];
 
 // Keys whose values are never recorded, at any depth. Compared case-insensitively.
 const maskedKeys = new Set(
@@ -21,6 +23,8 @@ const maskedKeys = new Set(
         'token',
     ].map((key) => key.toLowerCase())
 );
+
+const absoluteUrlPattern = /^https?:\/\//i;
 
 // Removes the fragment and the stripped params. Returns the input unchanged
 //  when there is nothing to remove or it does not parse as a URL.
@@ -45,6 +49,49 @@ export const sanitizeUrl = (url: string): string => {
 
     return parsed.toString();
 };
+
+// Like sanitizeUrl but also handles paths ("/a?b=c"), bare queries ("?b=c") and
+//  bare fragments holding params ("#b=c"). Any other string is returned unchanged.
+const sanitizeUrlLike = (value: string): string => {
+    if (absoluteUrlPattern.test(value)) {
+        return sanitizeUrl(value);
+    }
+
+    if (value.startsWith('#')) {
+        return value.includes('=') ? '' : value;
+    }
+
+    if (!value.startsWith('/') && !value.startsWith('?')) {
+        return value;
+    }
+
+    const hashIndex = value.indexOf('#');
+    const withoutHash = hashIndex === -1 ? value : value.slice(0, hashIndex);
+
+    const queryIndex = withoutHash.indexOf('?');
+    if (queryIndex === -1) {
+        return withoutHash;
+    }
+
+    const params = new URLSearchParams(withoutHash.slice(queryIndex + 1));
+    const present = strippedParams.filter((param) => params.has(param));
+
+    if (present.length === 0) {
+        return withoutHash;
+    }
+
+    present.forEach((param) => params.delete(param));
+
+    const path = withoutHash.slice(0, queryIndex);
+    const query = params.toString();
+
+    return query ? `${path}?${query}` : path;
+};
+
+const isMaskedEntry = (key: string | null, el: unknown) =>
+    key !== null &&
+    maskedKeys.has(key.toLowerCase()) &&
+    (typeof el === 'string' || typeof el === 'number');
 
 // Walks arrays and plain objects, returning the same reference for anything
 //  the visitor did not change.
@@ -81,11 +128,29 @@ const walk = (
 // Replaces the value of every masked key with `mask`
 export const maskKeys = <T>(value: T, mask: string): T => {
     const visit = (key: string | null, el: unknown): unknown =>
-        key !== null &&
-        maskedKeys.has(key.toLowerCase()) &&
-        (typeof el === 'string' || typeof el === 'number')
-            ? mask
-            : walk(el, visit);
+        isMaskedEntry(key, el) ? mask : walk(el, visit);
+
+    return visit(null, value) as T;
+};
+
+// For values passed to console and event logging: masks keys like maskKeys and
+//  cleans every URL-like string and URL object like sanitizeUrl.
+export const sanitizeLogValue = <T>(value: T): T => {
+    const visit = (key: string | null, el: unknown): unknown => {
+        if (isMaskedEntry(key, el)) {
+            return MASKED;
+        }
+
+        if (typeof el === 'string') {
+            return sanitizeUrlLike(el);
+        }
+
+        if (el instanceof URL) {
+            return sanitizeUrl(el.href);
+        }
+
+        return walk(el, visit);
+    };
 
     return visit(null, value) as T;
 };

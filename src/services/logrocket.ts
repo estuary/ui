@@ -5,7 +5,7 @@ import { isEmpty } from 'lodash';
 import LogRocket from 'logrocket';
 
 import { OAUTH_OPERATIONS } from 'src/api/shared';
-import { maskKeys, sanitizeUrl } from 'src/services/sanitize';
+import { MASKED, maskKeys, sanitizeUrl } from 'src/services/sanitize';
 import { DEFAULT_FILTER, getUserDetails } from 'src/services/shared';
 import {
     getLogRocketSettings,
@@ -24,7 +24,6 @@ type ParsedBody = any | undefined;
 const logRocketSettings = getLogRocketSettings();
 
 export const MISSING = '**MISSING**';
-export const MASKED = '**MASKED**';
 
 const completelyIgnoredURLs = [
     // Consent tickets and authorization callbacks must not be recorded.
