@@ -48,7 +48,7 @@ interface LinkProps {
     isOpen?: boolean;
 }
 
-export const NavLink = ({ icon, title, link, isOpen }: LinkProps) => {
+const NavLink = ({ icon, title, link, isOpen }: LinkProps) => {
     const { ref } = useLeaf(title);
     const resolved = useResolvedPath(link);
     const selected = Boolean(useMatch({ path: resolved.pathname, end: false }));
@@ -109,7 +109,7 @@ export const NavButton = forwardRef<HTMLDivElement, ButtonProps>(
     }
 );
 
-/** @deprecated Prefer the named `NavLink` export with a pre-translated title */
+// Translate the title message ID before rendering the navigation link.
 const NavLinkWrapper = ({ title, ...props }: LinkProps) => {
     const intl = useIntl();
 

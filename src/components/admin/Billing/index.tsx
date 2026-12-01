@@ -206,7 +206,14 @@ function BillingDetails({
             </Grid>
 
             <Grid size={{ xs: 12 }}>
-                <Stack spacing={3} divider={<Divider />}>
+                <Stack
+                    spacing={3}
+                    // Semantic branches use display: contents, so Stack's default
+                    // child margins have no effect on their wrappers. Use gap to
+                    // space the rendered sections and divider instead.
+                    useFlexGap
+                    divider={<Divider />}
+                >
                     <BillingContactSection canEdit={canEdit} />
                     <PaymentMethods
                         canEdit={canEdit}
