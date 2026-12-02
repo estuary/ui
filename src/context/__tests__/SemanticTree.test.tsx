@@ -94,7 +94,7 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
     expect(events).toEqual(
         expect.arrayContaining([
             {
-                eventType: 'page_view',
+                eventType: '$pageview',
                 origin: window.location.origin,
                 pathname: '/login',
                 user_id: null,
@@ -103,12 +103,12 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
                 timestamp: expect.any(String),
             },
             expect.objectContaining({
-                eventType: 'page_view',
+                eventType: '$pageview',
                 pathname: '/admin',
                 user_id: 'user-123',
             }),
             expect.objectContaining({
-                eventType: 'page_view',
+                eventType: '$pageview',
                 pathname: '/login',
                 user_id: 'user-123',
             }),
