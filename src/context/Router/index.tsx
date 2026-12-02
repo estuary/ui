@@ -28,6 +28,7 @@ import AuthenticatedLayout from 'src/context/Router/AuthenticatedLayout';
 import CapturesTable from 'src/context/Router/CapturesTable';
 import MaterializationsTable from 'src/context/Router/MaterializationsTable';
 import RequireAuth from 'src/context/Router/RequireAuth';
+import { PageViewTracker } from 'src/context/SemanticTree';
 import { WorkflowContextProvider } from 'src/context/Workflow';
 import { OAuthPopup } from 'src/hooks/forks/react-use-oauth2/components';
 import Admin from 'src/pages/Admin';
@@ -101,7 +102,14 @@ const SecretDropboxRoute = lazy(() =>
 
 const router = createBrowserRouter(
     createRoutesFromElements(
-        <Route>
+        <Route
+            element={
+                <>
+                    <PageViewTracker />
+                    <Outlet />
+                </>
+            }
+        >
             <Route
                 path={unauthenticatedRoutes.path}
                 element={
@@ -693,7 +701,9 @@ const router = createBrowserRouter(
                         path={authenticatedRoutes.admin.path}
                         element={
                             <Branch label="Admin">
-                                <AdminTabs />
+                                <Branch label="Tab Nav">
+                                    <AdminTabs />
+                                </Branch>
                                 <Outlet />
                             </Branch>
                         }

@@ -1,8 +1,9 @@
-import type { LoggerAdapter } from 'react-semantic-tree';
+import type { JsonObject } from 'react-semantic-tree';
 import type { BaseComponentProps } from 'src/types';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
+import { useLocation } from 'react-router-dom';
 import { Branch, consoleLogAdapter, SemanticConfig } from 'react-semantic-tree';
 
 import { useUserStore } from 'src/context/User/useUserContextStore';
@@ -21,12 +22,13 @@ const reservedMetadataKeys = [
     'metadata',
 ];
 
-const adapter: LoggerAdapter = (labels, metadata) => {
-    const {
-        origin,
-        pathname,
-        // search, <--- invite link tokens appear here - don't send
-    } = window.location;
+const adapter = (
+    labels: readonly string[],
+    metadata?: JsonObject,
+    pathname = window.location.pathname
+) => {
+    // Search params and hashes can contain tokens; only send origin and pathname.
+    const { origin } = window.location;
     const eventMetadata = {
         ...metadata,
         origin,
@@ -60,6 +62,20 @@ const events = {
     focus: false,
     visible: true,
 };
+
+export function PageViewTracker() {
+    const { pathname } = useLocation();
+    const previousPathname = useRef<string>();
+
+    useEffect(() => {
+        // Ignore query/hash changes and StrictMode's repeated mount effects.
+        if (previousPathname.current === pathname) return;
+        previousPathname.current = pathname;
+        adapter(['Estuary'], { eventType: '$pageview' }, pathname);
+    }, [pathname]);
+
+    return null;
+}
 
 export function SemanticTreeProvider({ children }: BaseComponentProps) {
     useEffect(() => {

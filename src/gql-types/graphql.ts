@@ -318,7 +318,10 @@ export type AutoDiscoverOutcome = {
   added: Array<DiscoverChange>;
   /** Errors that occurred during the discovery or evolution process. */
   errors: Array<Error>;
-  /** Bindings that were modified, either to change the schema or the collection key. */
+  /**
+   * Collections that were modified, either to change the schema or the collection key.
+   * Each is represented by one of its bindings.
+   */
   modified: Array<DiscoverChange>;
   /** The result of publishing the discovered changes, if a publication was attempted. */
   publishResult?: Maybe<JobStatus>;
@@ -1716,6 +1719,8 @@ export type MutationRoot = {
    * could grant anyone. (Human-user grant creation still lives in
    * PostgREST; when it migrates to GraphQL it should gate on this same
    * CreateGrant capability.)
+   *
+   * The account's tenant must be paid.
    */
   addServiceAccountGrant: ServiceAccount;
   /**
@@ -1733,7 +1738,8 @@ export type MutationRoot = {
    * as an `Authorization: Bearer` credential or exchange it for a 1-hour
    * access token via `POST /api/v1/auth/token`.
    *
-   * The caller must have CreateApiKey on the account's catalog name.
+   * The caller must have CreateApiKey on the account's catalog name. The
+   * account's tenant must be paid.
    */
   createApiKey: CreateApiKeyResult;
   createBillingSetupIntent: CreateBillingSetupIntentPayload;
@@ -1748,6 +1754,8 @@ export type MutationRoot = {
    * Create an invite link that grants access to a catalog prefix.
    *
    * The caller must have ManageInviteLinks capability on the catalog prefix.
+   * The prefix's tenant must be paid. A self-serve tenant is paid once it
+   * has a payment method.
    * Share the returned token with the intended recipient out-of-band.
    */
   createInviteLink: InviteLink;
@@ -1775,7 +1783,9 @@ export type MutationRoot = {
    * account's user_grants, which may span multiple prefixes.
    *
    * The caller must have CreateServiceAccount on the catalog name AND
-   * CreateGrant on each granted prefix. Creates an auth.users row, an
+   * CreateGrant on each granted prefix. The catalog name's tenant must be
+   * paid. A self-serve tenant is paid once it has a payment method. Creates
+   * an auth.users row, an
    * internal.service_accounts row, and a user_grants row per requested
    * grant.
    */
@@ -1825,6 +1835,8 @@ export type MutationRoot = {
   /**
    * Redeem an invite link token, granting the caller access to the associated
    * catalog prefix with the specified capability.
+   *
+   * The invite link's tenant must be paid.
    */
   redeemInviteLink: RedeemInviteLinkResult;
   /**
