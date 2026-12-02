@@ -5,6 +5,7 @@ import type { UserDetails } from 'src/types';
 import { isEmpty } from 'lodash';
 import LogRocket from 'logrocket';
 
+import { sanitizeRecordedValue } from 'src/services/sanitize';
 import { isProduction } from 'src/utils/env-utils';
 
 export const DEFAULT_FILTER = '__unknown__';
@@ -44,10 +45,12 @@ export const getUserDetails = (
 };
 
 export const logRocketConsole = (message: string, ...props: any[]) => {
-    LogRocket.log(message, props);
+    const sanitizedProps = sanitizeRecordedValue(props);
+
+    LogRocket.log(message, sanitizedProps);
 
     if (!isProduction) {
-        console.log(message, props);
+        console.log(message, sanitizedProps);
     }
 };
 
@@ -56,8 +59,10 @@ export const logRocketEvent = (
     event: CustomEvents | KnownEvents | (string & {}),
     eventProperties?: any
 ) => {
+    const sanitizedProperties = sanitizeRecordedValue(eventProperties);
+
     if (!isProduction && import.meta.env.VITE_LOG_LR_EVENTS === 'true') {
-        console.log(`lr:event:"${event}"`, eventProperties);
+        console.log(`lr:event:"${event}"`, sanitizedProperties);
     }
     // !!! NO AUTO POSTHOG TRACKING HERE !!!
     // !!! NO AUTO POSTHOG TRACKING HERE !!!
@@ -70,7 +75,7 @@ export const logRocketEvent = (
     // !!! NO AUTO POSTHOG TRACKING HERE !!!
     // !!! NO AUTO POSTHOG TRACKING HERE !!!
     // !!! NO AUTO POSTHOG TRACKING HERE !!!
-    LogRocket.track(event, eventProperties);
+    LogRocket.track(event, sanitizedProperties);
 };
 
 const GRAPHQL_NETWORK_ERRORS = {
