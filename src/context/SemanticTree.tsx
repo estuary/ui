@@ -71,7 +71,7 @@ export function PageViewTracker() {
         // Ignore query/hash changes and StrictMode's repeated mount effects.
         if (previousPathname.current === pathname) return;
         previousPathname.current = pathname;
-        adapter(['Estuary'], { eventType: 'page_view' }, pathname);
+        adapter(['Estuary'], { eventType: '$pageview' }, pathname);
     }, [pathname]);
 
     return null;
