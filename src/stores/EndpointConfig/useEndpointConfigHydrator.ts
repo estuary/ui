@@ -11,7 +11,7 @@ import { useEntityWorkflow } from 'src/context/Workflow';
 import useGlobalSearchParams, {
     GlobalSearchParams,
 } from 'src/hooks/searchParams/useGlobalSearchParams';
-import { logRocketEvent } from 'src/services/shared';
+import { logRocketConsole, logRocketEvent } from 'src/services/shared';
 import { BASE_ERROR } from 'src/services/supabase';
 import { useEndpointConfigStore } from 'src/stores/EndpointConfig/Store';
 import { getEndpointConfig } from 'src/utils/connector-utils';
@@ -114,10 +114,24 @@ const useHydrateEndpointConfigDependentState = () => {
         // tell once its stored secrets aren't in it
         const { endpointSchema: resolvedSchema, secretNames } =
             useEndpointConfigStore.getState();
-        initializeSelectedOptions(
-            getSelectedOptions(resolvedSchema, parsedConfig.data, secretNames)
-        );
+        let selectedOptions: Record<string, number> = {};
+        try {
+            selectedOptions = getSelectedOptions(
+                resolvedSchema,
+                parsedConfig.data,
+                secretNames
+            );
+        } catch (error: unknown) {
+            // The schema has a reference that can't be followed. Without
+            // selected options, the form picks each union's option from the
+            // config, so the task still loads.
+            logRocketConsole(
+                'EndpointConfig: could not resolve union options',
+                error
+            );
+        }
 
+        initializeSelectedOptions(selectedOptions);
         return { error: null };
     };
 
