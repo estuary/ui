@@ -37,7 +37,7 @@ import {
 import { Annotations } from 'src/types/jsonforms';
 import { getIdTimestamp } from 'src/utils/flow-id-utils';
 import { toJsonPointer } from 'src/utils/schema-utils';
-import { isSecretSchema, replacesStoredSecret } from 'src/utils/secrets-utils';
+import { getOwnSecretName, isSecretSchema } from 'src/utils/secrets-utils';
 
 // Muted text, as in the design system's `--text-muted`
 const MUTED_TEXT_OPACITY = 0.55;
@@ -90,11 +90,13 @@ const SecretFieldRenderer = ({
     const value = typeof data === 'string' ? data : '';
     const multiline = (schema as any)[Annotations.multiline] === true;
     // Whether Next overwrites a stored secret with the typed value
-    const replacesStored = replacesStoredSecret(
-        catalogName,
-        pointer,
-        activeSecretNames,
-        savedSecretNames
+    const replacesStored = Boolean(
+        getOwnSecretName(
+            catalogName,
+            pointer,
+            activeSecretNames,
+            savedSecretNames
+        )
     );
     // A stored secret is the field's value, so it has nothing to report. JSON
     // Forms can still have an error from before its schema caught up.

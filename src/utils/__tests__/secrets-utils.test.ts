@@ -1,6 +1,6 @@
 import type { Schema } from 'src/types';
 
-import { get } from 'lodash';
+import { escapeRegExp, get } from 'lodash';
 import { beforeAll, describe, expect, test } from 'vitest';
 
 import { getDereffedSchema } from 'src/services/jsonforms';
@@ -15,10 +15,10 @@ import {
 } from 'src/utils/schema-utils';
 import {
     buildSecretsWrite,
-    getSecretName,
     hasArraySecret,
     isSecretSchema,
     toFormSchema,
+    toSecretNames,
 } from 'src/utils/secrets-utils';
 
 const SECRET = { secret: true };
@@ -232,14 +232,20 @@ beforeAll(async () => {
 });
 
 const TASK = 'acmeCo/task';
-const nameAt = (pointer: string) => getSecretName(TASK, pointer);
+// A new secret name: the stem plus a random suffix
+const newName = (stem: string) =>
+    expect.stringMatching(new RegExp(`^${escapeRegExp(stem)}\\.[0-9a-f]{6}$`));
 
-// `stored` is pointers to secret names, as the store keeps them
+// `stored` and `saved` are pointers to secret names, as the store keeps them
 const write = (
     schema: Schema,
     config: Schema,
-    { stored = {} as Record<string, string>, isEdit = false } = {}
-) => buildSecretsWrite(schema, config, stored, TASK, isEdit);
+    {
+        stored = {} as Record<string, string>,
+        saved = {} as Record<string, string>,
+        isEdit = false,
+    } = {}
+) => buildSecretsWrite(schema, config, stored, saved, TASK, isEdit);
 
 describe('buildSecretsWrite', () => {
     describe('secret field defaults', () => {
@@ -260,12 +266,16 @@ describe('buildSecretsWrite', () => {
                 },
             });
 
-            expect(result.secrets).toEqual({
-                [nameAt('/credentials/client_id')]: '/credentials/client_id',
-                [nameAt('/credentials/client_secret')]:
-                    '/credentials/client_secret',
-                [nameAt('/credentials/refresh_token')]:
-                    '/credentials/refresh_token',
+            expect(toSecretNames(result.secrets)).toEqual({
+                '/credentials/client_id': newName(
+                    'acmeCo/secret-task.credentials.client_id'
+                ),
+                '/credentials/client_secret': newName(
+                    'acmeCo/secret-task.credentials.client_secret'
+                ),
+                '/credentials/refresh_token': newName(
+                    'acmeCo/secret-task.credentials.refresh_token'
+                ),
             });
             expect(result.values).toHaveLength(3);
             expect(result.config).toEqual({
@@ -285,12 +295,11 @@ describe('buildSecretsWrite', () => {
                 },
             });
 
-            expect(result.secrets).toEqual({
-                [nameAt('/credentials/api_secret')]: '/credentials/api_secret',
+            const name = 'acmeCo/secret-task.credentials.api_secret';
+            expect(toSecretNames(result.secrets)).toEqual({
+                '/credentials/api_secret': newName(name),
             });
-            expect(result.values).toEqual([
-                [nameAt('/credentials/api_secret'), 'x'],
-            ]);
+            expect(result.values).toEqual([[newName(name), 'x']]);
             expect(result.config).toEqual({
                 credentials: { option_title: 'Project Secret' },
             });
@@ -412,11 +421,14 @@ describe('buildSecretsWrite', () => {
             endpoint: 'http://es:9200',
             credentials: { username: 'elastic', password: 'new' },
         };
-        const name = 'acmeCo/secret-task-credentials-password-1qswi91';
+        const name = 'acmeCo/secret-task.credentials.password.0123ab';
 
-        test('replaces the secret the task gives the field', () => {
+        test.each([
+            ['in use', { stored: { '/credentials/password': name } }],
+            ['cleared', { saved: { '/credentials/password': name } }],
+        ])('replaces the secret the task gives the field, %s', (_, names) => {
             const result = write(schemas.elasticsearch, config, {
-                stored: { '/credentials/password': name },
+                ...names,
                 isEdit: true,
             });
 
@@ -427,17 +439,25 @@ describe('buildSecretsWrite', () => {
         test.each([
             ['in the same prefix', 'acmeCo/secret-other-task-password'],
             ['in another prefix', 'otherCo/secret'],
+            // `acmeCo/task-credentials`'s `/password`
+            [
+                'for a task whose task and field names join to the same text',
+                'acmeCo/secret-task-credentials.password.0123ab',
+            ],
         ])(
-            "never overwrites a secret the spec names %s, and takes the task's name instead",
+            'never overwrites a secret the spec names %s, and takes a new name instead',
             (_, stored) => {
                 const result = write(schemas.elasticsearch, config, {
                     stored: { '/credentials/password': stored },
                     isEdit: true,
                 });
+                const created = newName(
+                    'acmeCo/secret-task.credentials.password'
+                );
 
-                expect(result.values).toEqual([[name, 'new']]);
-                expect(result.secrets).toEqual({
-                    [name]: '/credentials/password',
+                expect(result.values).toEqual([[created, 'new']]);
+                expect(toSecretNames(result.secrets)).toEqual({
+                    '/credentials/password': created,
                 });
             }
         );
@@ -465,21 +485,5 @@ describe('hasArraySecret', () => {
         [false, 'an array without secrets', 'iceberg'],
     ])('returns %s for a schema with %s', (expected, _shape, key) => {
         expect(hasArraySecret(schemas[key])).toBe(expected);
-    });
-});
-
-describe('getSecretName', () => {
-    test('is <task prefix>secret-<task>-<field path joined by dashes>-<hash>', () => {
-        expect(getSecretName(TASK, '/credentials/password')).toMatch(
-            /^acmeCo\/secret-task-credentials-password-[0-9a-z]+$/
-        );
-    });
-
-    test('differs for two tasks whose task and field names join to the same text', () => {
-        expect(
-            getSecretName('acmeCo/source-postgres', '/credentials/password')
-        ).not.toBe(
-            getSecretName('acmeCo/source-postgres-credentials', '/password')
-        );
     });
 });
