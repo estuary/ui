@@ -18,6 +18,7 @@ import {
 export const ENABLE_RUNTIME_V2 = 'enable-runtime-v2';
 
 const NAME_CHARACTERS = /[^\p{Letter}\p{Number}\-_]/gu;
+const RANDOM_SUFFIX = /^[0-9a-f]{6}$/;
 // Stands in for a stored secret in a copy of the config, so it counts as
 // filled when telling which union option is selected. Never leaves here.
 const STORED_SECRET_PLACEHOLDER = '\u0000stored-secret';
@@ -46,22 +47,40 @@ const findSecretLocations = (
     });
 
 // A secret is a sibling of the task that uses it, e.g. `acmeCo/task`'s
-// `/credentials/password` is `acmeCo/secret-task-credentials-password-<hash>`.
-// The hash of the task name and pointer keeps names that read the same apart.
-export const getSecretName = (taskName: string, pointer: string) => {
+// `/credentials/password` is `acmeCo/secret-task.credentials.password.<random>`.
+// Dots are replaced within the task and field names, so they only separate
+// the parts. The random part is set once, so a task recreated under the same
+// name gets new secrets.
+const getSecretStem = (taskName: string, pointer: string) => {
     const tokens = toPath(pointer).map((token) =>
         token.replace(NAME_CHARACTERS, '_')
     );
     const prefix = getParentPrefix(taskName);
     const task = taskName.slice(prefix.length).replace(NAME_CHARACTERS, '_');
 
-    // Computes the djb2 hash (quick hash) of the name and field pointer to
-    // append to the secret name. This prevents conflicts across tasks in the
-    // unlikely event the combination of task name and field pointer is the same.
-    // `#` can't appear in a catalog name, so the input is unambiguous
-    const suffix = djb2Hash(`${taskName}#${pointer}`);
+    return `${prefix}secret-${task}.${tokens.join('.')}.`;
+};
 
-    return `${prefix}secret-${task}-${tokens.join('-')}-${suffix}`;
+const createSecretName = (taskName: string, pointer: string) =>
+    `${getSecretStem(taskName, pointer)}${crypto.randomUUID().slice(0, 6)}`;
+
+// The task's own secret at `pointer`, from the first of `names` (pointers to
+// names) that has one. A name only counts when it's one the task and field
+// generate, so a spec can't point a typed value at another secret.
+export const getOwnSecretName = (
+    taskName: string,
+    pointer: string,
+    ...names: Record<string, string>[]
+) => {
+    const stem = getSecretStem(taskName, pointer);
+
+    return names
+        .map((byPointer) => byPointer[pointer])
+        .find(
+            (name) =>
+                name?.startsWith(stem) &&
+                RANDOM_SUFFIX.test(name.slice(stem.length))
+        );
 };
 
 interface SecretsWrite {
@@ -82,29 +101,17 @@ export const toSecretNames = (
         Object.entries(secrets ?? {}).map(([name, pointer]) => [pointer, name])
     );
 
-// Whether a value typed at `pointer` replaces a stored secret: the task's own
-// secret for the field, stored there or cleared from there since the last write
-export const replacesStoredSecret = (
-    catalogName: string,
-    pointer: string,
-    secretNames: Record<string, string>,
-    savedSecretNames: Record<string, string>
-) => {
-    const name = getSecretName(catalogName, pointer);
-
-    return secretNames[pointer] === name || savedSecretNames[pointer] === name;
-};
-
 // What writing `config` takes: values typed into secret fields are set as
 // secrets, and the stanza names those along with the stored secrets in
-// `secretNames` (pointers to names). A typed value is always set under the
-// name the task and field give, never one from the spec, so a spec can't point
-// it at another secret. On create, stored secrets under another prefix are
-// dropped.
+// `secretNames` (pointers to names). A typed value replaces the task's own
+// secret for the field, in use or cleared since the last write
+// (`savedSecretNames`), or else gets a new one. On create, stored secrets
+// under another prefix are dropped.
 export const buildSecretsWrite = (
     schema: Schema,
     config: Schema,
     secretNames: Record<string, string>,
+    savedSecretNames: Record<string, string>,
     catalogName: string,
     isEdit: boolean
 ): SecretsWrite => {
@@ -125,7 +132,13 @@ export const buildSecretsWrite = (
             return;
         }
 
-        const name = getSecretName(catalogName, pointer);
+        const name =
+            getOwnSecretName(
+                catalogName,
+                pointer,
+                secretNames,
+                savedSecretNames
+            ) ?? createSecretName(catalogName, pointer);
         values.push([name, value]);
         stanza[pointer] = name;
     });
@@ -329,13 +342,4 @@ export const toFormSchema = (
     storedPointers.forEach((pointer) => makeOptional(result, toPath(pointer)));
 
     return result;
-};
-
-const djb2Hash = (value: string) => {
-    let hash = 5381;
-    for (const character of value) {
-        hash = (hash * 33) ^ character.charCodeAt(0);
-    }
-
-    return (hash >>> 0).toString(36);
 };
