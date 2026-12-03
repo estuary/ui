@@ -22,12 +22,13 @@ function Row({ row, onOpen }: { row: DataPlaneNode; onOpen: () => void }) {
         row.cloudProvider,
         row.region
     );
-    const { ref } = useLeaf('Row', {
-        dataPlane: dataPlaneDisplayName,
-    });
+    // The row isn't clickable, so its buttons report the clicks.
+    const metadata = { dataPlane: dataPlaneDisplayName };
+    const { ref: copyRef } = useLeaf('Copy IPv4 Egress', metadata);
+    const { ref: detailsRef } = useLeaf('Data Plane Details', metadata);
 
     return (
-        <TableRow ref={ref} hover>
+        <TableRow hover>
             <TableCell>
                 <Stack direction="row" spacing={1} alignItems="center">
                     <DataPlaneIcon
@@ -61,6 +62,7 @@ function Row({ row, onOpen }: { row: DataPlaneNode; onOpen: () => void }) {
                     </Typography>
                     {ipv4 ? (
                         <CopyToClipboardButton
+                            ref={copyRef}
                             label={`Copy IPv4 egress ranges for ${dataPlaneDisplayName}`}
                             writeValue={ipv4}
                         />
@@ -69,6 +71,7 @@ function Row({ row, onOpen }: { row: DataPlaneNode; onOpen: () => void }) {
             </TableCell>
             <TableCell align="right">
                 <Button
+                    ref={detailsRef}
                     variant="text"
                     size="small"
                     aria-label={`Details for ${dataPlaneDisplayName}`}
