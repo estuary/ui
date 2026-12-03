@@ -209,6 +209,10 @@ export const DataPlanePicker = ({
                     alignItems: 'center',
                 },
                 '& fieldset': { border: 'none' },
+                '&.Mui-focused fieldset': {
+                    border: '2px solid',
+                    borderColor: 'primary.main',
+                },
             }}
         >
             {groups.flatMap((group, index) => [
