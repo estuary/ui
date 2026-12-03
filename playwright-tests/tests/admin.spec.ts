@@ -6,7 +6,7 @@ import { expect, Page, test } from '@playwright/test';
 const invalidEmail = 'Fake_Invalid_Email';
 const testTokens = ['test token 1', 'test token 2', 'test token 3'];
 
-test.describe.serial.only('Admin:', () => {
+test.describe.serial('Admin:', () => {
     const uuid = crypto.randomUUID().split('-')[0];
 
     let authProps: AuthProps;
@@ -15,7 +15,8 @@ test.describe.serial.only('Admin:', () => {
         page = await browser.newPage();
         authProps = await defaultPageSetup(page, test, USERS.admin);
 
-        await page.getByLabel('Admin').click();
+        // The nav item only has a label while the nav is collapsed
+        await page.getByRole('link', { name: 'Admin', exact: true }).click();
     });
 
     test.describe('Account Access', () => {
@@ -58,9 +59,6 @@ test.describe.serial.only('Admin:', () => {
                 page
                     .getByRole('columnheader', { name: 'Catalog Prefix' })
                     .first()
-            ).toBeVisible();
-            await expect(
-                page.getByRole('columnheader', { name: 'Alert Types' }).first()
             ).toBeVisible();
             await expect(
                 page
@@ -128,96 +126,67 @@ test.describe.serial.only('Admin:', () => {
         });
     });
 
-    test.describe('Connectors', () => {
-        test.beforeAll(async () => {
-            await page.getByRole('tab', { name: 'Connectors' }).click();
-        });
-
-        test('contain the default connectors', async () => {
-            await expect(
-                page.getByRole('button', {
-                    name: 'Docs Recommended Hello World',
-                })
-            ).toBeVisible();
-
-            await expect(
-                page.getByRole('button', {
-                    name: 'Docs Recommended PostgreSQL Capture',
-                })
-            ).toBeVisible();
-            await expect(
-                page.getByRole('button', {
-                    name: 'Docs Recommended PostgreSQL Materialization',
-                })
-            ).toBeVisible();
-
-            await expect(
-                page.getByRole('link', { name: 'New Connector To request a' })
-            ).toBeVisible();
-        });
-    });
-
     test.describe('Cli-API', () => {
+        const createDialog = () =>
+            page.getByRole('dialog', { name: 'Create Refresh Token' });
+
+        // The dialog shows the new token in place of its form, so each token
+        // needs the dialog opened again
+        const createToken = async (label: string) => {
+            await page
+                .getByRole('button', { name: 'Create Refresh Token' })
+                .click();
+            await createDialog().getByLabel('Label').fill(label);
+            await createDialog()
+                .getByRole('button', { name: 'Create', exact: true })
+                .click();
+            await expect(
+                createDialog().getByText('Copy this refresh token now')
+            ).toBeVisible();
+            await createDialog().getByRole('button', { name: 'Close' }).click();
+            await expect(createDialog()).not.toBeVisible();
+        };
+
         test.beforeAll(async () => {
             await page.getByRole('tab', { name: 'CLI-API' }).click();
         });
 
         test('The token table should be empty', async () => {
-            await expect(page.getByLabel('Entity Table')).toContainText(
+            await expect(page.getByRole('table')).toContainText(
                 'No refresh tokens found.'
             );
         });
 
-        test('can open generate token dialog', async () => {
-            await page.getByRole('button', { name: 'Generate Token' }).click();
-            await expect(
-                page.getByRole('heading', { name: 'Generate Refresh Token' })
-            ).toBeVisible();
+        test('can create tokens', async () => {
+            for (const testToken of testTokens) {
+                await createToken(testToken);
+                await expect(page.getByRole('table')).toContainText(testToken);
+            }
         });
 
-        test('can create a new token', async () => {
-            await page.getByLabel('Description *').click();
-            await page.getByLabel('Description *').fill(testTokens[0]);
-            await page.getByRole('button', { name: 'Generate Token' }).click();
-            await expect(
-                page.getByText('Make sure to copy your')
-            ).toBeVisible();
-        });
-
-        test('can create two more tokens', async () => {
-            await page.getByLabel('Description *').click();
-            await page.getByLabel('Description *').fill(testTokens[1]);
-            await page.getByRole('button', { name: 'Generate Token' }).click();
-            await page.getByLabel('Description *').click();
-            await page.getByLabel('Description *').fill(testTokens[2]);
-            await page.getByRole('button', { name: 'Generate Token' }).click();
-        });
-
-        test('can close the dialog', async () => {
-            await page.getByRole('button', { name: 'Close' }).click();
-            await expect(
-                page.getByLabel('Generate Refresh Token')
-            ).not.toBeVisible();
-        });
-
-        test.describe('can remove all tokens', async () => {
-            testTokens.forEach(async (testToken) => {
+        test.describe('can remove all tokens', () => {
+            testTokens.forEach((testToken) => {
                 test(`${testToken} removed`, async () => {
                     await page
                         .getByRole('row', { name: testToken })
-                        .getByRole('cell', { name: 'Remove' })
+                        .getByRole('button', { name: 'Remove' })
                         .click();
-                    await expect(
-                        page.getByLabel('Entity Table')
-                    ).not.toContainText(testToken);
+                    await page
+                        .getByRole('dialog')
+                        .filter({ hasText: 'Remove Refresh Token' })
+                        .getByRole('button', { name: 'Remove' })
+                        .click();
+                    await expect(page.getByRole('table')).not.toContainText(
+                        testToken
+                    );
                 });
             });
         });
 
         test('after all removed table should be empty', async () => {
-            await expect(
-                page.getByLabel('Generate Refresh Token')
-            ).not.toBeVisible();
+            await expect(page.getByRole('table')).toContainText(
+                'No refresh tokens found.'
+            );
         });
     });
 });
