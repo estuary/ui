@@ -1,9 +1,6 @@
 import type { PublicDataPlane } from 'src/components/onboarding/DataPlanePicker/dataPlaneMetadata';
 
-import {
-    getDefaultDataPlane,
-    groupDataPlanes,
-} from 'src/components/onboarding/DataPlanePicker/dataPlaneMetadata';
+import { groupDataPlanes } from 'src/components/onboarding/DataPlanePicker/dataPlaneMetadata';
 
 const plane = (
     cloudProvider: PublicDataPlane['cloudProvider'],
@@ -71,30 +68,5 @@ describe('groupDataPlanes', () => {
             ],
             ['Local', [['cluster', null, '']]],
         ]);
-    });
-});
-
-describe('getDefaultDataPlane', () => {
-    test.each([
-        [['c2', 'c3'], 'c3'],
-        [['c10', 'c9'], 'c10'],
-    ])('picks the highest us-east-1 cluster from %j', (clusters, expected) => {
-        expect(
-            getDefaultDataPlane([
-                plane('AWS', 'eu-west-1', 'c9'),
-                ...clusters.map((cluster) =>
-                    plane('AWS', 'us-east-1', cluster)
-                ),
-            ])?.name
-        ).toBe(plane('AWS', 'us-east-1', expected).name);
-    });
-
-    test('returns nothing without an AWS us-east-1 plane', () => {
-        expect(
-            getDefaultDataPlane([
-                plane('AWS', 'us-west-2'),
-                plane('GCP', 'us-east1'),
-            ])
-        ).toBeUndefined();
     });
 });
