@@ -290,21 +290,28 @@ test('does not refresh while a form is open, then follows the status change', as
     });
     pendingRow.focus();
     fireEvent.keyDown(pendingRow, { key: ' ' });
-    const details = await screen.findByRole('dialog');
-    fireEvent.click(within(details).getByRole('button', { name: 'Edit' }));
+    fireEvent.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {
+            name: 'Edit',
+        })
+    );
     const form = await screen.findByRole('dialog');
-    refresh();
-    fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
-    expect(
-        await screen.findByText('Setting up this private link')
-    ).toBeTruthy();
 
-    planes = [awsPlane([provisioned, failed])];
+    // A refresh now would drop the link and close the form. Give one that
+    // wasn't paused time to finish.
+    planes = [awsPlane([failed])];
     refresh();
-    expect(
-        await within(screen.getByRole('dialog')).findByText(DNS_NAME)
-    ).toBeTruthy();
-    // The first load, and the refresh after the form closed.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(screen.getByRole('dialog')).toBe(form);
+
+    // Closing the form reads the private links again.
+    planes = [awsPlane([provisioned, failed])];
+    fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
+    const details = await screen.findByRole('dialog', {
+        name: /Orders database/,
+    });
+    expect(await within(details).findByText(DNS_NAME)).toBeTruthy();
+    // The first load, and the read when the form closed.
     expect(requested).toHaveBeenCalledTimes(2);
 });
 
@@ -347,6 +354,22 @@ test('says nothing after a failed first load and keeps the last result after a f
         expect(read).toHaveBeenCalled();
     });
     expect(screen.getByRole('dialog')).toBe(dialog);
+});
+
+test('reads private links from the server, not the cache an earlier session left', async () => {
+    const view = render(<PrivateLinks tenant="acmeCo/" />, { wrapper });
+    expect(await screen.findByText('AWS: us-east-2 c1')).toBeTruthy();
+
+    // Signing out leaves the page, and the next session in this tab has no
+    // access to the tenant.
+    view.rerender(null);
+    server.use(
+        api.query('DataPlanePrivateLinks', () =>
+            HttpResponse.json({ errors: [{ message: 'unauthorized' }] })
+        )
+    );
+    view.rerender(<PrivateLinks tenant="acmeCo/" />);
+    await waitFor(() => expect(view.container.textContent).toBe(''));
 });
 
 test('shows the no private data plane card and keeps checking for one', async () => {

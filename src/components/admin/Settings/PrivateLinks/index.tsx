@@ -43,6 +43,9 @@ export function PrivateLinks({ tenant }: { tenant: string }) {
     const { data: result, fetching } = usePollingQuery({
         query: PRIVATE_LINKS_QUERY,
         variables: { tenant },
+        // Signing out keeps the query cache, so read from the server rather
+        // than show links cached by an earlier session in this tab.
+        requestPolicy: 'network-only',
         pollingIntervalMs: 15000,
         pause: dialog?.type === 'add' || dialog?.type === 'edit',
     });
