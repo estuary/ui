@@ -2,12 +2,13 @@ import type { PrivateLink } from 'src/utils/private-link-utils';
 
 import {
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     Stack,
     Typography,
 } from '@mui/material';
+
+import { useLeaf } from 'react-semantic-tree';
 
 import { PrivateLinkStatus } from 'src/components/admin/Settings/PrivateLinks/PrivateLinkStatus';
 import AlertBox from 'src/components/shared/AlertBox';
@@ -18,6 +19,7 @@ import {
     LabeledValue,
     LabeledValueGroup,
 } from 'src/components/shared/LabeledValue';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import {
     getPrivateLinkAddresses,
     getPrivateLinkConfiguration,
@@ -49,9 +51,12 @@ export function PrivateLinkDialog({
     const provider = PRIVATE_LINK_PROVIDERS[config.__typename];
     const addresses = getPrivateLinkAddresses(config, details);
     const hasAddresses = addresses.length > 0;
+    const { ref: deleteRef } = useLeaf('Delete');
+    const { ref: editRef } = useLeaf('Edit');
 
     return (
         <Dialog
+            semantic={{ label: 'Private Link Dialog' }}
             open
             onClose={onClose}
             maxWidth="sm"
@@ -180,6 +185,7 @@ export function PrivateLinkDialog({
             {canModify ? (
                 <DialogActions sx={{ px: 3 }}>
                     <Button
+                        ref={deleteRef}
                         variant="text"
                         color="error"
                         onClick={onDelete}
@@ -187,7 +193,7 @@ export function PrivateLinkDialog({
                     >
                         Delete
                     </Button>
-                    <Button variant="outlined" onClick={onEdit}>
+                    <Button ref={editRef} variant="outlined" onClick={onEdit}>
                         Edit
                     </Button>
                 </DialogActions>

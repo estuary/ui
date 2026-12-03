@@ -3,7 +3,6 @@ import type { PrivateLink } from 'src/utils/private-link-utils';
 import {
     Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -11,10 +10,12 @@ import {
     Typography,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
 import { useMutation } from 'urql';
 
 import { REMOVE_PRIVATE_LINK } from 'src/api/gql/privateLinks';
 import AlertBox from 'src/components/shared/AlertBox';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import { normalizeError } from 'src/utils/errors';
 import { getPrivateLinkService } from 'src/utils/private-link-utils';
 
@@ -32,6 +33,8 @@ export function DeletePrivateLinkDialog({
     onDeleted,
 }: DeletePrivateLinkDialogProps) {
     const [{ fetching, error }, removeLink] = useMutation(REMOVE_PRIVATE_LINK);
+    const { ref: cancelRef } = useLeaf('Cancel');
+    const { ref: deleteRef } = useLeaf('Delete Private Link');
 
     const remove = async () => {
         const result = await removeLink({ id: link.id });
@@ -42,6 +45,7 @@ export function DeletePrivateLinkDialog({
 
     return (
         <Dialog
+            semantic={{ label: 'Delete Dialog' }}
             open
             maxWidth="xs"
             fullWidth
@@ -82,10 +86,16 @@ export function DeletePrivateLinkDialog({
             </DialogContent>
 
             <DialogActions sx={{ px: 3, pb: 2.5 }}>
-                <Button variant="text" onClick={onClose} disabled={fetching}>
+                <Button
+                    ref={cancelRef}
+                    variant="text"
+                    onClick={onClose}
+                    disabled={fetching}
+                >
                     Cancel
                 </Button>
                 <Button
+                    ref={deleteRef}
                     color="error"
                     onClick={() => void remove()}
                     loading={fetching}

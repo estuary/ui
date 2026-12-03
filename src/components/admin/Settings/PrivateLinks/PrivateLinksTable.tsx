@@ -1,5 +1,6 @@
 import type { PrivateLinkDataPlane } from 'src/components/admin/Settings/PrivateLinks/PrivateDataPlane';
 import type { PrivateLinkProvisioningStatus } from 'src/gql-types/graphql';
+import type { PrivateLink } from 'src/utils/private-link-utils';
 
 import { useState } from 'react';
 
@@ -17,6 +18,7 @@ import {
 } from '@mui/material';
 
 import { orderBy } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import { compactTableSx } from 'src/components/admin/Settings/DataPlanes/compactTableSx';
 import {
@@ -129,61 +131,15 @@ export function PrivateLinksTable({ plane, onOpen }: PrivateLinksTableProps) {
                         {sorted
                             .slice(start, start + PAGE_SIZE)
                             .map(({ link, name, createdLabel, addresses }) => (
-                                <TableRow
+                                <PrivateLinkRow
                                     key={link.id}
-                                    hover
-                                    tabIndex={0}
-                                    aria-label={`Details for ${name}`}
-                                    aria-haspopup="dialog"
-                                    sx={{
-                                        'cursor': 'pointer',
-                                        '&:focus-visible': {
-                                            outline: '2px solid',
-                                            outlineColor: 'primary.main',
-                                            outlineOffset: -2,
-                                        },
-                                    }}
-                                    onClick={({ target }) => {
-                                        if (
-                                            target instanceof Element &&
-                                            !target.closest('button')
-                                        ) {
-                                            onOpen(link.id);
-                                        }
-                                    }}
-                                    onKeyDown={(event) => {
-                                        if (
-                                            event.target ===
-                                                event.currentTarget &&
-                                            (event.key === 'Enter' ||
-                                                event.key === ' ')
-                                        ) {
-                                            event.preventDefault();
-                                            onOpen(link.id);
-                                        }
-                                    }}
-                                >
-                                    <TableCell
-                                        sx={{ overflowWrap: 'anywhere' }}
-                                    >
-                                        {name}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Address
-                                            name={name}
-                                            addresses={addresses}
-                                            status={link.status}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                        <time
-                                            dateTime={link.createdAt}
-                                            title={link.createdAt}
-                                        >
-                                            {createdLabel}
-                                        </time>
-                                    </TableCell>
-                                </TableRow>
+                                    link={link}
+                                    name={name}
+                                    createdLabel={createdLabel}
+                                    addresses={addresses}
+                                    dataPlane={plane.displayName}
+                                    onOpen={onOpen}
+                                />
                             ))}
                         {sorted.length === 0 ? (
                             <TableRow>
@@ -219,6 +175,73 @@ export function PrivateLinksTable({ plane, onOpen }: PrivateLinksTableProps) {
     );
 }
 
+interface PrivateLinkRowProps {
+    link: PrivateLink;
+    name: string;
+    createdLabel: string;
+    addresses: ReturnType<typeof getPrivateLinkAddresses>;
+    dataPlane: string;
+    onOpen: (id: string) => void;
+}
+
+function PrivateLinkRow({
+    link,
+    name,
+    createdLabel,
+    addresses,
+    dataPlane,
+    onOpen,
+}: PrivateLinkRowProps) {
+    const { ref } = useLeaf('Private Link Details', { dataPlane });
+
+    return (
+        <TableRow
+            ref={ref}
+            hover
+            tabIndex={0}
+            aria-label={`Details for ${name}`}
+            aria-haspopup="dialog"
+            sx={{
+                'cursor': 'pointer',
+                '&:focus-visible': {
+                    outline: '2px solid',
+                    outlineColor: 'primary.main',
+                    outlineOffset: -2,
+                },
+            }}
+            onClick={({ target }) => {
+                if (target instanceof Element && !target.closest('button')) {
+                    onOpen(link.id);
+                }
+            }}
+            onKeyDown={(event) => {
+                if (
+                    event.target === event.currentTarget &&
+                    (event.key === 'Enter' || event.key === ' ')
+                ) {
+                    event.preventDefault();
+                    onOpen(link.id);
+                }
+            }}
+        >
+            <TableCell sx={{ overflowWrap: 'anywhere' }}>{name}</TableCell>
+            <TableCell>
+                <Address
+                    name={name}
+                    addresses={addresses}
+                    status={link.status}
+                    dataPlane={dataPlane}
+                />
+            </TableCell>
+            <TableCell>
+                <time dateTime={link.createdAt} title={link.createdAt}>
+                    {createdLabel}
+                </time>
+            </TableCell>
+        </TableRow>
+    );
+}
+
 function includesValue(value: unknown, search: string): boolean {
     if (value == null) {
         return false;
@@ -239,11 +262,15 @@ function Address({
     name,
     addresses,
     status,
+    dataPlane,
 }: {
     name: string;
     addresses: ReturnType<typeof getPrivateLinkAddresses>;
     status: PrivateLinkProvisioningStatus;
+    dataPlane: string;
 }) {
+    const { ref } = useLeaf('Copy Endpoint Address', { dataPlane });
+
     if (status !== 'PROVISIONED') {
         return <PrivateLinkStatus status={status} />;
     }
@@ -264,6 +291,7 @@ function Address({
                 {address.value}
             </Typography>
             <CopyToClipboardButton
+                ref={ref}
                 label={`Copy ${address.label} for ${name}`}
                 writeValue={address.value}
             />
