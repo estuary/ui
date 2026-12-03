@@ -825,6 +825,10 @@ const derefSchema = async (schema: any) => {
             ? null
             : await JsonRefs.resolveRefs(schema, {
                   includeInvalid: true, // Gives us errors in response - does not allow invalid ones through
+                  // Absolute, so json-refs doesn't resolve its default `./root.json` against `process.cwd()`,
+                  // which browsers lack. It's the same value the default resolved to with the old `process`
+                  // polyfill, so refs resolve as before.
+                  location: '/root.json',
                   // filter: 'relative', // We do not want to go fetch remote ones just to be safe (2024 Q1)
               });
 
