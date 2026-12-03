@@ -21,7 +21,6 @@ const reservedMetadataKeys = [
     'origin',
     'pathname',
     'user_id',
-    'anon_id',
     'branches',
     'event_id',
     'timestamp',
@@ -40,8 +39,6 @@ const adapter = (
         origin,
         pathname,
         user_id: useUserStore.getState().user?.id ?? null,
-        // Sent alongside user_id after login so the two can be linked.
-        anon_id: getAnonymousId(),
     };
 
     if (!isProduction) {
@@ -86,6 +83,25 @@ export function PageViewTracker() {
 }
 
 export function SemanticTreeProvider({ children }: BaseComponentProps) {
+    const userId = useUserStore((state) => state.user?.id ?? null);
+    const email = useUserStore((state) => state.user?.email ?? null);
+    const identitySent = useRef(false);
+
+    useEffect(() => {
+        const anonymousId = getAnonymousId();
+        if (identitySent.current || !userId || (!anonymousId && !email)) {
+            return;
+        }
+        identitySent.current = true;
+
+        // Identify once per app load, waiting for authentication if needed.
+        adapter(['Estuary'], {
+            event_type: 'identiify',
+            anon_id: anonymousId,
+            email,
+        });
+    }, [userId, email]);
+
     useEffect(() => {
         const onVisibilityChange = () => {
             if (document.visibilityState === 'hidden') eventBatcher.flush();
