@@ -187,6 +187,7 @@ export function PrivateLinkFormDialog({
                         value={name}
                         disabled={saving}
                         onChange={(event) => setName(event.target.value)}
+                        slotProps={{ inputLabel: { shrink: true } }}
                     />
                     <PrivateLinkFormFields
                         form={form}
