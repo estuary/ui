@@ -308,8 +308,15 @@ test('does not refresh while a form is open, then follows the status change', as
     expect(requested).toHaveBeenCalledTimes(2);
 });
 
-test('says nothing about private data planes after a failed load or refresh', async () => {
+test('says nothing after a failed first load and keeps the last result after a failed refresh', async () => {
     const refresh = spyOnRefresh();
+    const read = vi.fn();
+    server.use(
+        api.query('DataPlanePrivateLinks', () => {
+            read();
+            return HttpResponse.json({ data: linksData() });
+        })
+    );
     const failNextRead = () =>
         server.use(
             api.query(
@@ -329,11 +336,17 @@ test('says nothing about private data planes after a failed load or refresh', as
     await waitFor(() => expect(container.innerHTML).toBe(''));
 
     refresh();
-    expect(await screen.findByText('AWS: us-east-2 c1')).toBeTruthy();
+    const dialog = await openLink('Orders database');
 
     failNextRead();
     refresh();
-    await waitFor(() => expect(container.innerHTML).toBe(''));
+    // The next refresh can start only after the failed one has finished.
+    read.mockClear();
+    await waitFor(() => {
+        refresh();
+        expect(read).toHaveBeenCalled();
+    });
+    expect(screen.getByRole('dialog')).toBe(dialog);
 });
 
 test('shows the no private data plane card and keeps checking for one', async () => {
