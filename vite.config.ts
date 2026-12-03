@@ -178,8 +178,7 @@ export default defineConfig({
 
         // Build/Deploy stuff
         writeVersionToFile(),
-        // No SVGs: svgo isn't installed, so each one logs an error.
-        viteImageOptimizer({ test: /\.(jpe?g|png|gif|tiff|webp|avif)$/i }),
+        viteImageOptimizer({}),
         sri(), // make sure this is before compression
         compression({
             algorithm: 'gzip',

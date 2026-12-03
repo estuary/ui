@@ -9,8 +9,8 @@ export type PublicDataPlane =
     PublicDataPlanesQuery['publicDataPlanes']['edges'][number]['node'];
 
 export interface DataPlaneChoice {
-    country: string | null;
     detail: string;
+    flag: string | undefined;
     label: string;
     plane: PublicDataPlane;
 }
@@ -70,7 +70,7 @@ export const groupDataPlanes = (
         // Falls back for a provider added to the API before codegen catches up.
         label: GROUP_LABELS[provider] ?? provider,
         choices: groupPlanes.map((plane) => {
-            const [label, country] = getRegion(provider, plane.region) ?? [];
+            const [label, flag] = getRegion(provider, plane.region) ?? [];
             const sharesRegion =
                 groupPlanes.filter(
                     ({ region: other }) => other === plane.region
@@ -79,7 +79,7 @@ export const groupDataPlanes = (
             return {
                 plane,
                 label: label ?? plane.region,
-                country: country ?? null,
+                flag,
                 // An unknown region's label is already its code.
                 detail: [
                     label ? plane.region : null,
