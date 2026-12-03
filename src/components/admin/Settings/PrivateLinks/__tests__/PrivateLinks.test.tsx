@@ -480,9 +480,6 @@ test('adds a link once its fields are valid and the server accepts it, then show
         name: /Reporting database/,
     });
     expect(within(details).getByText('Setting up')).toBeTruthy();
-    expect(
-        within(details).getByText('Setting up this private link')
-    ).toBeTruthy();
     expect(added).toEqual([
         {
             dataPlaneName: AWS_PLANE,

@@ -14,7 +14,6 @@ import { PrivateLinkStatus } from 'src/components/admin/Settings/PrivateLinks/Pr
 import AlertBox from 'src/components/shared/AlertBox';
 import DialogTitleWithClose from 'src/components/shared/Dialog/TitleWithClose';
 import DataPlaneIcon from 'src/components/shared/Entity/DataPlaneIcon';
-import ExternalLink from 'src/components/shared/ExternalLink';
 import {
     LabeledValue,
     LabeledValueGroup,
@@ -24,7 +23,6 @@ import {
     getPrivateLinkAddresses,
     getPrivateLinkConfiguration,
     getPrivateLinkService,
-    PRIVATE_LINK_PROVIDER_DOCS,
     PRIVATE_LINK_PROVIDERS,
 } from 'src/utils/private-link-utils';
 
@@ -102,23 +100,6 @@ export function PrivateLinkDialog({
 
             <DialogContent dividers>
                 <Stack spacing={2}>
-                    {status === 'PENDING' ? (
-                        <AlertBox
-                            short
-                            severity="info"
-                            title="Setting up this private link"
-                        >
-                            The endpoint address will appear here when the data
-                            plane reports it. If setup takes longer than
-                            expected, check the{' '}
-                            <ExternalLink
-                                label="setup guide"
-                                link={PRIVATE_LINK_PROVIDER_DOCS[provider]}
-                            />{' '}
-                            or contact support.
-                        </AlertBox>
-                    ) : null}
-
                     {status === 'FAILED' ? (
                         <AlertBox
                             short
@@ -147,37 +128,22 @@ export function PrivateLinkDialog({
                         )}
                     </LabeledValueGroup>
 
-                    {status === 'PROVISIONED' ? (
-                        <Stack spacing={0.75}>
-                            {hasAddresses || details ? (
-                                <LabeledValueGroup title="Endpoint details">
-                                    {addresses.map(({ label, value }) => (
-                                        <LabeledValue
-                                            key={`${label} ${value}`}
-                                            label={label}
-                                            value={value}
-                                        />
-                                    ))}
-                                    {hasAddresses ? null : (
-                                        <LabeledValue
-                                            label="Reported details"
-                                            value={JSON.stringify(details)}
-                                        />
-                                    )}
-                                </LabeledValueGroup>
-                            ) : null}
-                            <Typography variant="body2" color="text.secondary">
-                                {hasAddresses ? (
-                                    <>
-                                        Use the first listed address as the host
-                                        in a capture or materialization on this
-                                        data plane.
-                                    </>
-                                ) : (
-                                    'The data plane provisioned this private link without reporting a usable address.'
-                                )}
-                            </Typography>
-                        </Stack>
+                    {status === 'PROVISIONED' && (hasAddresses || details) ? (
+                        <LabeledValueGroup title="Endpoint details">
+                            {addresses.map(({ label, value }) => (
+                                <LabeledValue
+                                    key={`${label} ${value}`}
+                                    label={label}
+                                    value={value}
+                                />
+                            ))}
+                            {hasAddresses ? null : (
+                                <LabeledValue
+                                    label="Reported details"
+                                    value={JSON.stringify(details)}
+                                />
+                            )}
+                        </LabeledValueGroup>
                     ) : null}
                 </Stack>
             </DialogContent>

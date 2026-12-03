@@ -144,11 +144,7 @@ export function PrivateDataPlane({
                             icon={<EvPlugCharging aria-hidden />}
                             title="No private links yet"
                             actions={add('medium')}
-                        >
-                            Connect a cloud endpoint service to this data plane
-                            to move data over a private link, without traversing
-                            the public internet.
-                        </EmptyState>
+                        />
                     </Box>
                 ) : (
                     children

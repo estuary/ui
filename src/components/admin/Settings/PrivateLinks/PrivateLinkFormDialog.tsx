@@ -125,9 +125,7 @@ export function PrivateLinkFormDialog({
         if (result.error || !result.data) {
             const errorMessage =
                 result.error && normalizeError(result.error)?.message;
-            setSaveError(
-                errorMessage || 'The request did not complete. Try again.'
-            );
+            setSaveError(errorMessage || '');
             return;
         }
 
@@ -160,16 +158,9 @@ export function PrivateLinkFormDialog({
 
             <DialogContent>
                 <Stack spacing={3} sx={{ pt: 1 }}>
-                    {saveError ? (
+                    {saveError !== null ? (
                         <AlertBox short severity="error" title="Request failed">
                             {saveError}
-                        </AlertBox>
-                    ) : null}
-
-                    {editing && target.status === 'PROVISIONED' ? (
-                        <AlertBox short severity="info">
-                            Changing the endpoint configuration hides the
-                            address until the data plane has applied the change.
                         </AlertBox>
                     ) : null}
 

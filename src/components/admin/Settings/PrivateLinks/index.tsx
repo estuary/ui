@@ -134,11 +134,7 @@ export function PrivateLinks({ tenant }: { tenant: string }) {
                                 </Button>
                             </>
                         }
-                    >
-                        Private links are set up on a private data plane, and
-                        this prefix doesn&apos;t have one. Private data planes
-                        come with a private deployment or BYOC.
-                    </EmptyState>
+                    />
                 </Paper>
             </Section>
         );

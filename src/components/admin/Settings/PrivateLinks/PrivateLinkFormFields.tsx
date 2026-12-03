@@ -25,9 +25,6 @@ const AWS_CROSS_REGION_DOCS_URL = `${PRIVATE_LINK_DOCS_URL}#cross-region`;
 const AZURE_SUB_RESOURCES_URL =
     'https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview#private-link-resource';
 
-const SERVICE_LOCKED_HELP =
-    'To connect to a different service, add another private link.';
-
 export function PrivateLinkFormFields({
     form,
     errors,
@@ -55,10 +52,7 @@ export function PrivateLinkFormFields({
                 multiline={options.multiline}
                 disabled={disabled || locked}
                 error={Boolean(errors[name])}
-                helperText={
-                    errors[name] ??
-                    (locked ? SERVICE_LOCKED_HELP : options.help)
-                }
+                helperText={errors[name] ?? (locked ? undefined : options.help)}
                 onChange={(event) =>
                     onChange({ ...form, [name]: event.target.value })
                 }
@@ -85,20 +79,15 @@ export function PrivateLinkFormFields({
                 {field('serviceRegion', 'Service region (optional)', {
                     placeholder: 'us-east-1',
                     help: (
-                        <>
-                            The service&apos;s region, if different from the
-                            data plane&apos;s.{' '}
-                            <ExternalLink
-                                label="Cross-region requirements"
-                                link={AWS_CROSS_REGION_DOCS_URL}
-                            />
-                        </>
+                        <ExternalLink
+                            label="Cross-region requirements"
+                            link={AWS_CROSS_REGION_DOCS_URL}
+                        />
                     ),
                 })}
 
                 {field('azIds', 'Availability Zone IDs', {
                     placeholder: 'use1-az1, use1-az2',
-                    help: 'Separated by commas.',
                 })}
             </Stack>
         );
@@ -125,7 +114,6 @@ export function PrivateLinkFormFields({
 
                 {field('dnsName', 'DNS name (optional)', {
                     placeholder: 'mydb.database.windows.net',
-                    help: 'A hostname that resolves to the endpoint inside the data plane.',
                 })}
             </Stack>
         );
@@ -141,12 +129,10 @@ export function PrivateLinkFormFields({
 
             {field('dnsZoneName', 'DNS zone name', {
                 placeholder: 'acme-links',
-                help: 'A private DNS zone to create inside the data plane.',
             })}
 
             {field('dnsRecordNames', 'DNS record names', {
                 placeholder: 'my-database',
-                help: 'Names to create in the zone, separated by commas.',
             })}
         </Stack>
     );

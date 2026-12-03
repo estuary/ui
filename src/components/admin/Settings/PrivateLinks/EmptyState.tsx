@@ -5,17 +5,11 @@ import { Box, Stack, Typography } from '@mui/material';
 interface EmptyStateProps {
     icon: ReactNode;
     title: string;
-    children: ReactNode;
     actions?: ReactNode;
 }
 
 // The caller supplies the surrounding border.
-export function EmptyState({
-    icon,
-    title,
-    children,
-    actions,
-}: EmptyStateProps) {
+export function EmptyState({ icon, title, actions }: EmptyStateProps) {
     return (
         <Stack
             spacing={1.5}
@@ -37,13 +31,6 @@ export function EmptyState({
             </Box>
             <Typography component="p" variant="subtitle1" fontWeight={600}>
                 {title}
-            </Typography>
-            <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ maxWidth: '60ch' }}
-            >
-                {children}
             </Typography>
             {actions ? (
                 <Stack
