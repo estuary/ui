@@ -37,13 +37,21 @@ export function PrivateLinks({ tenant }: { tenant: string }) {
     // With multiple planes, undefined uses the default and null collapses all.
     const [expanded, setExpanded] = useState<string | null>();
 
-    // Pause polling so a failed refresh cannot discard an open form.
-    const { data, fetching } = usePollingQuery({
+    // Pause polling so a refresh cannot remove the link or plane an open form
+    // is for.
+    const { data: result, fetching } = usePollingQuery({
         query: PRIVATE_LINKS_QUERY,
         variables: { tenant },
         pollingIntervalMs: 15000,
         pause: dialog?.type === 'add' || dialog?.type === 'edit',
     });
+    // A failed refresh returns no data. Keep the last result so it doesn't
+    // close an open dialog.
+    const [lastResult, setLastResult] = useState(result);
+    if (result && result !== lastResult) {
+        setLastResult(result);
+    }
+    const data = result ?? lastResult;
     const { capabilities } = useCapabilities(
         `${DATA_PLANE_SETTINGS.private.prefix}${tenant}`
     );
