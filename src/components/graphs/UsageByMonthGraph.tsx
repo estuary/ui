@@ -17,6 +17,8 @@ import * as echarts from 'echarts/core';
 import { UniversalTransition } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 
+import 'echarts/theme/v5';
+
 import useLegendConfig from 'src/components/graphs/useLegendConfig';
 import useTooltipConfig from 'src/components/graphs/useTooltipConfig';
 import { eChartsColors } from 'src/context/Theme';
@@ -84,7 +86,8 @@ function UsageByMonthGraph() {
 
                 const chartDom = document.getElementById(chartContainerId);
 
-                setMyChart(chartDom && echarts.init(chartDom));
+                // keeps ECharts v5's colors and default layout
+                setMyChart(chartDom && echarts.init(chartDom, 'v5'));
             }
 
             const resizeListener = () => {
