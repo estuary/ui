@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 
-import { InfoCircle } from 'iconoir-react';
 import { useLeaf } from 'react-semantic-tree';
 
 import CopyToClipboardButton from 'src/components/shared/buttons/CopyToClipboardButton';
@@ -42,14 +41,12 @@ interface LabeledValueProps {
     label: string;
     value: string | null;
     showCopyButton?: boolean;
-    hint?: string;
 }
 
 export function LabeledValue({
     label,
     value,
     showCopyButton = true,
-    hint,
 }: LabeledValueProps) {
     const { ref } = useLeaf('Copy Field', { label });
 
@@ -67,29 +64,8 @@ export function LabeledValue({
                 py: 0.5,
             }}
         >
-            <Typography
-                component="dt"
-                variant="body2"
-                color="text.secondary"
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 0.25,
-                }}
-            >
+            <Typography component="dt" variant="body2" color="text.secondary">
                 {label}
-                {hint ? (
-                    <Tooltip
-                        title={hint}
-                        describeChild
-                        arrow
-                        enterTouchDelay={0}
-                    >
-                        <IconButton size="small" aria-label={`About ${label}`}>
-                            <InfoCircle width={14} height={14} aria-hidden />
-                        </IconButton>
-                    </Tooltip>
-                ) : null}
             </Typography>
             <Box
                 component="dd"
