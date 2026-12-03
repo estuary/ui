@@ -86,7 +86,7 @@ export function LabeledValue({
                         justifySelf: { xs: 'start', sm: 'end' },
                     }}
                 >
-                    {value ?? 'None reported'}
+                    {value}
                 </Typography>
                 {showCopyButton && value ? (
                     <CopyToClipboardButton

@@ -64,24 +64,17 @@ export function DeletePrivateLinkDialog({
                         </AlertBox>
                     ) : null}
 
-                    <Typography>
-                        The private link to{' '}
-                        <Box
-                            component="span"
+                    <Box>
+                        <Typography
                             sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}
                         >
-                            {getPrivateLinkService(link.config)}
-                        </Box>{' '}
-                        will be deleted from {planeDisplayName} and the data
-                        plane will delete its endpoint. Captures and
-                        materializations that connect through it stop working.
-                    </Typography>
-
-                    <Typography>
-                        Adding the private link again may create a new endpoint
-                        with a different address and require you to accept a new
-                        connection.
-                    </Typography>
+                            {link.detail?.trim() ||
+                                getPrivateLinkService(link.config)}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                            {planeDisplayName}
+                        </Typography>
+                    </Box>
                 </Stack>
             </DialogContent>
 
