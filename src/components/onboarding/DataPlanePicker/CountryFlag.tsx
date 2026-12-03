@@ -1,32 +1,18 @@
 import { Box } from '@mui/material';
 
-// One asset per flag, fetched only when shown; `?no-inline` keeps Vite from
-// inlining them. Globbed by path because the package `exports` omit the SVGs.
-const FLAG_URLS: Partial<Record<string, string>> = import.meta.glob<string>(
-    '/node_modules/country-flag-icons/3x2/*.svg',
-    { eager: true, import: 'default', query: '?no-inline' }
-);
-
-export const getFlagUrl = (country: string | null) =>
-    country
-        ? FLAG_URLS[`/node_modules/country-flag-icons/3x2/${country}.svg`]
-        : undefined;
-
 const WIDTH = 18;
 const HEIGHT = 12;
 
 interface CountryFlagProps {
-    // ISO 3166-1 alpha-2
-    country: string | null;
+    // SVG markup from `cloudRegions`.
+    flag: string | undefined;
 }
 
-export const CountryFlag = ({ country }: CountryFlagProps) => {
-    const url = getFlagUrl(country);
-
-    return url ? (
+export const CountryFlag = ({ flag }: CountryFlagProps) =>
+    flag ? (
         <Box
             component="img"
-            src={url}
+            src={`data:image/svg+xml,${encodeURIComponent(flag)}`}
             alt=""
             width={WIDTH}
             height={HEIGHT}
@@ -44,4 +30,3 @@ export const CountryFlag = ({ country }: CountryFlagProps) => {
         // Holds the slot so names line up across options.
         <Box sx={{ flexShrink: 0, width: WIDTH, height: HEIGHT }} />
     );
-};

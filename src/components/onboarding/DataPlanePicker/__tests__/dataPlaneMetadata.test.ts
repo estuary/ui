@@ -1,5 +1,7 @@
 import type { PublicDataPlane } from 'src/components/onboarding/DataPlanePicker/dataPlaneMetadata';
 
+import { AU, BR, IE, US } from 'country-flag-icons/string/3x2';
+
 import { groupDataPlanes } from 'src/components/onboarding/DataPlanePicker/dataPlaneMetadata';
 
 const plane = (
@@ -16,7 +18,7 @@ const plane = (
 const summarize = (planes: PublicDataPlane[]) =>
     groupDataPlanes(planes).map(({ label, choices }) => [
         label,
-        choices.map((choice) => [choice.label, choice.country, choice.detail]),
+        choices.map((choice) => [choice.label, choice.flag, choice.detail]),
     ]);
 
 describe('groupDataPlanes', () => {
@@ -35,18 +37,18 @@ describe('groupDataPlanes', () => {
             [
                 'Amazon Web Services',
                 [
-                    ['US East (N. Virginia)', 'US', 'us-east-1 · c1'],
-                    ['US East (N. Virginia)', 'US', 'us-east-1 · c2'],
-                    ['Europe (Ireland)', 'IE', 'eu-west-1'],
-                    ['US West (Oregon)', 'US', 'us-west-2'],
-                    ['Asia Pacific (Sydney)', 'AU', 'ap-southeast-2'],
+                    ['US East (N. Virginia)', US, 'us-east-1 · c1'],
+                    ['US East (N. Virginia)', US, 'us-east-1 · c2'],
+                    ['Europe (Ireland)', IE, 'eu-west-1'],
+                    ['US West (Oregon)', US, 'us-west-2'],
+                    ['Asia Pacific (Sydney)', AU, 'ap-southeast-2'],
                 ],
             ],
             [
                 'Google Cloud Platform',
-                [['US Central (Iowa)', 'US', 'us-central1']],
+                [['US Central (Iowa)', US, 'us-central1']],
             ],
-            ['Microsoft Azure', [['Central US (Iowa)', 'US', 'centralus']]],
+            ['Microsoft Azure', [['Central US (Iowa)', US, 'centralus']]],
         ]);
     });
 
@@ -62,12 +64,12 @@ describe('groupDataPlanes', () => {
             [
                 'Amazon Web Services',
                 [
-                    ['US West (Oregon)', 'US', 'us-west-2'],
-                    ['South America (São Paulo)', 'BR', 'sa-east-1'],
-                    ['xx-moon-1', null, ''],
+                    ['US West (Oregon)', US, 'us-west-2'],
+                    ['South America (São Paulo)', BR, 'sa-east-1'],
+                    ['xx-moon-1', undefined, ''],
                 ],
             ],
-            ['Local', [['cluster', null, '']]],
+            ['Local', [['cluster', undefined, '']]],
         ]);
     });
 });
