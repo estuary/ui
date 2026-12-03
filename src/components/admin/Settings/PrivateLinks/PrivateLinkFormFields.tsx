@@ -50,7 +50,8 @@ export function PrivateLinkFormFields({
                 fullWidth
                 label={label}
                 value={form[name]}
-                placeholder={options.placeholder}
+                // A locked field's placeholder would read like its value.
+                placeholder={locked ? undefined : options.placeholder}
                 multiline={options.multiline}
                 disabled={disabled || locked}
                 error={Boolean(errors[name])}
