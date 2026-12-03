@@ -10,15 +10,15 @@ import {
     PageViewTracker,
     SemanticTreeProvider,
 } from 'src/context/SemanticTree';
+import { useUserStore } from 'src/context/User/useUserContextStore';
 import { captureAnonymousId, clearAnonymousId } from 'src/services/anonymousId';
 
-const { userState } = vi.hoisted(() => ({
-    userState: { user: null as { id: string } | null },
-}));
-
-vi.mock('src/context/User/useUserContextStore', () => ({
-    useUserStore: { getState: () => userState },
-}));
+vi.mock('src/context/User/useUserContextStore', async () => {
+    const { create } = await import('zustand');
+    return {
+        useUserStore: create(() => ({ user: null })),
+    };
+});
 
 vi.mock('src/utils/env-utils', async (importOriginal) => ({
     ...(await importOriginal<typeof EnvUtils>()),
@@ -41,7 +41,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     fetchMock.mockReset().mockResolvedValue({ ok: true });
     vi.stubGlobal('fetch', fetchMock);
-    userState.user = null;
+    useUserStore.setState({ user: null });
     clearAnonymousId();
     window.history.replaceState(null, '', '/login?grantToken=secret#token');
 });
@@ -73,7 +73,13 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
         </SemanticTreeProvider>
     );
 
-    userState.user = { id: 'user-123' };
+    act(() =>
+        useUserStore.setState({
+            user: { id: 'user-123' } as NonNullable<
+                ReturnType<typeof useUserStore.getState>['user']
+            >,
+        })
+    );
     fireEvent.click(screen.getByText('Admin'));
     fireEvent.click(screen.getByText('Query'));
     fireEvent.click(screen.getByText('Login'));
@@ -100,7 +106,6 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
                 origin: window.location.origin,
                 pathname: '/login',
                 user_id: null,
-                anon_id: null,
                 branches: ['Estuary'],
                 event_id: expect.any(String),
                 timestamp: expect.any(String),
@@ -124,35 +129,150 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
     unmount();
 });
 
-it('keeps the marketing handoff ID on page views after login', () => {
+it('waits for login before sending the handoff, without requiring navigation', () => {
     const anonymousId = 'marketing-visitor-123';
     window.history.replaceState(null, '', `/login#anon_id=${anonymousId}`);
     captureAnonymousId();
 
     const { unmount } = render(
-        <SemanticTreeProvider>
-            <BrowserRouter>
-                <PageViewTracker />
-                <Navigation />
-            </BrowserRouter>
-        </SemanticTreeProvider>
+        <StrictMode>
+            <SemanticTreeProvider>
+                <BrowserRouter>
+                    <PageViewTracker />
+                    <Navigation />
+                </BrowserRouter>
+            </SemanticTreeProvider>
+        </StrictMode>
     );
 
-    userState.user = { id: 'user-123' };
-    fireEvent.click(screen.getByText('Admin'));
+    act(() => vi.runOnlyPendingTimers());
+    expect(
+        getPostedEvents().filter((event) => event.event_type === 'identiify')
+    ).toEqual([]);
+    expect(getPostedEvents().every((event) => !('anon_id' in event))).toBe(
+        true
+    );
 
+    act(() =>
+        useUserStore.setState({
+            user: { id: 'user-123', email: 'user@example.com' } as NonNullable<
+                ReturnType<typeof useUserStore.getState>['user']
+            >,
+        })
+    );
+    act(() => vi.runOnlyPendingTimers());
+    expect(
+        getPostedEvents().filter((event) => event.event_type === 'identiify')
+    ).toEqual([
+        expect.objectContaining({
+            user_id: 'user-123',
+            anon_id: anonymousId,
+            email: 'user@example.com',
+        }),
+    ]);
+
+    fireEvent.click(screen.getByText('Admin'));
+    fireEvent.click(screen.getByText('Query'));
+
+    act(() => vi.runOnlyPendingTimers());
+    const events = getPostedEvents();
+    expect(
+        events.filter((event) => event.event_type === 'identiify')
+    ).toHaveLength(1);
+    const pageViews = events.filter((event) => event.eventType === '$pageview');
+    expect(pageViews).toHaveLength(2);
+    for (const event of pageViews) {
+        expect(event).not.toHaveProperty('anon_id');
+        expect(event).not.toHaveProperty('email');
+    }
+    unmount();
+});
+
+it('identifies a restored handoff for an existing user and stops after sign-out', () => {
+    window.history.replaceState(
+        null,
+        '',
+        '/register#anon_id=returning-visitor'
+    );
+    captureAnonymousId();
+    window.history.replaceState(null, '', '/auth');
+    captureAnonymousId();
+    useUserStore.setState({
+        user: { id: 'user-123' } as NonNullable<
+            ReturnType<typeof useUserStore.getState>['user']
+        >,
+    });
+
+    const { rerender, unmount } = render(
+        <SemanticTreeProvider>Dashboard</SemanticTreeProvider>
+    );
+    rerender(<SemanticTreeProvider>Updated dashboard</SemanticTreeProvider>);
     act(() => vi.runOnlyPendingTimers());
     expect(getPostedEvents()).toEqual([
         expect.objectContaining({
-            pathname: '/login',
-            user_id: null,
-            anon_id: anonymousId,
-        }),
-        expect.objectContaining({
-            pathname: '/admin',
+            event_type: 'identiify',
+            anon_id: 'returning-visitor',
             user_id: 'user-123',
-            anon_id: anonymousId,
+            email: null,
+            pathname: '/auth',
         }),
     ]);
+
+    act(() => {
+        useUserStore.setState({ user: null });
+        clearAnonymousId();
+    });
+    act(() => vi.runOnlyPendingTimers());
+    expect(getPostedEvents()).toHaveLength(1);
     unmount();
+});
+
+it('waits for email and emits only once until the app is loaded again', () => {
+    useUserStore.setState({
+        user: { id: 'user-123' } as NonNullable<
+            ReturnType<typeof useUserStore.getState>['user']
+        >,
+    });
+    const { unmount } = render(
+        <SemanticTreeProvider>Dashboard</SemanticTreeProvider>
+    );
+    act(() => vi.runOnlyPendingTimers());
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    act(() =>
+        useUserStore.setState({
+            user: {
+                ...useUserStore.getState().user!,
+                email: 'user@example.com',
+            },
+        })
+    );
+    act(() => vi.runOnlyPendingTimers());
+    expect(getPostedEvents()).toHaveLength(1);
+
+    act(() =>
+        useUserStore.setState({
+            user: {
+                ...useUserStore.getState().user!,
+                email: 'updated@example.com',
+            },
+        })
+    );
+    act(() => vi.runOnlyPendingTimers());
+    expect(getPostedEvents()).toHaveLength(1);
+    unmount();
+
+    // A new app mount has no persisted "already sent" flag.
+    const nextLoad = render(
+        <SemanticTreeProvider>Dashboard</SemanticTreeProvider>
+    );
+    act(() => vi.runOnlyPendingTimers());
+    expect(getPostedEvents()).toHaveLength(2);
+    expect(getPostedEvents()[1]).toMatchObject({
+        event_type: 'identiify',
+        user_id: 'user-123',
+        anon_id: null,
+        email: 'updated@example.com',
+    });
+    nextLoad.unmount();
 });
