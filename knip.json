@@ -3,5 +3,5 @@
     "tags": ["-lintignore"],
     "project": ["src/**/*.{ts,tsx}"],
     "ignore": ["src/gql-types/**", "playwright-tests/**"],
-    "ignoreDependencies": ["sharp", "path-browserify", "querystring-es3", "country-flag-icons"]
+    "ignoreDependencies": ["sharp", "path-browserify", "querystring-es3"]
 }
