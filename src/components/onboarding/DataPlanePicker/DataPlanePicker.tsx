@@ -209,7 +209,14 @@ export const DataPlanePicker = ({
             MenuProps={{
                 transitionDuration: 0,
                 slotProps: {
-                    paper: { sx: { maxHeight: menuMaxHeight } },
+                    paper: {
+                        sx: {
+                            // The viewport can shrink while the menu is open.
+                            maxHeight:
+                                menuMaxHeight &&
+                                `min(${menuMaxHeight}px, calc(100dvh - ${2 * MENU_VIEWPORT_GUTTER}px))`,
+                        },
+                    },
                     list: { sx: { py: 0 } },
                 },
             }}
