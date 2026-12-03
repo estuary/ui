@@ -9,6 +9,7 @@ const PUBLIC_DATA_PLANES_QUERY = graphql(`
                     name
                     cloudProvider
                     region
+                    tag
                 }
             }
             pageInfo {

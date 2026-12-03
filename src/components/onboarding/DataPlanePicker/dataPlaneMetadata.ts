@@ -47,15 +47,8 @@ const compareDataPlanes = (a: PublicDataPlane, b: PublicDataPlane) =>
     rank(REGION_ORDER[a.cloudProvider], a.region) -
         rank(REGION_ORDER[a.cloudProvider], b.region) ||
     a.region.localeCompare(b.region) ||
-    a.name.localeCompare(b.name);
-
-// `c1` from `ops/dp/public/aws-us-east-1-c1`.
-const getCluster = ({ cloudProvider, name, region }: PublicDataPlane) => {
-    const suffix = name.slice(name.lastIndexOf('/') + 1);
-    const prefix = `${cloudProvider.toLowerCase()}-${region}-`;
-
-    return suffix.startsWith(prefix) ? suffix.slice(prefix.length) : suffix;
-};
+    // Numeric, so c10 sorts after c9.
+    a.tag.localeCompare(b.tag, undefined, { numeric: true });
 
 export const groupDataPlanes = (
     planes: readonly PublicDataPlane[]
@@ -90,7 +83,7 @@ export const groupDataPlanes = (
                 // An unknown region's label is already its code.
                 detail: [
                     label ? plane.region : null,
-                    sharesRegion ? getCluster(plane) : null,
+                    sharesRegion ? plane.tag : null,
                 ]
                     .filter(Boolean)
                     .join(' · '),
