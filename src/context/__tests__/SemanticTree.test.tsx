@@ -100,7 +100,7 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
                 origin: window.location.origin,
                 pathname: '/login',
                 user_id: null,
-                anonymous_id: null,
+                anon_id: null,
                 branches: ['Estuary'],
                 event_id: expect.any(String),
                 timestamp: expect.any(String),
@@ -126,7 +126,7 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
 
 it('keeps the marketing handoff ID on page views after login', () => {
     const anonymousId = 'marketing-visitor-123';
-    window.history.replaceState(null, '', `/login#distinct_id=${anonymousId}`);
+    window.history.replaceState(null, '', `/login#anon_id=${anonymousId}`);
     captureAnonymousId();
 
     const { unmount } = render(
@@ -146,12 +146,12 @@ it('keeps the marketing handoff ID on page views after login', () => {
         expect.objectContaining({
             pathname: '/login',
             user_id: null,
-            anonymous_id: anonymousId,
+            anon_id: anonymousId,
         }),
         expect.objectContaining({
             pathname: '/admin',
             user_id: 'user-123',
-            anonymous_id: anonymousId,
+            anon_id: anonymousId,
         }),
     ]);
     unmount();
