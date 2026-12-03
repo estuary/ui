@@ -30,7 +30,15 @@ describe('groupDataPlanes', () => {
                 plane('AWS', 'us-east-1', 'c1'),
                 plane('AWS', 'us-east-1', 'c2'),
                 plane('AWS', 'us-west-2'),
-                plane('AZURE', 'centralus'),
+                // Azure plane names may start with `az-`; the suffix comes from `tag`.
+                {
+                    ...plane('AZURE', 'centralus', 'c1'),
+                    name: 'ops/dp/public/az-centralus-c1',
+                },
+                {
+                    ...plane('AZURE', 'centralus', 'c2'),
+                    name: 'ops/dp/public/az-centralus-c2',
+                },
                 plane('GCP', 'us-central1'),
             ])
         ).toEqual([
@@ -48,7 +56,13 @@ describe('groupDataPlanes', () => {
                 'Google Cloud Platform',
                 [['US Central (Iowa)', US, 'us-central1']],
             ],
-            ['Microsoft Azure', [['Central US (Iowa)', US, 'centralus']]],
+            [
+                'Microsoft Azure',
+                [
+                    ['Central US (Iowa)', US, 'centralus · c1'],
+                    ['Central US (Iowa)', US, 'centralus · c2'],
+                ],
+            ],
         ]);
     });
 
