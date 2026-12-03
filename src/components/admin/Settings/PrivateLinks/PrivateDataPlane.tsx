@@ -4,6 +4,7 @@ import type { DataPlanePrivateLinksQuery } from 'src/gql-types/graphql';
 import { Box, Button, ButtonBase, Stack, Typography } from '@mui/material';
 
 import { EvPlugCharging, NavArrowDown, Plus } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { EmptyState } from 'src/components/admin/Settings/PrivateLinks/EmptyState';
 import DataPlaneIcon from 'src/components/shared/Entity/DataPlaneIcon';
@@ -37,9 +38,15 @@ export function PrivateDataPlane({
     const bodyId = `private-links-${encodeURIComponent(plane.name)}`;
     const empty = plane.privateLinks.length === 0;
     const identity = <PlaneIdentity plane={plane} />;
+    const metadata = { dataPlane: plane.displayName };
+    const { ref: toggleRef } = useLeaf('Toggle Data Plane', metadata);
+    const { ref: detailsRef } = useLeaf('Data Plane Details', metadata);
+    // The header and the empty state never show this button at the same time.
+    const { ref: addRef } = useLeaf('Add Private Link', metadata);
     const add = (size: 'small' | 'medium') =>
         onAdd ? (
             <Button
+                ref={addRef}
                 size={size}
                 startIcon={<Plus width={15} height={15} aria-hidden />}
                 onClick={onAdd}
@@ -70,6 +77,7 @@ export function PrivateDataPlane({
             >
                 {onToggle ? (
                     <ButtonBase
+                        ref={toggleRef}
                         aria-expanded={open}
                         aria-controls={bodyId}
                         onClick={onToggle}
@@ -109,6 +117,7 @@ export function PrivateDataPlane({
                         sx={{ alignItems: 'center', flexWrap: 'wrap' }}
                     >
                         <Button
+                            ref={detailsRef}
                             variant="text"
                             size="small"
                             onClick={onDetails}

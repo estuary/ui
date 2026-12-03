@@ -7,7 +7,6 @@ import { useState } from 'react';
 
 import {
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -17,6 +16,7 @@ import {
 } from '@mui/material';
 
 import { isEqual } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 import { useMutation } from 'urql';
 
 import {
@@ -26,6 +26,7 @@ import {
 import { PrivateLinkFormFields } from 'src/components/admin/Settings/PrivateLinks/PrivateLinkFormFields';
 import AlertBox from 'src/components/shared/AlertBox';
 import ExternalLink from 'src/components/shared/ExternalLink';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import { normalizeError } from 'src/utils/errors';
 import {
     getConfigInput,
@@ -81,6 +82,10 @@ export function PrivateLinkFormDialog({
     const dirty = configChanged || nameChanged;
     const errors = editing && !configChanged ? {} : validateForm(form);
     const shownErrors = submitted ? errors : {};
+    const { ref: cancelRef } = useLeaf('Cancel');
+    const { ref: submitRef } = useLeaf(
+        editing ? 'Save Changes' : 'Add Private Link'
+    );
 
     const save = async (event: FormEvent) => {
         event.preventDefault();
@@ -136,6 +141,7 @@ export function PrivateLinkFormDialog({
     return (
         // Escape and backdrop clicks may dismiss only an idle, unchanged form.
         <Dialog
+            semantic={{ label: editing ? 'Edit Dialog' : 'Add Dialog' }}
             open
             onClose={!saving && !dirty ? onClose : undefined}
             maxWidth="sm"
@@ -194,10 +200,20 @@ export function PrivateLinkFormDialog({
             </DialogContent>
 
             <DialogActions sx={{ px: 3, pb: 2.5 }}>
-                <Button variant="text" onClick={onClose} disabled={saving}>
+                <Button
+                    ref={cancelRef}
+                    variant="text"
+                    onClick={onClose}
+                    disabled={saving}
+                >
                     Cancel
                 </Button>
-                <Button type="submit" loading={saving} loadingPosition="start">
+                <Button
+                    ref={submitRef}
+                    type="submit"
+                    loading={saving}
+                    loadingPosition="start"
+                >
                     {saving
                         ? 'Saving…'
                         : editing

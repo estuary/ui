@@ -1,6 +1,6 @@
 import { Stack, Typography } from '@mui/material';
 
-import { withBranch } from 'react-semantic-tree';
+import { Branch, withBranch } from 'react-semantic-tree';
 
 import { PrivateLinks } from 'src/components/admin/Settings/PrivateLinks';
 import ExternalLink from 'src/components/shared/ExternalLink';
@@ -14,7 +14,11 @@ function _DataPlanes() {
 
     return (
         <Stack spacing={2.5}>
-            {tenant ? <PrivateLinks key={tenant} tenant={tenant} /> : null}
+            {tenant ? (
+                <Branch label="Private Data Planes">
+                    <PrivateLinks key={tenant} tenant={tenant} />
+                </Branch>
+            ) : null}
 
             <Stack component="section" spacing={1}>
                 <Stack

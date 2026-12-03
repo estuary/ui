@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Button, Paper, Stack, Typography } from '@mui/material';
 
 import { Lock, OpenNewWindow } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { PRIVATE_LINKS_QUERY } from 'src/api/gql/privateLinks';
 import { usePollingQuery } from 'src/api/gql/usePollingQuery';
@@ -58,6 +59,8 @@ export function PrivateLinks({ tenant }: { tenant: string }) {
     // While capabilities are unknown the actions are offered and the API decides.
     const canModify =
         capabilities?.includes('ModifyDataPlanePrivateNetworking') ?? true;
+    const { ref: docsRef } = useLeaf('Learn About Private Deployments');
+    const { ref: contactRef } = useLeaf('Contact Us');
 
     const dataPlanes: PrivateLinkDataPlane[] = (
         data?.dataPlanes.edges ?? []
@@ -103,6 +106,7 @@ export function PrivateLinks({ tenant }: { tenant: string }) {
                         actions={
                             <>
                                 <Button
+                                    ref={docsRef}
                                     variant="outlined"
                                     href={PRIVATE_DEPLOYMENTS_DOCS_URL}
                                     target="_blank"
@@ -118,6 +122,7 @@ export function PrivateLinks({ tenant }: { tenant: string }) {
                                     Learn about private deployments
                                 </Button>
                                 <Button
+                                    ref={contactRef}
                                     href={CONTACT_URL}
                                     target="_blank"
                                     rel="noopener"
