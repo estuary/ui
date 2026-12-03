@@ -10,6 +10,7 @@ const plane = (
     name: `ops/dp/public/${cloudProvider.toLowerCase()}-${region}-${cluster}`,
     cloudProvider,
     region,
+    tag: cluster,
 });
 
 const summarize = (planes: PublicDataPlane[]) =>
