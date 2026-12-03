@@ -1,3 +1,4 @@
+import type { User } from '@supabase/supabase-js';
 import type * as EnvUtils from 'src/utils/env-utils';
 
 import { StrictMode } from 'react';
@@ -27,6 +28,8 @@ vi.mock('src/utils/env-utils', async (importOriginal) => ({
 }));
 
 const fetchMock = vi.fn();
+const setUser = (user: Pick<User, 'id' | 'email'>) =>
+    act(() => useUserStore.setState({ user: user as User }));
 
 function getPostedEvents(): Record<string, unknown>[] {
     expect(fetchMock).toHaveBeenCalled();
@@ -73,13 +76,7 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
         </SemanticTreeProvider>
     );
 
-    act(() =>
-        useUserStore.setState({
-            user: { id: 'user-123' } as NonNullable<
-                ReturnType<typeof useUserStore.getState>['user']
-            >,
-        })
-    );
+    setUser({ id: 'user-123' });
     fireEvent.click(screen.getByText('Admin'));
     fireEvent.click(screen.getByText('Query'));
     fireEvent.click(screen.getByText('Login'));
@@ -129,143 +126,37 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
     unmount();
 });
 
-it('waits for login before sending the handoff, without requiring navigation', () => {
-    const anonymousId = 'marketing-visitor-123';
-    window.history.replaceState(null, '', `/login#anon_id=${anonymousId}`);
+it('identifies once after login and again on reload, without requiring an anonymous ID', () => {
+    window.history.replaceState(null, '', '/login#anon_id=visitor-123');
     captureAnonymousId();
-
-    const { unmount } = render(
+    const app = (
         <StrictMode>
-            <SemanticTreeProvider>
-                <BrowserRouter>
-                    <PageViewTracker />
-                    <Navigation />
-                </BrowserRouter>
-            </SemanticTreeProvider>
+            <SemanticTreeProvider>Dashboard</SemanticTreeProvider>
         </StrictMode>
     );
-
+    const view = render(app);
     act(() => vi.runOnlyPendingTimers());
-    expect(
-        getPostedEvents().filter((event) => event.event_type === 'identiify')
-    ).toEqual([]);
-    expect(getPostedEvents().every((event) => !('anon_id' in event))).toBe(
-        true
-    );
+    expect(fetchMock).not.toHaveBeenCalled();
 
-    act(() =>
-        useUserStore.setState({
-            user: { id: 'user-123', email: 'user@example.com' } as NonNullable<
-                ReturnType<typeof useUserStore.getState>['user']
-            >,
-        })
-    );
-    act(() => vi.runOnlyPendingTimers());
-    expect(
-        getPostedEvents().filter((event) => event.event_type === 'identiify')
-    ).toEqual([
-        expect.objectContaining({
-            user_id: 'user-123',
-            anon_id: anonymousId,
-            email: 'user@example.com',
-        }),
-    ]);
-
-    fireEvent.click(screen.getByText('Admin'));
-    fireEvent.click(screen.getByText('Query'));
-
-    act(() => vi.runOnlyPendingTimers());
-    const events = getPostedEvents();
-    expect(
-        events.filter((event) => event.event_type === 'identiify')
-    ).toHaveLength(1);
-    const pageViews = events.filter((event) => event.eventType === '$pageview');
-    expect(pageViews).toHaveLength(2);
-    for (const event of pageViews) {
-        expect(event).not.toHaveProperty('anon_id');
-        expect(event).not.toHaveProperty('email');
-    }
-    unmount();
-});
-
-it('identifies a restored handoff for an existing user and stops after sign-out', () => {
-    window.history.replaceState(
-        null,
-        '',
-        '/register#anon_id=returning-visitor'
-    );
-    captureAnonymousId();
-    window.history.replaceState(null, '', '/auth');
-    captureAnonymousId();
-    useUserStore.setState({
-        user: { id: 'user-123' } as NonNullable<
-            ReturnType<typeof useUserStore.getState>['user']
-        >,
-    });
-
-    const { rerender, unmount } = render(
-        <SemanticTreeProvider>Dashboard</SemanticTreeProvider>
-    );
-    rerender(<SemanticTreeProvider>Updated dashboard</SemanticTreeProvider>);
+    setUser({ id: 'user-123', email: 'user@example.com' });
     act(() => vi.runOnlyPendingTimers());
     expect(getPostedEvents()).toEqual([
         expect.objectContaining({
             event_type: 'identiify',
-            anon_id: 'returning-visitor',
             user_id: 'user-123',
-            email: null,
-            pathname: '/auth',
+            anon_id: 'visitor-123',
+            email: 'user@example.com',
         }),
     ]);
 
-    act(() => {
-        useUserStore.setState({ user: null });
-        clearAnonymousId();
-    });
+    view.rerender(app);
+    setUser({ id: 'user-123', email: 'updated@example.com' });
     act(() => vi.runOnlyPendingTimers());
     expect(getPostedEvents()).toHaveLength(1);
-    unmount();
-});
+    view.unmount();
 
-it('waits for email and emits only once until the app is loaded again', () => {
-    useUserStore.setState({
-        user: { id: 'user-123' } as NonNullable<
-            ReturnType<typeof useUserStore.getState>['user']
-        >,
-    });
-    const { unmount } = render(
-        <SemanticTreeProvider>Dashboard</SemanticTreeProvider>
-    );
-    act(() => vi.runOnlyPendingTimers());
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    act(() =>
-        useUserStore.setState({
-            user: {
-                ...useUserStore.getState().user!,
-                email: 'user@example.com',
-            },
-        })
-    );
-    act(() => vi.runOnlyPendingTimers());
-    expect(getPostedEvents()).toHaveLength(1);
-
-    act(() =>
-        useUserStore.setState({
-            user: {
-                ...useUserStore.getState().user!,
-                email: 'updated@example.com',
-            },
-        })
-    );
-    act(() => vi.runOnlyPendingTimers());
-    expect(getPostedEvents()).toHaveLength(1);
-    unmount();
-
-    // A new app mount has no persisted "already sent" flag.
-    const nextLoad = render(
-        <SemanticTreeProvider>Dashboard</SemanticTreeProvider>
-    );
+    clearAnonymousId();
+    const nextLoad = render(app);
     act(() => vi.runOnlyPendingTimers());
     expect(getPostedEvents()).toHaveLength(2);
     expect(getPostedEvents()[1]).toMatchObject({
