@@ -259,7 +259,8 @@ test('sorts and searches all links before paginating the matches', async () => {
     expect(
         screen.queryByRole('navigation', { name: 'private links pagination' })
     ).toBeNull();
-    fireEvent.change(search, { target: { value: 'unknown service' } });
+    // Every link's GraphQL type name contains this.
+    fireEvent.change(search, { target: { value: 'PrivateLink' } });
     expect(
         screen.getByText('No private links match your search.')
     ).toBeTruthy();

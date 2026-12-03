@@ -224,8 +224,12 @@ function includesValue(value: unknown, search: string): boolean {
         return false;
     }
     if (typeof value === 'object') {
-        return Object.values(value).some((child) =>
-            includesValue(child, search)
+        // The UI never shows GraphQL type names or IDs.
+        return Object.entries(value).some(
+            ([key, child]) =>
+                key !== '__typename' &&
+                key !== 'id' &&
+                includesValue(child, search)
         );
     }
     return String(value).toLowerCase().includes(search);
