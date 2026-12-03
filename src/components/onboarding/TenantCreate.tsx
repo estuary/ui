@@ -7,8 +7,6 @@ import {
     FormControlLabel,
     FormHelperText,
     FormLabel,
-    MenuItem,
-    Select,
     Stack,
     TextField,
     Toolbar,
@@ -25,6 +23,7 @@ import { usePublicDataPlanes } from 'src/api/gql/publicDataPlanes';
 import { useTenantCreate } from 'src/api/gql/tenant';
 import { unauthenticatedRoutes } from 'src/app/routes';
 import Logo from 'src/components/navigation/Logo';
+import { DataPlanePicker } from 'src/components/onboarding/DataPlanePicker/DataPlanePicker';
 import { OnboardingSurvey } from 'src/components/onboarding/Survey';
 import { validateTenantName } from 'src/components/onboarding/tenantName';
 import AlertBox from 'src/components/shared/AlertBox';
@@ -293,53 +292,20 @@ export const TenantCreate = () => {
                                 >
                                     Data plane
                                 </FormLabel>
-                                <Select
+                                <DataPlanePicker
                                     {...field}
                                     inputRef={ref}
                                     labelId="data-plane-label"
                                     id="data-plane"
-                                    value={
-                                        dataPlanes.some(
-                                            (plane) =>
-                                                plane.name === field.value
-                                        )
-                                            ? field.value
-                                            : ''
-                                    }
+                                    dataPlanes={dataPlanes}
+                                    loading={dataPlanesLoading}
                                     disabled={
                                         saving ||
                                         dataPlanesLoading ||
                                         Boolean(dataPlanesError) ||
                                         !dataPlanes.length
                                     }
-                                    displayEmpty
-                                    size="small"
-                                    variant="outlined"
-                                    sx={{
-                                        'bgcolor': 'background.default',
-                                        'borderRadius': 3,
-                                        '& fieldset': { border: 'none' },
-                                        '&.Mui-focused fieldset': {
-                                            border: '2px solid',
-                                            borderColor: 'primary.main',
-                                        },
-                                    }}
-                                >
-                                    <MenuItem value="" disabled>
-                                        {dataPlanesLoading
-                                            ? 'Loading data planes…'
-                                            : 'Select a data plane'}
-                                    </MenuItem>
-                                    {dataPlanes.map((plane) => (
-                                        <MenuItem
-                                            key={plane.name}
-                                            value={plane.name}
-                                        >
-                                            {plane.cloudProvider} —{' '}
-                                            {plane.region}
-                                        </MenuItem>
-                                    ))}
-                                </Select>
+                                />
                                 <FormHelperText>
                                     Choose where your organization’s data
                                     processing runs.
