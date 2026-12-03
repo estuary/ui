@@ -17,7 +17,7 @@ beforeEach(() => {
 
 describe('anonymous id handoff', () => {
     it('captures the id and removes it from the URL', () => {
-        visit(`/register?plan=free#distinct_id=${ID}`);
+        visit(`/register?plan=free#anon_id=${ID}`);
 
         expect(captureAnonymousId()).toBe(ID);
         expect(getAnonymousId()).toBe(ID);
@@ -27,7 +27,7 @@ describe('anonymous id handoff', () => {
     });
 
     it('leaves other fragment parameters untouched', () => {
-        visit(`/auth#access_token=a%2Bb&distinct_id=${ID}&type=signup`);
+        visit(`/auth#access_token=a%2Bb&anon_id=${ID}&type=signup`);
 
         captureAnonymousId();
 
@@ -35,7 +35,7 @@ describe('anonymous id handoff', () => {
     });
 
     it('restores the id on a later page load in the same tab', () => {
-        visit(`/register#distinct_id=${ID}`);
+        visit(`/register#anon_id=${ID}`);
         captureAnonymousId();
 
         // e.g. returning from an auth provider redirect
@@ -45,7 +45,7 @@ describe('anonymous id handoff', () => {
     });
 
     it('strips but does not keep an invalid id', () => {
-        visit('/register#distinct_id=%3Cscript%3E');
+        visit('/register#anon_id=%3Cscript%3E');
 
         expect(captureAnonymousId()).toBeNull();
         expect(window.location.hash).toBe('');
@@ -59,7 +59,7 @@ describe('anonymous id handoff', () => {
     });
 
     it('forgets the id when cleared', () => {
-        visit(`/register#distinct_id=${ID}`);
+        visit(`/register#anon_id=${ID}`);
         captureAnonymousId();
 
         clearAnonymousId();

@@ -21,7 +21,7 @@ const reservedMetadataKeys = [
     'origin',
     'pathname',
     'user_id',
-    'anonymous_id',
+    'anon_id',
     'branches',
     'event_id',
     'timestamp',
@@ -41,7 +41,7 @@ const adapter = (
         pathname,
         user_id: useUserStore.getState().user?.id ?? null,
         // Sent alongside user_id after login so the two can be linked.
-        anonymous_id: getAnonymousId(),
+        anon_id: getAnonymousId(),
     };
 
     if (!isProduction) {

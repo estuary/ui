@@ -1,9 +1,9 @@
 // The marketing site hands its anonymous analytics ID to the dashboard in the
-// URL fragment (`#distinct_id=<id>`). We attach it to semantic events so the
+// URL fragment (`#anon_id=<id>`). We attach it to semantic events so the
 // pre-signup journey can be joined to the authenticated user downstream.
 
-const FRAGMENT_PARAM = 'distinct_id';
-const STORAGE_KEY = 'estuary.anonymous_id';
+const FRAGMENT_PARAM = 'anon_id';
+const STORAGE_KEY = 'estuary.anon_id';
 const VALID_ID = /^[\w-]{1,200}$/;
 
 let anonymousId: string | null = null;
