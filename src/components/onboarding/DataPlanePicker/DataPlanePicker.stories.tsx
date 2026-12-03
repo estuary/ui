@@ -15,6 +15,7 @@ const plane = (
     name: `ops/dp/public/${cloudProvider.toLowerCase()}-${region}-${cluster}`,
     cloudProvider,
     region,
+    tag: cluster,
 });
 
 const PRODUCTION_PLANES = [
@@ -109,6 +110,7 @@ export const UnknownProviderAndRegion: Story = {
                 name: 'ops/dp/public/local-cluster',
                 cloudProvider: 'LOCAL',
                 region: 'cluster',
+                tag: 'c1',
             },
         ],
     },
