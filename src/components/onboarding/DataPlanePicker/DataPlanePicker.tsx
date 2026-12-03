@@ -16,6 +16,7 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
+import { visuallyHidden } from '@mui/utils';
 
 import { Check, Cloud } from 'iconoir-react';
 
@@ -91,6 +92,15 @@ const ChoiceIcons = ({ choice }: { choice: DataPlaneChoice }) => (
     </>
 );
 
+// Screen readers skip the provider header, which is not an option, and the
+// logo has no alt text, so this names the provider. It comes last so that
+// typing a region's first letter still moves to that option.
+const ProviderName = ({ label }: { label: string }) => (
+    <Box component="span" sx={visuallyHidden}>
+        , {label}
+    </Box>
+);
+
 // Select stamps `role="option"` and click handlers onto every child, so the
 // header takes only its own props.
 const GroupHeader = ({
@@ -139,8 +149,9 @@ export const DataPlanePicker = ({
 
     const groups = groupDataPlanes(dataPlanes);
 
-    const choices = groups.flatMap((group) => group.choices);
-    const selectedChoice = choices.find(({ plane }) => plane.name === value);
+    const selected = groups
+        .flatMap((group) => group.choices.map((choice) => ({ choice, group })))
+        .find(({ choice }) => choice.plane.name === value);
 
     return (
         <Select
@@ -148,7 +159,7 @@ export const DataPlanePicker = ({
             name={name}
             inputRef={inputRef}
             labelId={labelId}
-            value={selectedChoice ? value : ''}
+            value={selected ? value : ''}
             onChange={(event) => onChange(event.target.value)}
             onBlur={onBlur}
             // Size the menu to the space below the field; when it overflows,
@@ -170,13 +181,14 @@ export const DataPlanePicker = ({
             size="small"
             variant="outlined"
             renderValue={() =>
-                selectedChoice ? (
+                selected ? (
                     <Stack direction="row" spacing={1.5} alignItems="center">
-                        <ChoiceIcons choice={selectedChoice} />
+                        <ChoiceIcons choice={selected.choice} />
                         <Typography component="span" variant="inherit" noWrap>
-                            {selectedChoice.label}
+                            {selected.choice.label}
                         </Typography>
-                        <ChoiceDetail choice={selectedChoice} />
+                        <ChoiceDetail choice={selected.choice} />
+                        <ProviderName label={selected.group.label} />
                     </Stack>
                 ) : (
                     // Select has no placeholder; this matches InputBase's.
@@ -242,6 +254,7 @@ export const DataPlanePicker = ({
                                 {choice.label}
                             </Typography>
                             <ChoiceDetail choice={choice} />
+                            <ProviderName label={group.label} />
                         </Box>
                         {choice.plane.name === value ? (
                             <Box
