@@ -3,6 +3,7 @@ import type { BaseComponentProps } from 'src/types';
 
 import { useEffect, useRef } from 'react';
 
+import { decodeJwt } from 'jose';
 import { useLocation } from 'react-router-dom';
 import { Branch, consoleLogAdapter, SemanticConfig } from 'react-semantic-tree';
 
@@ -21,10 +22,27 @@ const analyticsClient = createAnalyticsClient(getAnalyticsEndpoint());
 // can replace the URL.
 captureAnonymousId();
 
+function getSessionData() {
+    const session = useUserStore.getState().session;
+    const empty = { session_id: null, user_id: null, email: null };
+    if (!session) return empty;
+    try {
+        const { session_id } = decodeJwt(session.access_token);
+        return {
+            session_id: typeof session_id === 'string' ? session_id : null,
+            user_id: session.user.id,
+            email: session.user.email ?? null,
+        };
+    } catch {
+        return empty;
+    }
+}
+
 const reservedMetadataKeys = [
     'origin',
     'pathname',
     'user_id',
+    'session_id',
     'branches',
     'event_id',
     'timestamp',
@@ -38,11 +56,13 @@ const adapter = (
 ) => {
     // Search params and hashes can contain tokens; only send origin and pathname.
     const { origin } = window.location;
+    const { user_id, session_id } = getSessionData();
     const eventMetadata = {
         ...metadata,
         origin,
         pathname,
-        user_id: useUserStore.getState().user?.id ?? null,
+        user_id,
+        session_id,
     };
 
     if (!isProduction) {
@@ -93,7 +113,12 @@ export function SemanticTreeProvider({ children }: BaseComponentProps) {
 
     useEffect(() => {
         const anonymousId = getAnonymousId();
-        if (identitySent.current || !userId || (!anonymousId && !email)) {
+        const sessionData = getSessionData();
+        if (
+            identitySent.current ||
+            !sessionData.user_id ||
+            (!anonymousId && !sessionData.email)
+        ) {
             return;
         }
         identitySent.current = true;
@@ -101,9 +126,8 @@ export function SemanticTreeProvider({ children }: BaseComponentProps) {
         // Identify once per app load, waiting for authentication if needed.
         const event = {
             event_type: 'identify',
-            user_id: userId,
+            ...sessionData,
             anon_id: anonymousId,
-            email,
             origin: window.location.origin,
             pathname: window.location.pathname,
             event_id: crypto.randomUUID(),
