@@ -7,11 +7,15 @@ import { useLocation } from 'react-router-dom';
 import { Branch, consoleLogAdapter, SemanticConfig } from 'react-semantic-tree';
 
 import { useUserStore } from 'src/context/User/useUserContextStore';
-import { captureAnonymousId, getAnonymousId } from 'src/services/anonymousId';
-import { createSemanticEventBatcher } from 'src/services/semanticEventBatcher';
+import { createAnalyticsClient } from 'src/services/analyticsClient';
+import {
+    captureAnonymousId,
+    clearAnonymousId,
+    getAnonymousId,
+} from 'src/services/anonymousId';
 import { getAnalyticsEndpoint, isProduction } from 'src/utils/env-utils';
 
-const eventBatcher = createSemanticEventBatcher(getAnalyticsEndpoint());
+const analyticsClient = createAnalyticsClient(getAnalyticsEndpoint());
 
 // Read the marketing handoff at module load, before routing or auth redirects
 // can replace the URL.
@@ -52,7 +56,7 @@ const adapter = (
         }
         consoleLogAdapter(labels, eventMetadata);
     }
-    eventBatcher.enqueue({
+    analyticsClient.enqueue({
         ...eventMetadata,
         branches: labels,
         event_id: crypto.randomUUID(),
@@ -95,28 +99,32 @@ export function SemanticTreeProvider({ children }: BaseComponentProps) {
         identitySent.current = true;
 
         // Identify once per app load, waiting for authentication if needed.
-        adapter(['Estuary'], {
+        const event = {
             event_type: 'identify',
+            user_id: userId,
             anon_id: anonymousId,
             email,
-        });
-    }, [userId, email]);
+            origin: window.location.origin,
+            pathname: window.location.pathname,
+            event_id: crypto.randomUUID(),
+            timestamp: new Date().toISOString(),
+        };
+        if (!isProduction) console.debug('Analytics identify', event);
 
-    useEffect(() => {
-        const onVisibilityChange = () => {
-            if (document.visibilityState === 'hidden') eventBatcher.flush();
-        };
-        document.addEventListener('visibilitychange', onVisibilityChange);
-        window.addEventListener('pagehide', eventBatcher.flush);
-        return () => {
-            document.removeEventListener(
-                'visibilitychange',
-                onVisibilityChange
-            );
-            window.removeEventListener('pagehide', eventBatcher.flush);
-            eventBatcher.flush();
-        };
-    }, []);
+        void analyticsClient
+            .send(event)
+            .then((sent) => {
+                if (sent && anonymousId && getAnonymousId() === anonymousId) {
+                    clearAnonymousId();
+                }
+            })
+            .catch((error) => {
+                console.warn(
+                    'Could not send analytics identification event',
+                    error
+                );
+            });
+    }, [userId, email]);
 
     return (
         <SemanticConfig adapter={adapter} events={events}>

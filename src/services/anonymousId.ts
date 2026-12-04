@@ -38,7 +38,7 @@ const decode = (value: string): string | null => {
 };
 
 // Reads the handoff ID from the URL fragment, strips it from the address bar,
-// and keeps it for the rest of the tab session so it survives auth redirects.
+// and stores it in the tab session so it survives auth redirects.
 // Other fragment parameters (auth callbacks, etc.) are left byte-for-byte.
 export function captureAnonymousId(): string | null {
     if (typeof window === 'undefined') return null;
@@ -77,8 +77,7 @@ export function getAnonymousId(): string | null {
     return anonymousId;
 }
 
-// Called on sign out so the next person to use this tab is not linked to the
-// previous visitor's marketing activity.
+// Clear after successful identification.
 export function clearAnonymousId() {
     anonymousId = null;
     writeStored(null);

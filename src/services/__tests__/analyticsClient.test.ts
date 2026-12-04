@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createSemanticEventBatcher } from 'src/services/semanticEventBatcher';
+import { createAnalyticsClient } from 'src/services/analyticsClient';
 
 const fetchMock = vi.fn();
 
@@ -16,25 +16,26 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe('semantic event batching', () => {
-    it('does not serialize, queue, or send events without an endpoint', () => {
-        const batcher = createSemanticEventBatcher('');
+describe('analytics client', () => {
+    it('does not serialize, queue, or send events without an endpoint', async () => {
+        const client = createAnalyticsClient('');
         const toJSON = vi.fn(() => ({ path: 'disabled' }));
-        for (let i = 0; i < 25; i++) batcher.enqueue({ toJSON });
+        for (let i = 0; i < 25; i++) client.enqueue({ toJSON });
 
+        expect(await client.send({ toJSON })).toBe(false);
         expect(toJSON).not.toHaveBeenCalled();
         expect(vi.getTimerCount()).toBe(0);
-        batcher.flush();
+        window.dispatchEvent(new Event('pagehide'));
         vi.advanceTimersByTime(1000);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('snapshots events and sends one array after a second', () => {
-        const batcher = createSemanticEventBatcher('/events');
+        const client = createAnalyticsClient('/events');
         const event = { metadata: { page: '/first' } };
-        batcher.enqueue(event);
+        client.enqueue(event);
         event.metadata.page = '/second';
-        batcher.enqueue({ path: 'second' });
+        client.enqueue({ path: 'second' });
         vi.advanceTimersByTime(999);
         expect(fetchMock).not.toHaveBeenCalled();
         vi.advanceTimersByTime(1);
@@ -50,9 +51,9 @@ describe('semantic event batching', () => {
 
     it('flushes at 20 events without a duplicate timer flush', () => {
         fetchMock.mockImplementation(() => new Promise(() => {}));
-        const batcher = createSemanticEventBatcher('/events');
+        const client = createAnalyticsClient('/events');
         for (let i = 0; i < 40; i++) {
-            batcher.enqueue({ i, text: '🙂'.repeat(1000) });
+            client.enqueue({ i, text: '🙂'.repeat(1000) });
         }
         expect(fetchMock).toHaveBeenCalledTimes(2);
         for (const [, options] of fetchMock.mock.calls) {
@@ -63,24 +64,31 @@ describe('semantic event batching', () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
-    it('flushes pending events once when explicitly requested', () => {
-        const batcher = createSemanticEventBatcher('/events');
-        batcher.enqueue({ path: 'close' });
-        batcher.flush();
-        batcher.flush();
+    it('sends queued events when hidden or leaving, without duplicate flushes', () => {
+        const client = createAnalyticsClient('/events');
+        client.enqueue({ path: 'close' });
+        vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('pagehide'));
         vi.advanceTimersByTime(1000);
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(fetchMock.mock.calls[0][1].keepalive).toBe(true);
+
+        client.enqueue({ path: 'next' });
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        window.dispatchEvent(new Event('pagehide'));
+        vi.advanceTimersByTime(1000);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it('isolates unserializable events', () => {
         vi.spyOn(console, 'warn').mockImplementation(() => {});
-        const batcher = createSemanticEventBatcher('/events');
+        const client = createAnalyticsClient('/events');
         const cyclic: Record<string, unknown> = {};
         cyclic.self = cyclic;
-        batcher.enqueue(cyclic);
-        batcher.enqueue({ path: 'valid' });
-        batcher.flush();
+        client.enqueue(cyclic);
+        client.enqueue({ path: 'valid' });
+        vi.advanceTimersByTime(1000);
         expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual([
             { path: 'valid' },
         ]);
