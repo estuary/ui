@@ -1,9 +1,10 @@
-import type { User } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import type * as EnvUtils from 'src/utils/env-utils';
 
 import { StrictMode } from 'react';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { UnsecuredJWT } from 'jose';
 import { BrowserRouter, Link } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -32,8 +33,17 @@ vi.mock('src/utils/env-utils', async (importOriginal) => ({
 }));
 
 const fetchMock = vi.fn();
+const accessToken = new UnsecuredJWT({ session_id: 'session-123' }).encode();
 const setUser = (user: Pick<User, 'id' | 'email'>) =>
-    act(() => useUserStore.setState({ user: user as User }));
+    act(() =>
+        useUserStore.setState({
+            user: user as User,
+            session: {
+                access_token: accessToken,
+                user: user as User,
+            } as Session,
+        })
+    );
 
 function getPostedEvents(): Record<string, unknown>[] {
     expect(fetchMock).toHaveBeenCalled();
@@ -48,7 +58,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     fetchMock.mockReset().mockResolvedValue({ ok: true });
     vi.stubGlobal('fetch', fetchMock);
-    useUserStore.setState({ user: null });
+    useUserStore.setState({ user: null, session: null });
     clearAnonymousId();
     window.history.replaceState(null, '', '/login?grantToken=secret#token');
 });
@@ -108,6 +118,7 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
                 origin: window.location.origin,
                 pathname: '/login',
                 user_id: null,
+                session_id: null,
                 branches: ['Estuary'],
                 event_id: expect.any(String),
                 timestamp: expect.any(String),
@@ -116,15 +127,18 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
                 eventType: '$pageview',
                 pathname: '/admin',
                 user_id: 'user-123',
+                session_id: 'session-123',
             }),
             expect.objectContaining({
                 eventType: '$pageview',
                 pathname: '/login',
                 user_id: 'user-123',
+                session_id: 'session-123',
             }),
         ])
     );
     expect(new Set(events.map((event) => event.event_id)).size).toBe(3);
+    expect(JSON.stringify(events)).not.toContain(accessToken);
     expect(JSON.stringify(events)).not.toMatch(
         /grantToken|secret|private|#token/
     );
@@ -153,6 +167,7 @@ it('retains the handoff on failure, clears it on success, and identifies on relo
         expect.objectContaining({
             event_type: 'identify',
             user_id: 'user-123',
+            session_id: 'session-123',
             anon_id: 'visitor-123',
             email: 'user@example.com',
         }),
