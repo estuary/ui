@@ -96,7 +96,7 @@ export function SemanticTreeProvider({ children }: BaseComponentProps) {
 
         // Identify once per app load, waiting for authentication if needed.
         adapter(['Estuary'], {
-            event_type: 'identiify',
+            event_type: 'identify',
             anon_id: anonymousId,
             email,
         });
