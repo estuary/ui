@@ -18,6 +18,9 @@ import {
 import * as echarts from 'echarts/core';
 import { UniversalTransition } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
+
+import 'echarts/theme/v5';
+
 import { debounce } from 'lodash';
 import { DateTime } from 'luxon';
 import prettyBytes from 'pretty-bytes';
@@ -108,7 +111,8 @@ function DataByHourGraph({ id, stats = [], updatedAt }: DataByHourGraphProps) {
             const chartDom = document.getElementById(id);
 
             if (chartDom) {
-                const chart = echarts.init(chartDom);
+                // keeps ECharts v5's colors and default layout
+                const chart = echarts.init(chartDom, 'v5');
 
                 // Save off chart into state
                 setMyChart(chart);
