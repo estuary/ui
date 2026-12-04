@@ -12,7 +12,11 @@ import {
     SemanticTreeProvider,
 } from 'src/context/SemanticTree';
 import { useUserStore } from 'src/context/User/useUserContextStore';
-import { captureAnonymousId, clearAnonymousId } from 'src/services/anonymousId';
+import {
+    captureAnonymousId,
+    clearAnonymousId,
+    getAnonymousId,
+} from 'src/services/anonymousId';
 
 vi.mock('src/context/User/useUserContextStore', async () => {
     const { create } = await import('zustand');
@@ -52,6 +56,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 function Navigation() {
@@ -126,7 +131,9 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
     unmount();
 });
 
-it('identifies once after login and again on reload, without requiring an anonymous ID', () => {
+it('retains the handoff on failure, clears it on success, and identifies on reload', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 503 });
     window.history.replaceState(null, '', '/login#anon_id=visitor-123');
     captureAnonymousId();
     const app = (
@@ -138,8 +145,10 @@ it('identifies once after login and again on reload, without requiring an anonym
     act(() => vi.runOnlyPendingTimers());
     expect(fetchMock).not.toHaveBeenCalled();
 
-    setUser({ id: 'user-123', email: 'user@example.com' });
-    act(() => vi.runOnlyPendingTimers());
+    await act(async () => {
+        setUser({ id: 'user-123', email: 'user@example.com' });
+    });
+    expect(getAnonymousId()).toBe('visitor-123');
     expect(getPostedEvents()).toEqual([
         expect.objectContaining({
             event_type: 'identify',
@@ -155,11 +164,18 @@ it('identifies once after login and again on reload, without requiring an anonym
     expect(getPostedEvents()).toHaveLength(1);
     view.unmount();
 
-    clearAnonymousId();
-    const nextLoad = render(app);
-    act(() => vi.runOnlyPendingTimers());
+    const retry = render(app);
+    await act(async () => {});
     expect(getPostedEvents()).toHaveLength(2);
-    expect(getPostedEvents()[1]).toMatchObject({
+    expect(getPostedEvents()[1]).toMatchObject({ anon_id: 'visitor-123' });
+    expect(getAnonymousId()).toBeNull();
+    expect(sessionStorage.getItem('estuary.anon_id')).toBeNull();
+    retry.unmount();
+
+    const nextLoad = render(app);
+    await act(async () => {});
+    expect(getPostedEvents()).toHaveLength(3);
+    expect(getPostedEvents()[2]).toMatchObject({
         event_type: 'identify',
         user_id: 'user-123',
         anon_id: null,
