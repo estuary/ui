@@ -109,7 +109,14 @@ export function SemanticTreeProvider({ children }: BaseComponentProps) {
             event_id: crypto.randomUUID(),
             timestamp: new Date().toISOString(),
         };
-        if (!isProduction) console.debug('Analytics identify', event);
+        if (!isProduction) {
+            console.debug('Analytics identify', event);
+            // Console-only development counts as a successful send.
+            if (!getAnalyticsEndpoint()) {
+                clearAnonymousId();
+                return;
+            }
+        }
 
         void analyticsClient
             .send(event)
