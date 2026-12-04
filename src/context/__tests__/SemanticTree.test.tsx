@@ -142,7 +142,7 @@ it('identifies once after login and again on reload, without requiring an anonym
     act(() => vi.runOnlyPendingTimers());
     expect(getPostedEvents()).toEqual([
         expect.objectContaining({
-            event_type: 'identiify',
+            event_type: 'identify',
             user_id: 'user-123',
             anon_id: 'visitor-123',
             email: 'user@example.com',
@@ -160,7 +160,7 @@ it('identifies once after login and again on reload, without requiring an anonym
     act(() => vi.runOnlyPendingTimers());
     expect(getPostedEvents()).toHaveLength(2);
     expect(getPostedEvents()[1]).toMatchObject({
-        event_type: 'identiify',
+        event_type: 'identify',
         user_id: 'user-123',
         anon_id: null,
         email: 'updated@example.com',
