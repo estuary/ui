@@ -5,23 +5,33 @@ export function createAnalyticsClient(endpoint: string) {
     let queue: string[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const post = async (body: string) => {
-        const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'omit',
-            referrerPolicy: 'no-referrer',
-            keepalive: true,
-            body,
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    // Send immediately, optionally retrying after 1s and 2s.
+    const send = async (body: string, retry: boolean): Promise<boolean> => {
+        if (!endpoint) return false;
+        for (let attempt = 0; ; attempt++) {
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'omit',
+                    referrerPolicy: 'no-referrer',
+                    keepalive: true,
+                    body,
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                return true;
+            } catch (error) {
+                if (!retry || attempt === 2) throw error;
+                await new Promise((resolve) =>
+                    setTimeout(resolve, (attempt + 1) * 1000)
+                );
+            }
+        }
     };
 
-    // Send immediately. False means disabled; failures reject the promise.
-    const send = async (event: Record<string, unknown>): Promise<boolean> => {
+    const sendEvent = async (event: Record<string, unknown>, retry = true) => {
         if (!endpoint) return false;
-        await post(JSON.stringify([event]));
-        return true;
+        return send(JSON.stringify([event]), retry);
     };
 
     const flush = () => {
@@ -35,7 +45,7 @@ export function createAnalyticsClient(endpoint: string) {
         queue = [];
 
         // No automatic retries: generated webhook IDs don't deduplicate them.
-        void post(body).catch((error) => {
+        void send(body, false).catch((error) => {
             console.warn('Could not send analytics events', error);
         });
     };
@@ -69,5 +79,5 @@ export function createAnalyticsClient(endpoint: string) {
         }
     };
 
-    return { enqueue, send };
+    return { enqueue, send: sendEvent };
 }

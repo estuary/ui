@@ -147,7 +147,9 @@ it('posts page views to the webhook with user snapshots and no duplicate views',
 
 it('retains the handoff on failure, clears it on success, and identifies on reload', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 503 });
+    fetchMock
+        .mockResolvedValueOnce({ ok: false, status: 503 })
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'));
     window.history.replaceState(null, '', '/login#anon_id=visitor-123');
     captureAnonymousId();
     const app = (
@@ -175,22 +177,25 @@ it('retains the handoff on failure, clears it on success, and identifies on relo
 
     view.rerender(app);
     setUser({ id: 'user-123', email: 'updated@example.com' });
-    act(() => vi.runOnlyPendingTimers());
     expect(getPostedEvents()).toHaveLength(1);
-    view.unmount();
-
-    const retry = render(app);
-    await act(async () => {});
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(getPostedEvents()).toHaveLength(2);
-    expect(getPostedEvents()[1]).toMatchObject({ anon_id: 'visitor-123' });
+    expect(getAnonymousId()).toBe('visitor-123');
+    await act(async () => vi.advanceTimersByTimeAsync(1999));
+    expect(getPostedEvents()).toHaveLength(2);
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    const [first, second, third] = getPostedEvents();
+    expect(getPostedEvents()).toHaveLength(3);
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
     expect(getAnonymousId()).toBeNull();
     expect(sessionStorage.getItem('estuary.anon_id')).toBeNull();
-    retry.unmount();
+    view.unmount();
 
     const nextLoad = render(app);
     await act(async () => {});
-    expect(getPostedEvents()).toHaveLength(3);
-    expect(getPostedEvents()[2]).toMatchObject({
+    expect(getPostedEvents()).toHaveLength(4);
+    expect(getPostedEvents()[3]).toMatchObject({
         event_type: 'identify',
         user_id: 'user-123',
         anon_id: null,

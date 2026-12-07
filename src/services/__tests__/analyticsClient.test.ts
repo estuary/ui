@@ -17,6 +17,17 @@ afterEach(() => {
 });
 
 describe('analytics client', () => {
+    it('allows single-event retries to be disabled', async () => {
+        fetchMock.mockResolvedValue({ ok: false, status: 503 });
+        const client = createAnalyticsClient('/events');
+
+        await expect(
+            client.send({ event_type: 'identify' }, false)
+        ).rejects.toThrow('HTTP 503');
+        await vi.runAllTimersAsync();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it('does not serialize, queue, or send events without an endpoint', async () => {
         const client = createAnalyticsClient('');
         const toJSON = vi.fn(() => ({ path: 'disabled' }));
