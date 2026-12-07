@@ -81,9 +81,7 @@ export function CreateRefreshTokenDialog({ open, onClose, onCreated }: Props) {
         // The refresh token ID and secret are needed by Flow, therefore it was decided
         // to base64 encode the data returned in the response and present that as the
         // one-time secret presented to the user.
-        const encodedToken = Buffer.from(
-            JSON.stringify({ id, secret })
-        ).toString('base64');
+        const encodedToken = btoa(JSON.stringify({ id, secret }));
 
         if (!hasLength(encodedToken)) {
             setServerError(TOKEN_DISPLAY_ERROR);
