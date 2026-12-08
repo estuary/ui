@@ -107,6 +107,7 @@ const GroupHeader = ({
 }) => (
     <ListSubheader
         role="none"
+        disableSticky
         sx={{
             pt: 1.5,
             pb: 0.5,
@@ -117,8 +118,6 @@ const GroupHeader = ({
             color: mutedText,
             borderTop: divider ? 1 : 0,
             borderColor: 'divider',
-            // Its opaque background would hide the menu's dark-mode overlay.
-            backgroundImage: 'var(--Paper-overlay)',
         }}
     >
         {label}
