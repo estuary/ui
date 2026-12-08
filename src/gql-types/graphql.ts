@@ -407,7 +407,11 @@ export type BoolFilter = {
   eq?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
-/** Capability within the Estuary role-based access control (RBAC) authorization system. */
+/**
+ * A legacy tier of the original authorization model: none, read, write, or
+ * admin. A tier conveys the capability bits of its equivalent bundle
+ * (`Viewer`, `Writer`, or `Admin`). Prefer capability bundles.
+ */
 export type Capability =
   | 'admin'
   /** Note that the discriminants here align with those in the database type. */
@@ -415,6 +419,11 @@ export type Capability =
   | 'read'
   | 'write';
 
+/**
+ * A fine-grained capability bit. Each check of the authorization model
+ * requires one or more bits. Bits are internal: grants and token capability
+ * masks name capability bundles, which are stable sets of bits.
+ */
 export type CapabilityBit =
   | 'Assume'
   | 'CatalogRead'
@@ -910,7 +919,7 @@ export type DataPlane = {
    * controller-observed provisioning status. Mutating links (via
    * `addDataPlanePrivateLink` and friends) triggers reconvergence by the
    * data-plane controller. Returns an empty list to callers that lack the
-   * `ViewDataPlanePrivateNetworking` capability on this data plane.
+   * `ViewDataPlanePrivateNetworking` capability bit on this data plane.
    */
   privateLinks: Array<PrivateLink>;
   /** Address of reactors within the data-plane. */
@@ -922,7 +931,11 @@ export type DataPlane = {
   region: Scalars['String']['output'];
   /** Tag (cluster) identifier within the region. */
   tag: Scalars['String']['output'];
-  /** The current user's capability to this data plane's name prefix. */
+  /**
+   * The highest legacy tier whose capability bits the current user holds
+   * at this data plane's name.
+   * @deprecated Use `PrefixRef.capabilityBundles` instead.
+   */
   userCapability: Capability;
 };
 
@@ -1252,6 +1265,8 @@ export type FragmentStore = {
   containerName?: Maybe<Scalars['String']['output']>;
   /** Address of the S3-compatible storage endpoint. Null for non-Custom stores. */
   endpoint?: Maybe<Scalars['String']['output']>;
+  /** Whether this store uses an Estuary trial bucket. */
+  isTrial: Scalars['Boolean']['output'];
   /** Optional prefix of keys written to the store. */
   prefix?: Maybe<Scalars['String']['output']>;
   /** Storage provider of this store. */
@@ -1339,8 +1354,13 @@ export type InternalPlan = {
 /** An invite link that grants access to a catalog prefix. */
 export type InviteLink = {
   __typename?: 'InviteLink';
-  /** The capability level granted by this invite link. */
+  /**
+   * The legacy tier granted by this invite link.
+   * @deprecated Use `InviteLink.capabilityBundles` instead.
+   */
   capability: Capability;
+  /** Capability bundles granted by this invite link. */
+  capabilityBundles: Array<CapabilityBundle>;
   /** The catalog prefix this invite link grants access to. */
   catalogPrefix: Scalars['Prefix']['output'];
   /** When this invite link was created. */
@@ -1567,9 +1587,10 @@ export type LiveSpecRef = {
   /** Returns the status of the live spec. */
   status?: Maybe<LiveSpecStatus>;
   /**
-   * The current user's legacy capability to the referent, retained for compatibility.
-   * Authorization is evaluated independently using the CatalogRead capability bit.
-   * @deprecated Legacy capability reporting does not reflect effective permissions.
+   * The highest legacy tier whose capability bits the user holds at the
+   * referent, or null if none. Whether the referent is shown depends only
+   * on the `CatalogRead` capability bit.
+   * @deprecated Use `PrefixRef.capabilityBundles` instead.
    */
   userCapability?: Maybe<Capability>;
 };
@@ -1712,13 +1733,13 @@ export type MutationRoot = {
   /**
    * Add a user_grant to a service account.
    *
-   * The caller must have CreateGrant on BOTH the account's catalog name and
-   * the granted prefix. Adding a grant is grant creation, so the account
-   * anchor gates on that same capability, while the per-prefix check
-   * prevents a caller from extending an account's access beyond what they
-   * could grant anyone. (Human-user grant creation still lives in
-   * PostgREST; when it migrates to GraphQL it should gate on this same
-   * CreateGrant capability.)
+   * The caller must hold the `CreateGrant` capability bit on BOTH the
+   * account's catalog name and the granted prefix. Adding a grant is grant
+   * creation, so the account anchor gates on that same bit, while the
+   * per-prefix check prevents a caller from extending an account's access
+   * beyond what they could grant anyone. (Human-user grant creation still
+   * lives in PostgREST; when it migrates to GraphQL it should gate on this
+   * same bit.) `capability` is the legacy tier of the grant.
    *
    * The account's tenant must be paid.
    */
@@ -1753,7 +1774,8 @@ export type MutationRoot = {
   /**
    * Create an invite link that grants access to a catalog prefix.
    *
-   * The caller must have ManageInviteLinks capability on the catalog prefix.
+   * The caller must hold the `ManageInviteLinks` capability bit on the
+   * catalog prefix. `capability` is the legacy tier the link grants.
    * The prefix's tenant must be paid. A self-serve tenant is paid once it
    * has a payment method.
    * Share the returned token with the intended recipient out-of-band.
@@ -1811,7 +1833,8 @@ export type MutationRoot = {
   /**
    * Delete an invite link, revoking it so it can no longer be redeemed.
    *
-   * The caller must have ManageInviteLinks capability on the invite link's catalog prefix.
+   * The caller must hold the `ManageInviteLinks` capability bit on the
+   * invite link's catalog prefix.
    */
   deleteInviteLink: Scalars['Boolean']['output'];
   /**
@@ -1833,8 +1856,8 @@ export type MutationRoot = {
   /** Accept the latest legal terms of their type. Requires a direct ManageLegal grant and an unrestricted user token. */
   legalAccept: LegalTerms;
   /**
-   * Redeem an invite link token, granting the caller access to the associated
-   * catalog prefix with the specified capability.
+   * Redeem an invite link token, granting the caller the link's legacy tier
+   * on its catalog prefix.
    *
    * The invite link's tenant must be paid.
    */
@@ -1843,11 +1866,12 @@ export type MutationRoot = {
    * Remove ALL user_grants from a service account, stripping its access in
    * one call and returning the account with `grants: []`.
    *
-   * The caller must manage the service account (CreateServiceAccount on its
-   * catalog name). As with removeServiceAccountGrant, no capability on the
-   * grants' prefixes is required: removal only narrows access, so a manager
-   * may clear grants to prefixes they don't themselves administer. Clearing
-   * an account that already has no grants is an idempotent no-op.
+   * The caller must manage the service account (the `CreateServiceAccount`
+   * capability bit on its catalog name). As with removeServiceAccountGrant,
+   * no capability bit on the grants' prefixes is required: removal only
+   * narrows access, so a manager may clear grants to prefixes they don't
+   * themselves administer. Clearing an account that already has no grants
+   * is an idempotent no-op.
    */
   removeAllServiceAccountGrants: ServiceAccount;
   /**
@@ -1860,7 +1884,8 @@ export type MutationRoot = {
    * Remove a user_grant from a service account, returning the account in its
    * post-removal state.
    *
-   * The caller must have CreateServiceAccount on the catalog name. Unlike addServiceAccountGrant, no capability on the
+   * The caller must hold the `CreateServiceAccount` capability bit on the
+   * catalog name. Unlike addServiceAccountGrant, no capability bit on the
    * grant's prefix is required: removal only ever narrows the account's
    * access, so managers may remove ANY grant — including grants to
    * prefixes they don't themselves administer.
@@ -2331,25 +2356,29 @@ export type PrefixFilter = {
 /** A prefix to which the user is authorized. */
 export type PrefixRef = {
   __typename?: 'PrefixRef';
-  /** Capability bundles that cover the user's capability bits at this prefix. */
+  /**
+   * Capability bundles whose bits the user holds at this prefix.
+   * @deprecated Use `PrefixRef.capabilityBundles` instead.
+   */
   capabilities: Array<CapabilityBundle>;
   /**
-   * Fine-grained capabilities the user has at this prefix.
-   * @deprecated Use capabilities instead.
+   * Capability bits the user holds at this prefix.
+   * @deprecated Use `PrefixRef.capabilityBundles` instead.
    */
   capabilityBits: Array<CapabilityBit>;
+  /** Capability bundles whose bits the user holds at this prefix. */
+  capabilityBundles: Array<CapabilityBundle>;
   /** The prefix to which the user is authorized. */
   prefix: Scalars['Prefix']['output'];
   /**
-   * The literal legacy `capability` column value of the grant(s) that
-   * emitted this prefix (max'd if multiple grants land at the same
-   * prefix). Reports `none` for prefixes whose authorization comes
-   * entirely from the `bundles` column rather than the legacy column.
+   * The highest legacy tier whose capability bits the user holds at this
+   * prefix.
    *
    * Exists solely so the dashboard's read/write/admin prefix-bucket
-   * store keeps working until it migrates to consuming `capabilities`
-   * directly. Once that migration lands, this field and its derivation
-   * can be deleted.
+   * store keeps working until it migrates to `capabilityBundles`.
+   * Once that migration lands, this field and its derivation can be
+   * deleted.
+   * @deprecated Use `PrefixRef.capabilityBundles` instead.
    */
   userCapability: Capability;
 };
@@ -2372,8 +2401,17 @@ export type PrefixRefEdge = {
 };
 
 export type PrefixesBy = {
-  /** Filter returned prefixes by user capability. */
-  minCapability: Capability;
+  /**
+   * Returns only prefixes where the user holds the capability bits of
+   * every listed bundle.
+   */
+  capabilityBundles?: Array<CapabilityBundle>;
+  /**
+   * Returns only prefixes where the user holds the capability bits of this
+   * legacy tier.
+   * @deprecated Use `PrefixesBy.capabilityBundles` instead.
+   */
+  minCapability?: Capability;
 };
 
 /**
@@ -2465,6 +2503,8 @@ export type PublicDataPlane = {
    * For example: "us-east-1" (AWS), "us-central1" (GCP), "eastus" (Azure).
    */
   region: Scalars['String']['output'];
+  /** Tag (cluster) identifier within the region. */
+  tag: Scalars['String']['output'];
 };
 
 export type PublicDataPlaneConnection = {
@@ -2625,7 +2665,8 @@ export type QueryRoot = {
    * Returns data planes accessible to the current user.
    *
    * Results are paginated and sorted by data_plane_name.
-   * Only data planes the user has at least read capability to are returned.
+   * Only data planes where the user holds the capability bits of the
+   * `Viewer` bundle are returned.
    *
    * `filter.closed.eq` restricts results to data planes whose `closed`
    * flag matches it; omitting it returns both open and closed planes.
@@ -2641,11 +2682,11 @@ export type QueryRoot = {
   /** Resolves the effective alert config at a single prefix or catalog name. */
   effectiveAlertConfig: EffectiveAlertConfig;
   /**
-   * List invite links the caller has admin access to.
+   * List invite links the caller manages.
    *
-   * Returns invite links under all prefixes where the caller has admin
-   * capability, optionally narrowed by a prefix filter — a subtree
-   * (`startsWith`) or an exact set (`in`), not both.
+   * Returns invite links under all prefixes where the caller holds the
+   * `ManageInviteLinks` capability bit, optionally narrowed by a prefix
+   * filter — a subtree (`startsWith`) or an exact set (`in`), not both.
    */
   inviteLinks: InviteLinkConnection;
   /** Whether the tenant has accepted matching legal terms. Requires CatalogRead anywhere within the tenant. */
@@ -2655,21 +2696,15 @@ export type QueryRoot = {
   /**
    * Returns a paginated list of live specs under the given prefix and
    * matching the given type.
-   *
-   * Note that the `user_capability` that's returned as part of the reference
-   * represents the user's capability to the whole prefix, and it is possible
-   * that there are more specific grants for a broader capability. In other
-   * words, this capability represents the _minimum_ capability that the user
-   * has for the given spec.
    */
   liveSpecs: LiveSpecRefConnection;
   prefixes: PrefixRefConnection;
   /**
    * Returns all public data planes.
    *
-   * This query requires no authentication. It exposes only the name, cloud
-   * provider, and region of public data planes, so that account-creation
-   * flows can offer a data-plane selection before the user has signed up.
+   * This query requires no authentication. It exposes only the
+   * `PublicDataPlane` fields that account-creation flows need to offer a
+   * data-plane selection before the user has signed up.
    * Closed planes are always excluded: this query drives new selection,
    * which is exactly what closing a plane retires it from.
    *
@@ -2694,8 +2729,9 @@ export type QueryRoot = {
   /**
    * Returns storage mappings accessible to the current user.
    *
-   * Returns mappings under every prefix where the caller has catalog-read
-   * capability. The optional `filter` narrows those authorized results.
+   * Returns mappings under every prefix where the caller holds the
+   * `CatalogRead` capability bit. The optional `filter` narrows those
+   * authorized results.
    * Results are paginated and sorted by catalog_prefix.
    */
   storageMappings: StorageMappingConnection;
@@ -2809,7 +2845,7 @@ export type QueryRootLiveSpecsArgs = {
 
 export type QueryRootPrefixesArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
-  by: PrefixesBy;
+  by?: InputMaybe<PrefixesBy>;
   filter?: InputMaybe<PrefixesFilter>;
   first?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -2882,8 +2918,13 @@ export type QueryRootTenantArgs = {
 /** Result of redeeming an invite link. */
 export type RedeemInviteLinkResult = {
   __typename?: 'RedeemInviteLinkResult';
-  /** The capability level that was granted. */
+  /**
+   * The legacy tier that was granted.
+   * @deprecated Use `RedeemInviteLinkResult.capabilityBundles` instead.
+   */
   capability: Capability;
+  /** Capability bundles that were granted. */
+  capabilityBundles: Array<CapabilityBundle>;
   /** The catalog prefix that was granted. */
   catalogPrefix: Scalars['Prefix']['output'];
 };
@@ -3317,14 +3358,21 @@ export type StorageMapping = {
   dataPlanes: Array<DataPlane>;
   /** Optional description of this storage mapping. */
   detail?: Maybe<Scalars['String']['output']>;
-  /** Stores for journal fragments under this mapping. */
+  /**
+   * Stores for journal fragments under this mapping. The first receives new
+   * writes; later stores remain available for historical reads.
+   */
   fragmentStores: Array<FragmentStore>;
   /**
    * The storage definition containing stores and data plane assignments.
    * @deprecated Deprecated in favor of `dataPlanes` and `fragmentStores` fields.
    */
   spec: Scalars['JSON']['output'];
-  /** The current user's capability to this storage mapping's prefix. */
+  /**
+   * The highest legacy tier whose capability bits the current user holds
+   * at this storage mapping's prefix.
+   * @deprecated Use `PrefixRef.capabilityBundles` instead.
+   */
   userCapability: Capability;
 };
 
@@ -3444,12 +3492,22 @@ export type UsBankAccountPaymentMethodDetails = {
 
 /**
  * A user_grant held by a service account: the prefix it may act on and the
- * capability it holds there. An account's access is the union of its grants,
- * which may span multiple prefixes independent of its catalog_name anchor.
+ * capability bundles it holds there. An account's access is the union of its
+ * grants, which may span multiple prefixes independent of its catalog_name
+ * anchor.
  */
 export type UserGrant = {
   __typename?: 'UserGrant';
+  /**
+   * The legacy tier of the grant. It omits the grant's other bundles.
+   * @deprecated Use `UserGrant.capabilityBundles` instead.
+   */
   capability: Capability;
+  /**
+   * Capability bundles the grant conveys: the equivalent bundle of its
+   * legacy tier, and its other bundles.
+   */
+  capabilityBundles: Array<CapabilityBundle>;
   createdAt: Scalars['DateTime']['output'];
   detail?: Maybe<Scalars['String']['output']>;
   prefix: Scalars['Prefix']['output'];
