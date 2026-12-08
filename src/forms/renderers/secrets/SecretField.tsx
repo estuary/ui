@@ -89,6 +89,12 @@ const SecretFieldRenderer = ({
     const existingName = activeSecretNames[pointer];
     const value = typeof data === 'string' ? data : '';
     const multiline = (schema as any)[Annotations.multiline] === true;
+    // Not every connector ends its description with a period
+    const trimmedDescription = description?.trim() || '';
+    const maybePeriod = /[.!?]$/.test(trimmedDescription) ? '' : '.';
+    const leadingHelperText = trimmedDescription
+        ? `${trimmedDescription}${maybePeriod} `
+        : null;
     // Whether Next overwrites a stored secret with the typed value
     const replacesStored = Boolean(
         getOwnSecretName(
@@ -138,7 +144,7 @@ const SecretFieldRenderer = ({
                             }}
                         >
                             <span>
-                                {description ? `${description} ` : null}
+                                {leadingHelperText}
                                 {`The value is encrypted and never appears in the ${entityType} spec.`}
                                 {existingName ? (
                                     <>
