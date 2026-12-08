@@ -67,7 +67,7 @@ jobs:
           # GitHub assigns issues only to users, not teams, and this job's token
           # cannot list team members, so @estuary/operations is assigned by
           # name. Keep this in step with the team's membership.
-          ASSIGNEES: skord,mdibaiee,qaoj,mwillman-estuary
+          ASSIGNEES: skord,qaoj,mwillman-estuary
         run: |
           set -euo pipefail
 
