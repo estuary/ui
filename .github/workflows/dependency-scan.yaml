@@ -1,0 +1,88 @@
+name: Dependency Scan
+permissions:
+  contents: read
+
+# Scans every npm lockfile, dev dependencies included. The Vulnerability
+# Management Policy bars deploying to production with an unresolved HIGH or
+# CRITICAL finding. Merges to main deploy, so a pull request fails on any such
+# finding, including one in dependencies it doesn't touch. A finding is
+# resolved by a fix or by an approved exception recorded in .trivyignore.yaml.
+# The nightly run of main catches vulnerabilities published while no pull
+# request is open.
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 10 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-scan:
+    name: Dependency Scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.76.2
+
+      # Scans every lockfile in the repo. Settings come from trivy.yaml.
+      - name: Scan
+        run: |
+          status=0
+          # npm prefers npm-shrinkwrap.json, which Trivy doesn't scan
+          if git ls-files '*npm-shrinkwrap.json' | grep -q .; then
+            echo "npm-shrinkwrap.json overrides package-lock.json and isn't scanned. Remove it."
+            status=1
+          fi
+          trivy fs . || status=1
+          exit "$status"
+
+  # A failed nightly or manual scan of main opens an issue, or comments on the
+  # one already open, so the finding is tracked rather than living only in one
+  # person's email. The next passing scan closes it. Pull requests report
+  # through their own check instead.
+  report:
+    name: Report
+    needs: dependency-scan
+    if: >-
+      always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      contains(fromJSON('["success", "failure"]'), needs.dependency-scan.result)
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.dependency-scan.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # GitHub assigns issues only to users, not teams, and this job's token
+          # cannot list team members, so @estuary/operations is assigned by
+          # name. Keep this in step with the team's membership.
+          ASSIGNEES: skord,qaoj,mwillman-estuary
+        run: |
+          set -euo pipefail
+
+          title="Dependency Scan failed on main"
+          issue=$(gh issue list --state open --author app/github-actions --search "in:title \"${title}\"" --json number,title \
+            --jq "map(select(.title == \"${title}\")) | first | .number // empty")
+
+          if [ "$RESULT" = failure ]; then
+            body="The Dependency Scan of main failed: ${RUN_URL}"$'\n\n'"The Scan step's log names each package, CVE and fixed version. A failure in an earlier step means the scan itself did not run."
+            if [ -n "$issue" ]; then
+              gh issue comment "$issue" --body "$body"
+            else
+              gh issue create --title "$title" --assignee "$ASSIGNEES" \
+                --body "@estuary/operations ${body}"
+            fi
+          elif [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "The Dependency Scan of main passed: ${RUN_URL}"
+          fi
