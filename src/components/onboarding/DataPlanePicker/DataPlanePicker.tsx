@@ -16,12 +16,11 @@ import {
 } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
 
-import { Check, Cloud } from 'iconoir-react';
+import { Check } from 'iconoir-react';
 
 import { CountryFlag } from 'src/components/onboarding/DataPlanePicker/CountryFlag';
 import { groupDataPlanes } from 'src/components/onboarding/DataPlanePicker/dataPlaneMetadata';
 import DataPlaneIcon from 'src/components/shared/Entity/DataPlaneIcon';
-import { PROVIDER_LABELS } from 'src/utils/cloudRegions';
 
 interface DataPlanePickerProps {
     dataPlanes: readonly PublicDataPlane[];
@@ -69,20 +68,7 @@ const ChoiceDetail = ({ choice }: { choice: DataPlaneChoice }) =>
 
 const ChoiceIcons = ({ choice }: { choice: DataPlaneChoice }) => (
     <>
-        {choice.plane.cloudProvider in PROVIDER_LABELS ? (
-            <DataPlaneIcon
-                provider={choice.plane.cloudProvider}
-                scope="public"
-                hideScopeIcon
-            />
-        ) : (
-            <Box
-                component="span"
-                sx={{ display: 'flex', flexShrink: 0, color: mutedText }}
-            >
-                <Cloud width={20} height={20} />
-            </Box>
-        )}
+        <DataPlaneIcon provider={choice.plane.cloudProvider} scope="public" />
         <CountryFlag flag={choice.flag} />
     </>
 );
