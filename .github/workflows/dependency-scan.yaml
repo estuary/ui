@@ -72,7 +72,7 @@ jobs:
           set -euo pipefail
 
           title="Dependency Scan failed on main"
-          issue=$(gh issue list --state open --search "in:title \"${title}\"" --json number,title \
+          issue=$(gh issue list --state open --author app/github-actions --search "in:title \"${title}\"" --json number,title \
             --jq "map(select(.title == \"${title}\")) | first | .number // empty")
 
           if [ "$RESULT" = failure ]; then
