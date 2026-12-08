@@ -5,8 +5,8 @@ export function createAnalyticsClient(endpoint: string) {
     let queue: string[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    // Send immediately, optionally retrying after 1s and 2s.
-    const send = async (body: string, retry: boolean): Promise<boolean> => {
+    // Send immediately, then retry up to numRetries times after 1s, 2s, etc.
+    const send = async (body: string, numRetries: number): Promise<boolean> => {
         if (!endpoint) return false;
         for (let attempt = 0; ; attempt++) {
             try {
@@ -21,7 +21,7 @@ export function createAnalyticsClient(endpoint: string) {
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 return true;
             } catch (error) {
-                if (!retry || attempt === 2) throw error;
+                if (attempt >= numRetries) throw error;
                 await new Promise((resolve) =>
                     setTimeout(resolve, (attempt + 1) * 1000)
                 );
@@ -29,9 +29,12 @@ export function createAnalyticsClient(endpoint: string) {
         }
     };
 
-    const sendEvent = async (event: Record<string, unknown>, retry = true) => {
+    const sendEvent = async (
+        event: Record<string, unknown>,
+        numRetries = 2
+    ) => {
         if (!endpoint) return false;
-        return send(JSON.stringify([event]), retry);
+        return send(JSON.stringify([event]), numRetries);
     };
 
     const flush = () => {
@@ -45,7 +48,7 @@ export function createAnalyticsClient(endpoint: string) {
         queue = [];
 
         // No automatic retries: generated webhook IDs don't deduplicate them.
-        void send(body, false).catch((error) => {
+        void send(body, 0).catch((error) => {
             console.warn('Could not send analytics events', error);
         });
     };
