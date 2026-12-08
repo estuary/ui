@@ -5,8 +5,6 @@ import type {
     PublicDataPlane,
 } from 'src/components/onboarding/DataPlanePicker/dataPlaneMetadata';
 
-import { useState } from 'react';
-
 import {
     Box,
     ListSubheader,
@@ -51,9 +49,6 @@ const MONOSPACE_FONT = [
     '"Liberation Mono"',
     'monospace',
 ].join(',');
-
-const MIN_MENU_HEIGHT = 240;
-const MENU_VIEWPORT_GUTTER = 16;
 
 const ChoiceDetail = ({ choice }: { choice: DataPlaneChoice }) =>
     choice.detail ? (
@@ -145,8 +140,6 @@ export const DataPlanePicker = ({
     onChange,
     value,
 }: DataPlanePickerProps) => {
-    const [menuMaxHeight, setMenuMaxHeight] = useState<number>();
-
     const groups = groupDataPlanes(dataPlanes);
 
     const selected = groups
@@ -162,20 +155,6 @@ export const DataPlanePicker = ({
             value={selected ? value : ''}
             onChange={(event) => onChange(event.target.value)}
             onBlur={onBlur}
-            // Size the menu to the space below the field; when it overflows,
-            // MUI shifts it up to cover the field.
-            onOpen={(event) => {
-                const { bottom } = (
-                    event.currentTarget as HTMLElement
-                ).getBoundingClientRect();
-
-                setMenuMaxHeight(
-                    Math.max(
-                        MIN_MENU_HEIGHT,
-                        window.innerHeight - bottom - MENU_VIEWPORT_GUTTER
-                    )
-                );
-            }}
             disabled={disabled}
             displayEmpty
             size="small"
@@ -209,7 +188,6 @@ export const DataPlanePicker = ({
             MenuProps={{
                 transitionDuration: 0,
                 slotProps: {
-                    paper: { sx: { maxHeight: menuMaxHeight } },
                     list: { sx: { py: 0 } },
                 },
             }}
