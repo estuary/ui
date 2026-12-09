@@ -17,6 +17,10 @@ import useRowsWithStatsState from 'src/components/tables/hooks/useRowsWithStatsS
 import { getEntityTableRowSx } from 'src/context/Theme';
 import useDetailsNavigator from 'src/hooks/useDetailsNavigator';
 import { SelectTableStoreNames } from 'src/stores/names';
+import {
+    CUSTOM_CONNECTOR_EDIT_DISABLED,
+    getCustomConnectorKind,
+} from 'src/utils/connector-utils';
 
 const MATERIALIZATION_STATUS_TYPES: ShardEntityTypes[] = ['materialization'];
 
@@ -70,9 +74,12 @@ function Row({
             />
 
             <Connector
+                connectorId={row.connector_id}
                 connectorImage={row.image}
+                connectorImageName={row.connector_image_name}
+                connectorImageTag={row.connector_image_tag}
                 connectorName={row.title}
-                imageTag={`${row.connector_image_name}${row.connector_image_tag}`}
+                direction="materialization"
             />
 
             <Bytes
@@ -91,7 +98,18 @@ function Row({
 
             <TimeStamp time={row.updated_at} />
 
-            <EditTask name={row.catalog_name} liveSpecId={row.id} />
+            <EditTask
+                name={row.catalog_name}
+                liveSpecId={row.id}
+                disabledReason={
+                    getCustomConnectorKind(
+                        row.connector_id,
+                        row.connector_image_name
+                    )
+                        ? CUSTOM_CONNECTOR_EDIT_DISABLED
+                        : undefined
+                }
+            />
         </TableRow>
     );
 }

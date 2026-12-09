@@ -1,15 +1,23 @@
+import type { CustomConnectorDirection } from 'src/components/connectors/CustomConnectorIcon';
+
 import { Avatar, Box } from '@mui/material';
 
-import { QuestionMark } from 'iconoir-react';
+import { CustomConnectorIcon } from 'src/components/connectors/CustomConnectorIcon';
 
 interface Props {
     size?: number;
     iconPath?: string | null;
+    // Colors the fallback tile shown when there is no logo
+    direction?: CustomConnectorDirection;
 }
 
 const defaultSize = 20;
 
-function ConnectorIcon({ size = defaultSize, iconPath }: Props) {
+function ConnectorIcon({
+    size = defaultSize,
+    iconPath,
+    direction = 'capture',
+}: Props) {
     return (
         <Box style={{ height: size, width: size }}>
             {iconPath ? (
@@ -31,12 +39,7 @@ function ConnectorIcon({ size = defaultSize, iconPath }: Props) {
                     />
                 </Avatar>
             ) : (
-                <QuestionMark
-                    style={{
-                        height: size,
-                        width: size,
-                    }}
-                />
+                <CustomConnectorIcon direction={direction} size={size} />
             )}
         </Box>
     );

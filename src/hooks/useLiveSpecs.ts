@@ -74,6 +74,7 @@ export interface LiveSpecsQuery_details extends LiveSpecsQuery {
         endpoint?: Schema;
     };
     'created_at': string;
+    'connector_id': string | null;
     'connector_logo_url': string;
     'connectorName:connector_title->>en-US::text': string;
     'connector_tag_documentation_url': string;
@@ -86,6 +87,7 @@ const detailsQuery = queryColumns
         'last_pub_id',
         'updated_at',
         'created_at',
+        'connector_id',
         'connector_logo_url:connector_logo_url->>en-US::text',
         'connectorName:connector_title->>en-US::text',
         'connector_tag_documentation_url',

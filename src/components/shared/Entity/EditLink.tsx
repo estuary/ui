@@ -2,7 +2,7 @@ import type { ButtonProps } from '@mui/material';
 
 import { useMemo } from 'react';
 
-import { Button } from '@mui/material';
+import { Box, Button, Tooltip } from '@mui/material';
 
 import { NavLink } from 'react-router-dom';
 
@@ -20,9 +20,11 @@ interface Props {
     liveSpecId: string;
     name: string;
     variant?: ButtonProps['variant'];
+    // Shows a disabled button with this as its tooltip
+    disabledReason?: string;
 }
 
-function EditLink({ liveSpecId, name, variant }: Props) {
+function EditLink({ liveSpecId, name, variant, disabledReason }: Props) {
     const entityType = useEntityType();
 
     const to = useMemo(() => {
@@ -45,6 +47,25 @@ function EditLink({ liveSpecId, name, variant }: Props) {
     // We currently do not allow users to edit derivations so just return nothing
     if (!to) {
         return null;
+    }
+
+    if (disabledReason) {
+        // Disabled buttons do not fire events, so the wrapper holds the tooltip
+        return (
+            <Tooltip title={disabledReason}>
+                <Box component="span" sx={{ display: 'inline-flex' }}>
+                    <Button
+                        variant={variant ?? 'text'}
+                        size="small"
+                        disableElevation
+                        disabled
+                        sx={{ mr: 1 }}
+                    >
+                        Edit
+                    </Button>
+                </Box>
+            </Tooltip>
+        );
     }
 
     return (

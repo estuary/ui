@@ -204,9 +204,11 @@ function EntityEdit({
                                 mb: 2,
                             }}
                         >
-                            {intl.formatMessage({
-                                id: draftInitializationError.messageId,
-                            })}
+                            {'message' in draftInitializationError
+                                ? draftInitializationError.message
+                                : intl.formatMessage({
+                                      id: draftInitializationError.messageId,
+                                  })}
                         </AlertBox>
                     ) : null}
 

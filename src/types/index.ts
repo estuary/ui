@@ -142,7 +142,7 @@ interface LiveSpecsExtBareMinimum {
 }
 
 export interface LiveSpecsExtBaseQuery extends LiveSpecsExtBareMinimum {
-    connector_id: string;
+    connector_id: string | null;
     connector_image_name: string | null;
     connector_image_tag: string | null;
     image: string;

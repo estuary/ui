@@ -420,9 +420,9 @@ export interface LiveSpecsExtQuery_ByLiveSpecId {
     spec_type: Entity;
     last_pub_id: string;
     spec: any;
-    connector_id: string;
-    connector_image_name: string;
-    connector_image_tag: string;
+    connector_id: string | null;
+    connector_image_name: string | null;
+    connector_image_tag: string | null;
 }
 
 const getLiveSpecsByLiveSpecId = async (liveSpecId: string) => {

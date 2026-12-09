@@ -64,10 +64,11 @@ export interface EditorStoreState<T> {
     invalidEditors: string[];
 
     // Draft Initialization
-    draftInitializationError: null | {
-        severity: AlertColor;
-        messageId: string;
-    };
+    // `message` is plain copy; `messageId` is a legacy react-intl key
+    draftInitializationError:
+        | null
+        | { severity: AlertColor; messageId: string }
+        | { severity: AlertColor; message: string };
     setDraftInitializationError: (
         value: EditorStoreState<T>['draftInitializationError']
     ) => void;
