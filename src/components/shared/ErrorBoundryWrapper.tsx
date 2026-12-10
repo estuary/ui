@@ -13,6 +13,7 @@ import {
 
 import { NavArrowDown } from 'iconoir-react';
 import { ErrorBoundary } from 'react-error-boundary';
+import { useLeaf } from 'react-semantic-tree';
 
 import AlertBox from 'src/components/shared/AlertBox';
 import { logRocketEvent } from 'src/services/shared';
@@ -28,6 +29,8 @@ const logErrorToLogRocket = (error: Error) => {
 };
 
 function ErrorFallback({ error }: { error: Error }): JSX.Element {
+    const { ref: actionRef } = useLeaf('Toggle Application Error Details');
+
     const theme = useTheme();
 
     const [expanded, setExpanded] = useState(false);
@@ -46,6 +49,7 @@ function ErrorFallback({ error }: { error: Error }): JSX.Element {
             <Divider />
 
             <IconButton
+                ref={actionRef}
                 onClick={handleExpandClick}
                 aria-expanded={expanded}
                 aria-label={expanded ? 'show less' : 'show more'}

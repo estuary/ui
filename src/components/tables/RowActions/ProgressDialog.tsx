@@ -11,11 +11,15 @@ import {
     Typography,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 function ProgressDialog({
     selectedEntities,
     finished,
     renderComponent,
 }: ProgressDialogProps) {
+    const { ref: actionRef } = useLeaf('Close Bulk Action Progress');
+
     const inProgressCount = useRef(selectedEntities.length);
     const [done, setDone] = useState(false);
     const [finishedCount, setFinishedCount] = useState(0);
@@ -58,7 +62,7 @@ function ProgressDialog({
             </DialogContent>
 
             <DialogActions sx={{ p: 3 }}>
-                <Button onClick={onClose} disabled={!done}>
+                <Button ref={actionRef} onClick={onClose} disabled={!done}>
                     Close
                 </Button>
             </DialogActions>

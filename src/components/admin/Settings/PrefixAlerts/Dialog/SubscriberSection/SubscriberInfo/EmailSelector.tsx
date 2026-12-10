@@ -14,9 +14,8 @@ import {
     Typography,
 } from '@mui/material';
 
-import { useShallow } from 'zustand/react/shallow';
-
 import { debounce } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import useAlertSubscriptionsStore from 'src/components/admin/Settings/PrefixAlerts/useAlertSubscriptionsStore';
 import { useEvaluateSubscriptionIneligibility } from 'src/components/admin/Settings/PrefixAlerts/useEvaluateSubscriptionIneligibility';
@@ -39,17 +38,18 @@ const sanitizeEmail = (value: string) => {
 function EmailSelector({
     subscription: { email: subscribedEmail, id: subscriptionId },
 }: SubscriptionDependentProps) {
+    const { ref: actionRef } = useLeaf('Choose Alert Subscriber');
+
     const serverErrors = useAlertSubscriptionsStore(
         (state) => state.initializationErrors
     );
-    const [prefix, setSubscribedEmail, setEmailErrorsExist] =
-        useAlertSubscriptionsStore(
-            useShallow((state) => [
-                state.catalogPrefix,
-                state.setSubscribedEmail,
-                state.setEmailErrorsExist,
-            ])
-        );
+    const prefix = useAlertSubscriptionsStore((state) => state.catalogPrefix);
+    const setSubscribedEmail = useAlertSubscriptionsStore(
+        (state) => state.setSubscribedEmail
+    );
+    const setEmailErrorsExist = useAlertSubscriptionsStore(
+        (state) => state.setEmailErrorsExist
+    );
     const { emptyEmailDetected, duplicateSubscriptionEmails } =
         useEvaluateSubscriptionIneligibility();
 
@@ -96,6 +96,7 @@ function EmailSelector({
     return (
         <FormControl fullWidth>
             <Autocomplete
+                ref={actionRef}
                 disabled={
                     serverErrors.length > 0 ||
                     (emptyEmailDetected && subscribedEmail.length > 0) ||

@@ -4,6 +4,8 @@ import { forwardRef } from 'react';
 
 import { Box, Button, Tooltip, Typography, useTheme } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { codeBackground, getButtonIcon } from 'src/context/Theme';
 import { useCopyToClipboard } from 'src/hooks/useCopyToClipboard';
 
@@ -14,6 +16,9 @@ const SingleLineCode = forwardRef<HTMLButtonElement, SingleLineCodeProps>(
         { value, compact, subsequentCommandExists, sx },
         ref
     ) {
+        const { ref: copyRef } = useLeaf('Copy Code');
+        // Callers with a semantic ref supply a more specific action label.
+        const buttonRef = ref ?? copyRef;
         const theme = useTheme();
 
         const { isCopied, handleCopy } = useCopyToClipboard('SingleLineCode');
@@ -53,7 +58,7 @@ const SingleLineCode = forwardRef<HTMLButtonElement, SingleLineCodeProps>(
                     disableTouchListener
                 >
                     <Button
-                        ref={ref}
+                        ref={buttonRef}
                         variant="outlined"
                         color={isCopied ? 'success' : undefined}
                         onClick={() => handleCopy(value)}

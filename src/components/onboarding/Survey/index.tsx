@@ -1,4 +1,7 @@
-import { FormControl, FormLabel, MenuItem, Select } from '@mui/material';
+import { FormControl, FormLabel, MenuItem } from '@mui/material';
+
+import { SemanticMenuItem } from 'src/components/shared/Semantic/Controls';
+import { Select } from 'src/components/shared/Semantic/Select';
 
 const originOptions = [
     'Google / Search Engine',
@@ -49,9 +52,16 @@ export function OnboardingSurvey({ disabled, value, onChange }: Props) {
                     Select an option
                 </MenuItem>
                 {originOptions.map((option) => (
-                    <MenuItem key={option} value={option}>
+                    <SemanticMenuItem
+                        key={option}
+                        value={option}
+                        semantic={{
+                            label: 'Select Referral Source',
+                            metadata: { source: option },
+                        }}
+                    >
                         {option}
-                    </MenuItem>
+                    </SemanticMenuItem>
                 ))}
             </Select>
         </FormControl>

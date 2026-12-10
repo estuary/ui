@@ -6,8 +6,10 @@ import { useState } from 'react';
 import { Button, ButtonGroup, Menu, MenuItem, Stack } from '@mui/material';
 
 import { MinusSquare, NavArrowDown, Square } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { EVERYTHING } from 'src/components/collection/Selector/Table/shared';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import DeleteButton from 'src/components/tables/RowActions/AccessGrants/DeleteButton';
 import { useZustandStore } from 'src/context/Zustand/provider';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
@@ -16,6 +18,14 @@ function RowSelector({
     additionalCTA,
     selectTableStoreName,
 }: RowSelectorProps) {
+    const { ref: actionRef } = useLeaf('Toggle All Grant Selections');
+
+    const { ref: alternativeActionRef } = useLeaf('Open Grant Selection Menu');
+
+    const { ref: semantic2Ref } = useLeaf('Select All Grants');
+
+    const { ref: semantic3Ref } = useLeaf('Clear Grant Selection');
+
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
 
@@ -47,6 +57,7 @@ function RowSelector({
         <Stack direction="row" spacing={2}>
             <ButtonGroup>
                 <Button
+                    ref={actionRef}
                     size="small"
                     variant="text"
                     onClick={handlers.toggleSelection}
@@ -55,6 +66,7 @@ function RowSelector({
                 </Button>
 
                 <Button
+                    ref={alternativeActionRef}
                     id="row-selector-button"
                     size="small"
                     aria-haspopup="true"
@@ -72,6 +84,7 @@ function RowSelector({
             {additionalCTA}
 
             <Menu
+                slots={{ paper: SemanticMenuSurface }}
                 id="row-selector-menu"
                 anchorEl={anchorEl}
                 open={open}
@@ -81,9 +94,16 @@ function RowSelector({
                     horizontal: 'left',
                 }}
             >
-                <MenuItem onClick={() => setAll(true, 'token')}>All</MenuItem>
+                <MenuItem
+                    ref={semantic2Ref}
+                    onClick={() => setAll(true, 'token')}
+                >
+                    All
+                </MenuItem>
 
-                <MenuItem onClick={() => setAll(false)}>None</MenuItem>
+                <MenuItem ref={semantic3Ref} onClick={() => setAll(false)}>
+                    None
+                </MenuItem>
             </Menu>
         </Stack>
     );

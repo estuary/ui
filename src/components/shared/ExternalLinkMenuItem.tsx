@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link, MenuItem } from '@mui/material';
 
 import { OpenNewWindow } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 interface Props {
     children: ReactNode;
@@ -10,8 +11,13 @@ interface Props {
 }
 
 function ExternalLinkMenuItem({ children, link }: Props) {
+    const { ref: actionRef } = useLeaf(
+        typeof children === 'string' ? children : 'Open External Link'
+    );
+
     return (
         <MenuItem
+            ref={actionRef}
             component={Link}
             href={link}
             target="_blank"

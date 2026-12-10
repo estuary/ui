@@ -1,11 +1,14 @@
 import { Button, Divider, Stack, Typography } from '@mui/material';
 
 import { ReloadWindow } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
 
 function Actions() {
+    const { ref: actionRef } = useLeaf('Reload Updated Dashboard');
+
     const reloadPage = () => {
         logRocketEvent(CustomEvents.UPDATE_AVAILABLE, {
             reloadClicked: true,
@@ -27,6 +30,7 @@ function Actions() {
             </Typography>
             <Divider />
             <Button
+                ref={actionRef}
                 onClick={reloadPage}
                 endIcon={<ReloadWindow style={{ fontSize: 12 }} />}
                 style={{

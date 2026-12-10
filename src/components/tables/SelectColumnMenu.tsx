@@ -2,7 +2,6 @@ import type { SelectColumnMenuProps } from 'src/components/tables/types';
 
 import {
     Box,
-    Checkbox,
     FormControl,
     FormControlLabel,
     Stack,
@@ -11,11 +10,12 @@ import {
 } from '@mui/material';
 
 import { ViewColumns3 } from 'iconoir-react';
-import { useIntl } from 'react-intl';
 
 import IconMenu from 'src/components/menus/IconMenu';
+import { SemanticCheckbox as Checkbox } from 'src/components/shared/Semantic/Controls';
 import { useDisplayTableColumns } from 'src/context/TableSettings';
 import { disabledButtonText_primary } from 'src/context/Theme';
+import messages from 'src/lang/en-US';
 
 function SelectColumnMenu({
     columns,
@@ -23,7 +23,6 @@ function SelectColumnMenu({
     onChange,
     tablePrefix,
 }: SelectColumnMenuProps) {
-    const intl = useIntl();
     const theme = useTheme();
 
     const { tableSettings } = useDisplayTableColumns();
@@ -59,6 +58,13 @@ function SelectColumnMenu({
                         <FormControlLabel
                             control={
                                 <Checkbox
+                                    semantic={{
+                                        label: 'Toggle Table Column',
+                                        metadata: {
+                                            column: headerIntlKey,
+                                            table: tablePrefix,
+                                        },
+                                    }}
                                     value={headerIntlKey}
                                     checked={
                                         tableSettings &&
@@ -81,7 +87,7 @@ function SelectColumnMenu({
 
                                 onChange(checked, headerIntlKey);
                             }}
-                            label={intl.formatMessage({ id: headerIntlKey })}
+                            label={messages[headerIntlKey]}
                         />
                     </FormControl>
                 ))}

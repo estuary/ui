@@ -2,11 +2,14 @@ import type { TextFieldVariants } from '@mui/material';
 
 import { useMemo, useState } from 'react';
 
-import { Autocomplete, Box, Link, TextField, Typography } from '@mui/material';
+import { Autocomplete, Link, TextField, Typography } from '@mui/material';
 
 import Markdown from 'markdown-to-jsx';
 import { Link as RouterLink } from 'react-router-dom';
+import { useLeaf } from 'react-semantic-tree';
 
+import { SemanticOption } from 'src/components/shared/Semantic/Controls';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import {
     appendWithForwardSlash,
     replaceWhitespacesWithUnderscores,
@@ -59,6 +62,8 @@ export function LeavesAutocomplete({
     helperText,
     textFieldVariant,
 }: LeavesAutocompleteProps) {
+    const { ref: actionRef } = useLeaf('Choose Catalog Prefix');
+
     const [isOpen, setIsOpen] = useState(false);
 
     const msg = errorMessage ?? helperText;
@@ -88,6 +93,8 @@ export function LeavesAutocomplete({
 
     return (
         <Autocomplete
+            slots={{ paper: SemanticMenuSurface }}
+            ref={actionRef}
             sx={{ mb: 0, pb: 0 }}
             freeSolo
             autoHighlight
@@ -165,7 +172,11 @@ export function LeavesAutocomplete({
                 const truncatedPrefix = truncatedComplete + partial;
 
                 return (
-                    <Box component="li" {...props} key={key}>
+                    <SemanticOption
+                        {...props}
+                        key={key}
+                        semantic={{ label: 'Select Catalog Prefix' }}
+                    >
                         <Typography component="span">
                             <Typography
                                 component="span"
@@ -175,7 +186,7 @@ export function LeavesAutocomplete({
                             </Typography>
                             {breakAtSlashes(remainder)}
                         </Typography>
-                    </Box>
+                    </SemanticOption>
                 );
             }}
         />

@@ -12,6 +12,8 @@ import { Autocomplete, TextField } from '@mui/material';
 import { useLeaf } from 'react-semantic-tree';
 
 import { autoCompleteDefaults_Virtual_Non_Clearable } from 'src/components/shared/AutoComplete/DefaultProps';
+import { SemanticOption } from 'src/components/shared/Semantic/Controls';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 
 interface Props {
     label: string;
@@ -52,6 +54,19 @@ function AutocompletedField({
             onChange={changeHandler}
             options={options}
             sx={autocompleteSx}
+            slots={{ paper: SemanticMenuSurface }}
+            renderOption={({ key, ...props }, option) => (
+                <SemanticOption
+                    {...props}
+                    key={key}
+                    semantic={{
+                        label: 'Select Filter Option',
+                        metadata: { field: label },
+                    }}
+                >
+                    {String(option)}
+                </SemanticOption>
+            )}
             {...AutoCompleteOptions}
             renderInput={({
                 InputProps,

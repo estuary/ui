@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import {
-    Dialog,
     DialogActions,
     DialogContent,
     DialogContentText,
@@ -9,6 +8,7 @@ import {
 } from '@mui/material';
 
 import AlertBox from 'src/components/shared/AlertBox';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 
 const ARIA_DESC_ID = '-dialog-description';
 const ARIA_LABEL_ID = '-dialog-title';
