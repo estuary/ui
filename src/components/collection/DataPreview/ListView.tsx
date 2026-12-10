@@ -7,7 +7,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     Grid,
     List,
-    ListItemButton,
     ListItemText,
     Stack,
     Typography,
@@ -22,6 +21,7 @@ import { isEmpty } from 'lodash';
 import { EditorResizeWrapper } from 'src/components/editor/EditorResizeWrapper';
 import ListAndDetails from 'src/components/editor/ListAndDetails';
 import Error from 'src/components/shared/Error';
+import { SemanticListItemButton as ListItemButton } from 'src/components/shared/Semantic/Controls';
 import {
     defaultOutline,
     monacoEditorComponentBackground,
@@ -128,6 +128,9 @@ function ListView({
 
                                     return (
                                         <ListItemButton
+                                            semantic={{
+                                                label: 'Select Preview Document',
+                                            }}
                                             component="li"
                                             key={`data-preview-${row.key}`}
                                             selected={selected}

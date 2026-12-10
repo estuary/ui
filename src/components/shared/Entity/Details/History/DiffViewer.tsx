@@ -3,14 +3,7 @@ import type { MutableRefObject } from 'react';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-    Box,
-    Grid,
-    IconButton,
-    Tooltip,
-    Typography,
-    useTheme,
-} from '@mui/material';
+import { Box, Grid, Tooltip, Typography, useTheme } from '@mui/material';
 
 import { DiffEditor } from '@monaco-editor/react';
 import { ArrowDown, ArrowUp } from 'iconoir-react';
@@ -21,6 +14,7 @@ import {
     HEIGHT,
 } from 'src/components/shared/Entity/Details/History/shared';
 import Error from 'src/components/shared/Error';
+import { SemanticIconButton as IconButton } from 'src/components/shared/Semantic/Controls';
 import {
     editorToolBarSx,
     historyCompareBorder,
@@ -50,6 +44,10 @@ function DiffNavigation({
                     <Tooltip key={direction} title={label}>
                         <span>
                             <IconButton
+                                semantic={{
+                                    label: 'Navigate Diff',
+                                    metadata: { direction },
+                                }}
                                 aria-label={label}
                                 size="small"
                                 disabled={disabled}

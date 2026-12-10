@@ -8,7 +8,6 @@ import type {
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-    Chip,
     IconButton,
     InputAdornment,
     inputBaseClasses,
@@ -20,8 +19,10 @@ import {
 
 import { Search, Xmark } from 'iconoir-react';
 import { debounce } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 import { useUnmount } from 'react-use';
 
+import { SemanticChip as Chip } from 'src/components/shared/Semantic/Controls';
 import { diminishedTextColor } from 'src/context/Theme';
 import { QUICK_DEBOUNCE_WAIT } from 'src/utils/workflow-utils';
 
@@ -61,6 +62,10 @@ export function BindingsToolbar({
     searchLabel,
     setFilter,
 }: Props) {
+    const { ref: filterBindingsRef } = useLeaf('Filter Bindings');
+
+    const { ref: clearBindingFilterRef } = useLeaf('Clear Binding Filter');
+
     const theme = useTheme();
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -122,6 +127,7 @@ export function BindingsToolbar({
             }}
         >
             <TextField
+                ref={filterBindingsRef}
                 defaultValue={filter.query}
                 id="bindings-table-search"
                 inputRef={inputRef}
@@ -148,6 +154,7 @@ export function BindingsToolbar({
                         endAdornment: hasQuery ? (
                             <InputAdornment position="end">
                                 <IconButton
+                                    ref={clearBindingFilterRef}
                                     aria-label="Clear search"
                                     edge="end"
                                     onClick={handleClear}
@@ -177,6 +184,10 @@ export function BindingsToolbar({
 
             {FILTERS.map(({ value, label }) => (
                 <Chip
+                    semantic={{
+                        label: 'Filter Binding Status',
+                        metadata: { status: value },
+                    }}
                     key={value}
                     color={filter.status === value ? 'primary' : 'default'}
                     label={`${label}  ${counts[value === 'all' ? 'all' : value]}`}

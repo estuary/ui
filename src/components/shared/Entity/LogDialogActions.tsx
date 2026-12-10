@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 
 import { Box, Button, Stack } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { TaskEndpoint } from 'src/components/shared/Endpoints/TaskEndpoint';
 import Status from 'src/components/shared/Entity/Status';
 import { useEntityType } from 'src/context/EntityContext';
@@ -14,6 +16,8 @@ import { useTransformationCreate_catalogName } from 'src/stores/TransformationCr
 import { hasLength } from 'src/utils/misc-utils';
 
 function LogDialogActions({ close }: LogDialogActionsProps) {
+    const { ref: closeLogsRef } = useLeaf('Close Logs');
+
     const entityType = useEntityType();
 
     const formStatus = useFormStateStore_status();
@@ -63,7 +67,9 @@ function LogDialogActions({ close }: LogDialogActionsProps) {
             {endpoints}
 
             <Stack direction="row" spacing={2}>
-                <Button onClick={close}>Close</Button>
+                <Button ref={closeLogsRef} onClick={close}>
+                    Close
+                </Button>
             </Stack>
         </>
     );

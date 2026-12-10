@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-import {
-    List,
-    ListItemButton,
-    ListItemText,
-    Stack,
-    Typography,
-    useTheme,
-} from '@mui/material';
+import { List, ListItemText, Stack, Typography, useTheme } from '@mui/material';
 
 import { findIndex } from 'lodash';
 
 import { DataGridRowSkeleton } from 'src/components/collection/CollectionSkeletons';
 import { formatDate } from 'src/components/shared/Entity/Details/History/shared';
 import Error from 'src/components/shared/Error';
+import { SemanticListItemButton as ListItemButton } from 'src/components/shared/Semantic/Controls';
 import { historyCompareBorder, historyCompareColors } from 'src/context/Theme';
 import { useHistoryDiffQueries } from 'src/hooks/useHistoryDiffQueries';
 import useScrollIntoView from 'src/hooks/useScrollIntoView';
@@ -128,6 +122,12 @@ function PublicationList() {
 
                         return (
                             <ListItemButton
+                                semantic={{
+                                    label: 'Select Publication',
+                                    metadata: {
+                                        publicationId: publication.pub_id,
+                                    },
+                                }}
                                 component="li"
                                 key={`history-timeline-${publication.pub_id}`}
                                 onClick={() => {

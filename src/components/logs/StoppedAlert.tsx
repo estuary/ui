@@ -1,12 +1,14 @@
 import { Button, Collapse } from '@mui/material';
 
-import { FormattedMessage } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import { useLogsContext } from 'src/components/logs/Context';
 import AlertBox from 'src/components/shared/AlertBox';
 import { linkButtonSx } from 'src/context/Theme';
 
 function StoppedAlert() {
+    const { ref: restartLogsRef } = useLeaf('Restart Logs');
+
     const { networkFailure, stopped, reset, fetchingCanSafelyStop } =
         useLogsContext();
 
@@ -15,24 +17,18 @@ function StoppedAlert() {
     return (
         <Collapse in={showAlert}>
             <AlertBox severity="info" short>
-                <FormattedMessage
-                    id={
-                        networkFailure
-                            ? 'logs.networkFailure'
-                            : 'logs.tooManyEmpty'
-                    }
-                    values={{
-                        restartCTA: (
-                            <Button
-                                variant="text"
-                                sx={linkButtonSx}
-                                onClick={reset}
-                            >
-                                click here
-                            </Button>
-                        ),
-                    }}
-                />
+                {networkFailure
+                    ? 'We encountered a problem streaming logs. Please check your network connection and '
+                    : 'Logs for this build may have ended. '}
+                <Button
+                    ref={restartLogsRef}
+                    variant="text"
+                    sx={linkButtonSx}
+                    onClick={reset}
+                >
+                    click here
+                </Button>{' '}
+                to start waiting for new logs again.
             </AlertBox>
         </Collapse>
     );

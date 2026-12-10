@@ -15,6 +15,8 @@ import {
     useTheme,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import {
     createDataProcessingNotification,
     deleteDataProcessingNotification,
@@ -68,6 +70,10 @@ function DataProcessingSetting({
     setUpdateSettingsError,
     hideBorder,
 }: Props) {
+    const { ref: configureDataProcessingAlertRef } = useLeaf(
+        'Configure Data Processing Alert'
+    );
+
     const theme = useTheme();
 
     const catalogName = useGlobalSearchParams(GlobalSearchParams.CATALOG_NAME);
@@ -173,6 +179,7 @@ function DataProcessingSetting({
                     </Stack>
 
                     <Autocomplete
+                        ref={configureDataProcessingAlertRef}
                         disabled={!catalogName}
                         disableClearable
                         getOptionLabel={(interval) => options[interval]}

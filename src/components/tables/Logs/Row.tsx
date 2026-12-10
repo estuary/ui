@@ -6,6 +6,8 @@ import useResizeObserver from 'use-resize-observer';
 
 import { Box, TableRow, useTheme } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { LogsTableColumns } from 'src/components/tables/Logs/Columns';
 import {
     UUID_NEWEST_LOG,
@@ -30,6 +32,15 @@ export function LogsTableRow({
     rowOpened,
     style,
 }: RowProps) {
+    const { ref: toggleLogDetailsRef } = useLeaf(
+        'Toggle Log Details',
+        undefined,
+        {
+            hover: false,
+            visible: false,
+        }
+    );
+
     const theme = useTheme();
 
     const uuid = useRef(row._meta.uuid);
@@ -72,6 +83,7 @@ export function LogsTableRow({
 
     return (
         <TableRow
+            ref={toggleLogDetailsRef}
             component={Box}
             aria-expanded={open}
             hover={!open}

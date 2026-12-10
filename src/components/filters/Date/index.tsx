@@ -14,10 +14,12 @@ import {
 } from '@mui/material';
 
 import { Calendar } from 'iconoir-react';
-import { FormattedMessage } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import DateFilterOption from 'src/components/filters/Date/FilterOption';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import { useZustandStore } from 'src/context/Zustand/provider';
+import messages from 'src/lang/en-US';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
 
 interface Props {
@@ -27,6 +29,8 @@ interface Props {
 }
 
 function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
+    const { ref: openStatsRangeRef } = useLeaf('Open Stats Range');
+
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
 
@@ -68,6 +72,7 @@ function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
             </Typography>
 
             <Button
+                ref={openStatsRangeRef}
                 id="stat-filter-selector-button"
                 aria-controls={open ? 'stat-filter-selector-menu' : undefined}
                 aria-haspopup="true"
@@ -80,10 +85,11 @@ function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
                 sx={{ whiteSpace: 'nowrap' }}
                 endIcon={<Calendar style={{ fontSize: 13 }} />}
             >
-                <FormattedMessage id={`filter.time.${statsFilter}`} />
+                {messages[`filter.time.${statsFilter}`]}
             </Button>
 
             <Menu
+                slotProps={{ paper: { component: SemanticMenuSurface } }}
                 id="stat-filter-selector-menu"
                 anchorEl={anchorEl}
                 open={open}

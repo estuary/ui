@@ -1,3 +1,5 @@
+import { Branch } from 'react-semantic-tree';
+
 import EntityAlerts from 'src/components/shared/Entity/Alerts';
 import { useDetailsPage } from 'src/components/shared/Entity/Details/context';
 import History from 'src/components/shared/Entity/Details/History';
@@ -11,25 +13,41 @@ function RenderTab() {
 
     switch (page) {
         case 'spec':
-            return <Spec />;
+            return (
+                <Branch label="Spec">
+                    <Spec />
+                </Branch>
+            );
 
         case 'history':
-            return <History />;
+            return (
+                <Branch label="History">
+                    <History />
+                </Branch>
+            );
 
         case 'alerts':
-            return <EntityAlerts />;
+            return (
+                <Branch label="Alerts">
+                    <EntityAlerts />
+                </Branch>
+            );
 
         case 'ops':
             return (
-                <>
+                <Branch label="Operations">
                     <Ops />
 
                     <Status />
-                </>
+                </Branch>
             );
 
         default:
-            return <Overview />;
+            return (
+                <Branch label="Overview">
+                    <Overview />
+                </Branch>
+            );
     }
 }
 

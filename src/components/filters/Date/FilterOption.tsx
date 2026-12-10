@@ -2,7 +2,9 @@ import type { StatsFilter } from 'src/api/stats';
 
 import { MenuItem } from '@mui/material';
 
-import { FormattedMessage } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
+
+import messages from 'src/lang/en-US';
 
 interface Props {
     currentOption: StatsFilter;
@@ -11,12 +13,17 @@ interface Props {
 }
 
 function DateFilterOption({ currentOption, onClick, option }: Props) {
+    const { ref: selectStatsRangeRef } = useLeaf('Select Stats Range', {
+        range: option,
+    });
+
     return (
         <MenuItem
+            ref={selectStatsRangeRef}
             onClick={() => onClick(option)}
             selected={Boolean(currentOption === option)}
         >
-            <FormattedMessage id={`filter.time.${option}`} />
+            {messages[`filter.time.${option}`]}
         </MenuItem>
     );
 }

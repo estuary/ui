@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
 import { useSearchParams } from 'react-router-dom';
+import { useLeaf } from 'react-semantic-tree';
 
 import AlertsAreActiveBadge from 'src/components/shared/AlertsAreActiveBadge';
 import NavigationTabs from 'src/components/shared/NavigationTabs';
@@ -11,6 +12,11 @@ import useGlobalSearchParams, {
 
 const TAB_KEY = 'details-tabs';
 function DetailTabs() {
+    const { ref: overviewRef } = useLeaf('Overview');
+    const { ref: alertsRef } = useLeaf('Alerts');
+    const { ref: specRef } = useLeaf('Spec');
+    const { ref: historyRef } = useLeaf('History');
+    const { ref: opsRef } = useLeaf('Ops');
     const catalogName = useGlobalSearchParams(GlobalSearchParams.CATALOG_NAME);
 
     const shouldShowLogs = useEntityShouldShowLogs();
@@ -32,6 +38,7 @@ function DetailTabs() {
             {
                 labelMessageId: 'details.tabs.overview',
                 path: 'overview',
+                ref: overviewRef,
             },
             {
                 Wrapper: AlertsAreActiveBadge,
@@ -40,14 +47,17 @@ function DetailTabs() {
                 },
                 labelMessageId: 'details.tabs.alerts',
                 path: 'alerts',
+                ref: alertsRef,
             },
             {
                 labelMessageId: 'details.tabs.spec',
                 path: 'spec',
+                ref: specRef,
             },
             {
                 labelMessageId: 'details.tabs.history',
                 path: 'history',
+                ref: historyRef,
             },
         ];
 
@@ -55,11 +65,20 @@ function DetailTabs() {
             response.push({
                 labelMessageId: 'details.tabs.ops',
                 path: 'ops',
+                ref: opsRef,
             });
         }
 
         return response;
-    }, [catalogName, shouldShowLogs]);
+    }, [
+        catalogName,
+        shouldShowLogs,
+        overviewRef,
+        alertsRef,
+        specRef,
+        historyRef,
+        opsRef,
+    ]);
 
     return (
         <NavigationTabs keyPrefix={TAB_KEY} tabs={tabProps} getPath={getPath} />

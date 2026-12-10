@@ -1,17 +1,21 @@
-import { useShallow } from 'zustand/react/shallow';
+import { useLeaf } from 'react-semantic-tree';
 
 import OutlinedToggleButton from 'src/components/shared/buttons/OutlinedToggleButton';
 import OutlinedToggleButtonGroup from 'src/components/shared/OutlinedToggleButtonGroup';
 import { useDetailsUsageStore } from 'src/stores/DetailsUsage/useDetailsUsageStore';
 
 function StatTypeSelector() {
-    const [statType, setStatType] = useDetailsUsageStore(
-        useShallow((state) => [state.statType, state.setStatType])
-    );
+    const { ref: showDataVolumeRef } = useLeaf('Show Data Volume');
+
+    const { ref: showDocumentCountRef } = useLeaf('Show Document Count');
+
+    const statType = useDetailsUsageStore((state) => state.statType);
+    const setStatType = useDetailsUsageStore((state) => state.setStatType);
 
     return (
         <OutlinedToggleButtonGroup size="small" exclusive>
             <OutlinedToggleButton
+                ref={showDataVolumeRef}
                 size="small"
                 value="bytes"
                 selected={statType === 'bytes'}
@@ -21,6 +25,7 @@ function StatTypeSelector() {
             </OutlinedToggleButton>
 
             <OutlinedToggleButton
+                ref={showDocumentCountRef}
                 size="small"
                 value="docs"
                 selected={statType === 'docs'}

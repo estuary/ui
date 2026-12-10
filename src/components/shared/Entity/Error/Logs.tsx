@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Button, Collapse, Stack, useTheme } from '@mui/material';
 
 import { NavArrowDown } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import Logs from 'src/components/logs';
 import ErrorBoundryWrapper from 'src/components/shared/ErrorBoundryWrapper';
@@ -16,6 +17,8 @@ function ErrorLogs({
     height,
     logProps,
 }: ErrorLogsProps) {
+    const { ref: toggleErrorLogsRef } = useLeaf('Toggle Error Logs');
+
     const theme = useTheme();
 
     const heightVal = height ?? 250;
@@ -29,6 +32,7 @@ function ErrorLogs({
         return (
             <Stack spacing={2}>
                 <Button
+                    ref={toggleErrorLogsRef}
                     variant="text"
                     sx={{ ...linkButtonSx, width: 'max-content' }}
                     onClick={toggleLogs}

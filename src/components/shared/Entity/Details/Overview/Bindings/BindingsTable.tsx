@@ -20,13 +20,13 @@ import {
     TablePagination,
     tablePaginationClasses,
     TableRow,
-    TableSortLabel,
     tableSortLabelClasses,
     Typography,
     useTheme,
 } from '@mui/material';
 
 import { ArrowDown, EmptyPage, Search } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { LagCell } from 'src/components/shared/Entity/Details/Overview/Bindings/LagCell';
 import { LastDataCell } from 'src/components/shared/Entity/Details/Overview/Bindings/LastDataCell';
@@ -38,6 +38,8 @@ import {
 import { StatusCell } from 'src/components/shared/Entity/Details/Overview/Bindings/StatusCell';
 import { VolumeCell } from 'src/components/shared/Entity/Details/Overview/Bindings/VolumeCell';
 import EntityNameDetailsLink from 'src/components/shared/Entity/EntityNameDetailsLink';
+import { SemanticTableRow } from 'src/components/shared/Semantic/Controls';
+import { SemanticSortLabel as TableSortLabel } from 'src/components/shared/Semantic/SortLabel';
 import { formatDocs } from 'src/components/tables/cells/stats/shared';
 import TablePaginationActions from 'src/components/tables/PaginationActions';
 import {
@@ -268,6 +270,8 @@ export function BindingsTable({
     volumesLoading,
     volumesUnavailable,
 }: Props) {
+    const { ref: clearBindingFilterRef } = useLeaf('Clear Binding Filter');
+
     const theme = useTheme();
 
     const { generatePath, navigateToPath } = useDetailsNavigator(
@@ -327,6 +331,7 @@ export function BindingsTable({
                                 >
                                     {column.sortKey ? (
                                         <TableSortLabel
+                                            column={column.sortKey}
                                             IconComponent={ArrowDown}
                                             active={column.sortKey === sortKey}
                                             direction={
@@ -426,6 +431,7 @@ export function BindingsTable({
 
                                         {isFiltered ? (
                                             <Button
+                                                ref={clearBindingFilterRef}
                                                 onClick={onClearFilter}
                                                 size="small"
                                                 variant="text"
@@ -438,7 +444,14 @@ export function BindingsTable({
                             </TableRow>
                         ) : (
                             visibleRows.map((row) => (
-                                <TableRow
+                                <SemanticTableRow
+                                    semantic={{
+                                        label: 'View Binding',
+                                        metadata: {
+                                            catalogName: row.collection,
+                                            bindingIndex: row.index,
+                                        },
+                                    }}
                                     key={`${row.collection}-${row.index}`}
                                     onClick={(event) => {
                                         // The collection cell's anchor already
@@ -564,7 +577,7 @@ export function BindingsTable({
                                             />
                                         </>
                                     )}
-                                </TableRow>
+                                </SemanticTableRow>
                             ))
                         )}
                     </TableBody>

@@ -4,25 +4,47 @@ import React, { useState } from 'react';
 
 import { Button, Menu, MenuItem, Stack, Typography } from '@mui/material';
 
-import { useShallow } from 'zustand/react/shallow';
-
 import { Calendar } from 'iconoir-react';
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import { DataGrains } from 'src/components/graphs/types';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import { cardHeaderSx, linkButtonSx } from 'src/context/Theme';
-import { getRangeLabelDescriptor } from 'src/services/luxon';
+import { getRangeLabel } from 'src/services/luxon';
 import { useDetailsUsageStore } from 'src/stores/DetailsUsage/useDetailsUsageStore';
 
 // TODO (details range) - we should probably not add many more predefined ranges and
 //  start allowing a user to enter their own range manually.
 function DetailsRange() {
-    const intl = useIntl();
+    const { ref: openUsageRangeRef } = useLeaf('Open Usage Range');
 
-    const [range, setRange] = useDetailsUsageStore(
-        useShallow((store) => [store.range, store.setRange])
-    );
-    const selectedLabel = getRangeLabelDescriptor(range);
+    const { ref: selectUsageRangeRef } = useLeaf('Select Usage Range', {
+        hours: 6,
+    });
+
+    const { ref: selectUsageRange2Ref } = useLeaf('Select Usage Range', {
+        hours: 12,
+    });
+
+    const { ref: selectUsageRange3Ref } = useLeaf('Select Usage Range', {
+        hours: 24,
+    });
+
+    const { ref: selectUsageRange4Ref } = useLeaf('Select Usage Range', {
+        hours: 48,
+    });
+
+    const { ref: selectUsageRange5Ref } = useLeaf('Select Usage Range', {
+        days: 30,
+    });
+
+    const { ref: selectUsageRange6Ref } = useLeaf('Select Usage Range', {
+        months: 13,
+    });
+
+    const range = useDetailsUsageStore((store) => store.range);
+    const setRange = useDetailsUsageStore((store) => store.setRange);
+    const selectedLabel = getRangeLabel(range);
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
@@ -47,6 +69,7 @@ function DetailsRange() {
             </Typography>
 
             <Button
+                ref={openUsageRangeRef}
                 id="hourly-usage-filter-selector-button"
                 aria-controls={
                     open ? 'hourly-usage-filter-selector-menu' : undefined
@@ -60,13 +83,11 @@ function DetailsRange() {
                 onClick={handlers.openMenu}
                 sx={{ ...linkButtonSx }}
             >
-                {intl.formatMessage(
-                    { id: selectedLabel.id },
-                    selectedLabel.values
-                )}
+                {selectedLabel}
             </Button>
 
             <Menu
+                slotProps={{ paper: { component: SemanticMenuSurface } }}
                 id="hourly-usage-filter-selector-menu"
                 anchorEl={anchorEl}
                 open={open}
@@ -77,6 +98,7 @@ function DetailsRange() {
                 }}
             >
                 <MenuItem
+                    ref={selectUsageRangeRef}
                     onClick={() =>
                         handlers.setFilter({
                             amount: 6,
@@ -87,6 +109,7 @@ function DetailsRange() {
                     6 hours
                 </MenuItem>
                 <MenuItem
+                    ref={selectUsageRange2Ref}
                     onClick={() =>
                         handlers.setFilter({
                             amount: 12,
@@ -97,6 +120,7 @@ function DetailsRange() {
                     12 hours
                 </MenuItem>
                 <MenuItem
+                    ref={selectUsageRange3Ref}
                     onClick={() =>
                         handlers.setFilter({
                             amount: 24,
@@ -107,6 +131,7 @@ function DetailsRange() {
                     24 hours
                 </MenuItem>
                 <MenuItem
+                    ref={selectUsageRange4Ref}
                     onClick={() =>
                         handlers.setFilter({
                             amount: 48,
@@ -117,6 +142,7 @@ function DetailsRange() {
                     48 hours
                 </MenuItem>
                 <MenuItem
+                    ref={selectUsageRange5Ref}
                     onClick={() =>
                         handlers.setFilter({
                             amount: 30,
@@ -127,6 +153,7 @@ function DetailsRange() {
                     30 days
                 </MenuItem>
                 <MenuItem
+                    ref={selectUsageRange6Ref}
                     onClick={() =>
                         handlers.setFilter({
                             amount: 13, // Ensure we include the previous year's current month
