@@ -11,6 +11,7 @@ import {
     within,
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { SemanticConfig } from 'react-semantic-tree';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import AdminBilling from 'src/components/admin/Billing';
@@ -71,11 +72,13 @@ vi.mock('@stripe/stripe-js', () => ({
 configure({ asyncUtilTimeout: 3000 });
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter>
-        <ContentProvider>
-            <UrqlConfigProvider>{children}</UrqlConfigProvider>
-        </ContentProvider>
-    </MemoryRouter>
+    <SemanticConfig adapter={() => {}}>
+        <MemoryRouter>
+            <ContentProvider>
+                <UrqlConfigProvider>{children}</UrqlConfigProvider>
+            </ContentProvider>
+        </MemoryRouter>
+    </SemanticConfig>
 );
 
 const card = (name: string) => screen.findByRole('region', { name });
@@ -87,11 +90,13 @@ server.events.on('request:start', ({ request }) => {
         .clone()
         .json()
         .then(({ operationName, variables }) =>
-            operations.push(`${operationName} ${variables.tenant}`)
+            operations.push(
+                `${operationName} ${variables.tenant ?? variables.prefixes?.[0]}`
+            )
         );
 });
 const billingReads = () =>
-    operations.filter((name) => !name.startsWith('BillingCapabilities '));
+    operations.filter((name) => !name.startsWith('Capabilities '));
 
 // The server returns the row at the requested tenant, if a grant lands there.
 const capabilities = (bundles?: CapabilityBundle[]) => ({
@@ -110,8 +115,10 @@ const capabilities = (bundles?: CapabilityBundle[]) => ({
 
 const grant = (grants: Record<string, CapabilityBundle[]>) =>
     server.use(
-        billingGraphql.query('BillingCapabilities', ({ variables }) =>
-            HttpResponse.json({ data: capabilities(grants[variables.tenant]) })
+        billingGraphql.query('Capabilities', ({ variables }) =>
+            HttpResponse.json({
+                data: capabilities(grants[variables.prefixes[0]]),
+            })
         )
     );
 
@@ -155,7 +162,7 @@ beforeEach(() => {
         first: invoicesData([preview, invoice('10'), invoice('09')]),
     });
     server.use(
-        billingGraphql.query('BillingCapabilities', () =>
+        billingGraphql.query('Capabilities', () =>
             HttpResponse.json({
                 data: capabilities(['ViewBilling', 'EditBilling']),
             })
@@ -433,7 +440,7 @@ test('reads no billing data until access loads', async () => {
         release = resolve;
     });
     server.use(
-        billingGraphql.query('BillingCapabilities', async () => {
+        billingGraphql.query('Capabilities', async () => {
             requested = true;
             await pending;
             return HttpResponse.json({
@@ -465,9 +472,7 @@ test.each([
     },
 ])('reads no billing data with $state', async ({ body, message }) => {
     server.use(
-        billingGraphql.query('BillingCapabilities', () =>
-            HttpResponse.json(body)
-        )
+        billingGraphql.query('Capabilities', () => HttpResponse.json(body))
     );
     render(<AdminBilling />, { wrapper });
 

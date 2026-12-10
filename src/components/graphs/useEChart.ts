@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import * as echarts from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 
+import 'echarts/theme/v5';
+
 echarts.use([SVGRenderer]);
 
 // A chart drawn as SVG in the container, redrawn whenever `option` changes.
@@ -22,7 +24,7 @@ export function useEChart(
             return undefined;
         }
 
-        const instance = echarts.init(container, null, { renderer: 'svg' });
+        const instance = echarts.init(container, 'v5', { renderer: 'svg' });
         // The container can resize without the window, as when the side nav
         // folds.
         const observer = new ResizeObserver(() => instance.resize());

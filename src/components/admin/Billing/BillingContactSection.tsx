@@ -2,6 +2,8 @@ import { useState } from 'react';
 
 import { Button, Chip, Skeleton, Stack, Typography } from '@mui/material';
 
+import { useLeaf, withBranch } from 'react-semantic-tree';
+
 import { BillingContactDialog } from 'src/components/admin/Billing/BillingContactDialog';
 import { PaymentRow } from 'src/components/admin/Billing/overview/PaymentRow';
 import {
@@ -25,7 +27,11 @@ const actionLabels = {
 };
 
 // The page remounts this section when the selected tenant changes.
-export function BillingContactSection({ canEdit }: { canEdit: boolean }) {
+function _BillingContactSection({ canEdit }: { canEdit: boolean }) {
+    const { ref: semanticEditBillingContactRef } = useLeaf(
+        'Edit Billing Contact'
+    );
+
     const tenant = useTenantStore((state) => state.selectedTenant);
     const { contact, isLoading, error } = useBillingContact(tenant);
 
@@ -39,6 +45,7 @@ export function BillingContactSection({ canEdit }: { canEdit: boolean }) {
     const action =
         isLoading || error || !canEdit ? null : (
             <Button
+                ref={semanticEditBillingContactRef}
                 variant={status === 'complete' ? 'text' : 'contained'}
                 size="small"
                 onClick={() => setEditing(true)}
@@ -135,3 +142,7 @@ export function BillingContactSection({ canEdit }: { canEdit: boolean }) {
         </>
     );
 }
+
+export const BillingContactSection = withBranch('Billing Contact')(
+    _BillingContactSection
+);

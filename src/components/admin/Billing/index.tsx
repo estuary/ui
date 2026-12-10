@@ -15,13 +15,14 @@ import {
 
 import { ErrorBoundary } from 'react-error-boundary';
 import { useSearchParams } from 'react-router-dom';
+import { Branch } from 'react-semantic-tree';
 
 import { authenticatedRoutes } from 'src/app/routes';
 import { Overview } from 'src/components/admin/Billing/overview/Overview';
 import { UsageTab } from 'src/components/admin/Billing/usage/UsageTab';
 import AlertBox from 'src/components/shared/AlertBox';
 import TenantSelector from 'src/components/shared/TenantSelector';
-import { useBillingAccess } from 'src/hooks/billing/useBillingAccess';
+import { useCapabilities } from 'src/hooks/useCapabilities';
 import usePageTitle from 'src/hooks/usePageTitle';
 import { logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
@@ -69,9 +70,9 @@ function BillingForTenant({
     showAddPayment,
     onShowUsage,
 }: BillingForTenantProps) {
-    const access = useBillingAccess(tenant);
+    const { capabilities, fetching, error } = useCapabilities(tenant);
 
-    if (access.error) {
+    if (error) {
         return (
             <AlertBox short severity="error">
                 There was an error loading your billing permissions. Please try
@@ -80,11 +81,11 @@ function BillingForTenant({
         );
     }
 
-    if (access.isLoading) {
+    if (fetching && !capabilities) {
         return null;
     }
 
-    if (!access.canView) {
+    if (!capabilities?.includes('ViewBilling')) {
         return (
             <AlertBox short severity="warning">
                 You don&apos;t have permission to view billing for {tenant}.
@@ -116,8 +117,8 @@ function BillingForTenant({
             ) : (
                 <Overview
                     tenant={tenant}
-                    canEdit={access.canEdit}
-                    canEditAlerts={access.canEditAlerts}
+                    canEdit={capabilities.includes('EditBilling')}
+                    canEditAlerts={capabilities.includes('Admin')}
                     showAddPayment={showAddPayment}
                     onShowUsage={onShowUsage}
                 />
@@ -153,45 +154,49 @@ function AdminBilling({ showAddPayment }: AdminBillingProps) {
     );
 
     return (
-        <Stack spacing={2.5} sx={{ py: 2 }}>
-            <Stack
-                direction="row"
-                sx={{
-                    flexWrap: 'wrap',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    columnGap: 3,
-                    rowGap: 1.5,
-                }}
-            >
-                <Tabs
-                    aria-label="Billing"
-                    value={tab}
-                    onChange={(_event, value: BillingTab) => showTab(value)}
-                    sx={tabsSx}
+        <Branch label="Billing">
+            <Stack spacing={2.5} sx={{ py: 2 }}>
+                <Stack
+                    direction="row"
+                    sx={{
+                        flexWrap: 'wrap',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        columnGap: 3,
+                        rowGap: 1.5,
+                    }}
                 >
-                    <Tab label="Overview" value="overview" />
-                    <Tab label="Usage" value="usage" />
-                </Tabs>
+                    <Tabs
+                        aria-label="Billing"
+                        value={tab}
+                        onChange={(_event, value: BillingTab) => showTab(value)}
+                        sx={tabsSx}
+                    >
+                        <Tab label="Overview" value="overview" />
+                        <Tab label="Usage" value="usage" />
+                    </Tabs>
 
-                <Box sx={{ display: 'flex', width: { xs: '100%', sm: 280 } }}>
-                    <TenantSelector />
-                </Box>
+                    <Box
+                        sx={{ display: 'flex', width: { xs: '100%', sm: 280 } }}
+                    >
+                        <TenantSelector />
+                    </Box>
+                </Stack>
+
+                {/* The selector picks a tenant once the user's tenants load. It lists only tenants with a legacy admin grant, which billing-only users lack. */}
+                {selectedTenant ? (
+                    // Remount per tenant so one tenant's results and errors never
+                    // show for the next.
+                    <BillingForTenant
+                        key={selectedTenant}
+                        tenant={selectedTenant}
+                        tab={tab}
+                        showAddPayment={showAddPayment}
+                        onShowUsage={() => showTab('usage')}
+                    />
+                ) : null}
             </Stack>
-
-            {/* The selector picks a tenant once the user's tenants load. It lists only tenants with a legacy admin grant, which billing-only users lack. */}
-            {selectedTenant ? (
-                // Remount per tenant so one tenant's results and errors never
-                // show for the next.
-                <BillingForTenant
-                    key={selectedTenant}
-                    tenant={selectedTenant}
-                    tab={tab}
-                    showAddPayment={showAddPayment}
-                    onShowUsage={() => showTab('usage')}
-                />
-            ) : null}
-        </Stack>
+        </Branch>
     );
 }
 

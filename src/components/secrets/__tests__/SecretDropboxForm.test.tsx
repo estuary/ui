@@ -5,15 +5,15 @@ import { CombinedError } from 'urql';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { SecretDropboxForm } from 'src/components/secrets/SecretDropboxForm';
-import { useCanEditSecret } from 'src/hooks/secrets/useCanEditSecret';
 import { useGetSecret } from 'src/hooks/secrets/useGetSecret';
 import { useSetSecret } from 'src/hooks/secrets/useSetSecret';
+import { useCapabilities } from 'src/hooks/useCapabilities';
 import enUSMessages from 'src/lang/en-US';
 
 import '@testing-library/jest-dom/vitest';
 
-vi.mock(import('src/hooks/secrets/useCanEditSecret'), () => ({
-    useCanEditSecret: vi.fn(),
+vi.mock(import('src/hooks/useCapabilities'), () => ({
+    useCapabilities: vi.fn(),
 }));
 vi.mock(import('src/hooks/secrets/useGetSecret'), () => ({
     useGetSecret: vi.fn(),
@@ -44,8 +44,8 @@ function mockHooks({
     secretFetching?: boolean;
     secretError?: CombinedError;
 } = {}) {
-    vi.mocked(useCanEditSecret).mockReturnValue({
-        canEdit,
+    vi.mocked(useCapabilities).mockReturnValue({
+        capabilities: canEdit ? ['EditSecret'] : ['Viewer'],
         fetching: permissionFetching,
         error: permissionError,
     });
@@ -80,7 +80,9 @@ const isMasked = (input: HTMLElement) => {
     const root = input.closest('.MuiTextField-root')!;
 
     return Array.from(root.classList).some((className) =>
-        css.includes(`.${className} textarea{-webkit-text-security:disc;}`)
+        css.includes(
+            `.${className} textarea,.${className} input{-webkit-text-security:disc;}`
+        )
     );
 };
 
@@ -139,6 +141,10 @@ describe('SecretDropboxForm', () => {
                 /You don't have permission to set secrets under acmeCo\/team\//
             )
         ).toBeInTheDocument();
+        // The check reads from the network, so a cached answer is never used.
+        expect(useCapabilities).toHaveBeenCalledWith(NAME, {
+            requestPolicy: 'network-only',
+        });
         expect(querySaveButton()).not.toBeInTheDocument();
     });
 
@@ -257,6 +263,8 @@ describe('SecretDropboxForm', () => {
             mockHooks();
             const { user } = renderForm();
 
+            // The toggle only shows once there's a value
+            await user.type(valueInput(), 'secret');
             await user.click(
                 screen.getByRole('button', { name: 'Show value' })
             );

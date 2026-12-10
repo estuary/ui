@@ -1,0 +1,17 @@
+# Picked up automatically by Trivy when run from the repo root, so CI and a
+# bare `trivy fs .` agree.
+scan:
+  scanners:
+    - vuln
+severity:
+  - HIGH
+  - CRITICAL
+pkg:
+  # Dev dependencies run in CI and on developer machines, so they count too.
+  include-dev-deps: true
+vulnerability:
+  # A finding with no fixed release would block every PR with nothing its
+  # author can do. Those go through .trivyignore.yaml review instead.
+  ignore-unfixed: true
+exit-code: 1
+ignorefile: .trivyignore.yaml

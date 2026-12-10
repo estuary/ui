@@ -1,5 +1,5 @@
 import type { Theme } from '@mui/material';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { useState } from 'react';
 
@@ -14,10 +14,16 @@ interface Props {
     children: ReactNode;
     // Rows among padded content keep their top rule within the padding.
     insetRule?: boolean;
+    buttonRef?: Ref<HTMLButtonElement>;
 }
 
 // A full-width row that opens to show its detail in an inset panel.
-export function DisclosureRow({ summary, children, insetRule }: Props) {
+export function DisclosureRow({
+    summary,
+    children,
+    insetRule,
+    buttonRef,
+}: Props) {
     const theme = useTheme();
     const [open, setOpen] = useState(false);
 
@@ -44,6 +50,7 @@ export function DisclosureRow({ summary, children, insetRule }: Props) {
             }}
         >
             <ButtonBase
+                ref={buttonRef}
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
                 sx={{

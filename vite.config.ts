@@ -2,35 +2,34 @@ import ChildProcess from 'child_process';
 import { readFileSync } from 'fs';
 import fs from 'fs/promises';
 import path from 'path';
+import type { Dependency } from 'rollup-plugin-license';
 
 import { babelOptimizerPlugin } from '@graphql-codegen/client-preset';
 import react from '@vitejs/plugin-react';
 import browserslistToEsbuild from 'browserslist-to-esbuild';
 import license from 'rollup-plugin-license';
+import spdxSatisfies from 'spdx-satisfies';
 import { type Plugin } from 'vite';
 import checker from 'vite-plugin-checker';
 import circleDependency from 'vite-plugin-circular-dependency';
 import { compression } from 'vite-plugin-compression2';
 import { ViteImageOptimizer as viteImageOptimizer } from 'vite-plugin-image-optimizer';
-import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import { sri } from 'vite-plugin-sri3';
 import wasm from 'vite-plugin-wasm';
 import viteTsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
 
-const gitFolder = '.git/';
-
-const cleanFileRead = (path: string) => readFileSync(path).toString().trim();
-
-const getCommitId = () => {
-    const headRef = cleanFileRead(`${gitFolder}HEAD`);
-
-    if (headRef.indexOf(':') === -1) {
-        return headRef;
-    } else {
-        return cleanFileRead(`${gitFolder}${headRef.substring(5)}`);
-    }
-};
+// Licenses a bundled package may have
+const ALLOWED_LICENSES = [
+    '0BSD',
+    'Apache-2.0',
+    'BSD-2-Clause',
+    'BSD-3-Clause',
+    'ISC',
+    'MIT',
+    'MPL-2.0',
+    'Unlicense',
+];
 
 function getCommitHash() {
     try {
@@ -101,6 +100,20 @@ const writeVersionToFile: () => Plugin = () => ({
     },
 });
 
+// Whether a bundled package's license is allowed
+function isLicenseAllowed({ name, license }: Dependency) {
+    if (name?.startsWith('@estuary/')) {
+        return true;
+    }
+
+    try {
+        return spdxSatisfies(license ?? '', ALLOWED_LICENSES);
+    } catch {
+        // Not a valid SPDX expression
+        return false;
+    }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
     build: {
@@ -116,6 +129,13 @@ export default defineConfig({
                             // Output file into public directory which is included in the build output.
                             file: './public/vendor.license.txt',
                         },
+                        // Fails the build on a bundled package with a license
+                        // that isn't allowed, or none
+                        allow: {
+                            test: isLicenseAllowed,
+                            failOnUnlicensed: true,
+                            failOnViolation: true,
+                        },
                     },
                 }),
             ],
@@ -128,6 +148,14 @@ export default defineConfig({
         entries: ['index.html'],
     },
 
+    // Browser versions of the Node modules `json-refs` imports
+    resolve: {
+        alias: {
+            path: 'path-browserify',
+            querystring: 'querystring-es3',
+        },
+    },
+
     preview: { port: 3000, strictPort: true },
     server: { port: 3000, strictPort: true },
     test: {
@@ -137,8 +165,15 @@ export default defineConfig({
         setupFiles: ['./src/setupTests.ts'],
         testTimeout: 10000, // more time for auto retries
         restoreMocks: true,
-        deps: {
-            inline: ['@estuary/flow-web'],
+        // Since Node 25, `globalThis.localStorage` is Node's own Web Storage,
+        // which is undefined unless Node is started with --localstorage-file.
+        // It takes precedence over jsdom's localStorage, so tests calling
+        // localStorage.setItem throw. Turning it off lets jsdom's be used.
+        execArgv: ['--no-experimental-webstorage'],
+        server: {
+            deps: {
+                inline: ['@estuary/flow-web'],
+            },
         },
         include: ['src/**/*.{test,spec}.?(c|m)[jt]s?(x)'],
         exclude: [
@@ -156,11 +191,6 @@ export default defineConfig({
     // https://github.com/vitejs/awesome-vite#plugins
     plugins: [
         viteTsconfigPaths(),
-
-        // Code injection
-        nodePolyfills({
-            include: ['buffer', 'path', 'process', 'stream', 'querystring'],
-        }),
 
         // Deps
         react({
