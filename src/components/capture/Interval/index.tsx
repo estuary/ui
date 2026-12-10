@@ -15,6 +15,7 @@ import {
 import { HelpCircle } from 'iconoir-react';
 import { isEmpty } from 'lodash';
 import { Duration } from 'luxon';
+import { useLeaf } from 'react-semantic-tree';
 
 import useCaptureInterval from 'src/hooks/captureInterval/useCaptureInterval';
 import { useBindingStore } from 'src/stores/Binding/Store';
@@ -27,6 +28,10 @@ import { hasLength } from 'src/utils/misc-utils';
 import { CAPTURE_INTERVAL_RE } from 'src/validation';
 
 function CaptureInterval({ readOnly }: CaptureIntervalProps) {
+    const { ref: configureCaptureIntervalRef } = useLeaf(
+        'Configure Capture Interval'
+    );
+
     const label = 'Interval';
 
     const { updateStoredInterval } = useCaptureInterval();
@@ -77,6 +82,7 @@ function CaptureInterval({ readOnly }: CaptureIntervalProps) {
                 completion.
             </Typography>
             <Autocomplete
+                ref={configureCaptureIntervalRef}
                 disabled={readOnly ?? loading}
                 freeSolo
                 onInputChange={(_event, value) => {

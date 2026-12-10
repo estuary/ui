@@ -2,7 +2,7 @@ import type { EntityCreateSaveButtonProps } from 'src/components/shared/Entity/A
 
 import { Button } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import { PreSaveConfirmation } from 'src/components/editor/Bindings/Backfill/PreSaveConfirmation';
 import {
@@ -13,6 +13,7 @@ import useSave from 'src/components/shared/Entity/Actions/useSave';
 import { useConfirmationModalContext } from 'src/context/Confirmation';
 import { entityHeaderButtonSx } from 'src/context/Theme';
 import { useEntityWorkflow } from 'src/context/Workflow';
+import messages from 'src/lang/en-US';
 import { logRocketEvent } from 'src/services/shared';
 import { useBinding_collectionsBeingBackfilled } from 'src/stores/Binding/hooks';
 import { useBindingStore } from 'src/stores/Binding/Store';
@@ -27,7 +28,7 @@ function EntityCreateSave({
     logEvent,
     onFailure,
 }: EntityCreateSaveButtonProps) {
-    const intl = useIntl();
+    const { ref: actionRef } = useLeaf(dryRun ? 'Test' : 'Save and Publish');
 
     const entityWorkFlow = useEntityWorkflow();
 
@@ -46,6 +47,7 @@ function EntityCreateSave({
 
     return (
         <Button
+            ref={actionRef}
             disabled={disabled || isSaving || formActive}
             sx={entityHeaderButtonSx}
             onClick={() => {
@@ -84,13 +86,15 @@ function EntityCreateSave({
                 }
             }}
         >
-            {intl.formatMessage({
-                id: buttonLabelId
-                    ? buttonLabelId
-                    : isDryRun
-                      ? `cta.testConfig${loading ? '.active' : ''}`
-                      : `cta.saveEntity${loading ? '.active' : ''}`,
-            })}
+            {buttonLabelId
+                ? (messages[buttonLabelId] ?? buttonLabelId)
+                : isDryRun
+                  ? loading
+                      ? 'Testing...'
+                      : 'Test'
+                  : loading
+                    ? 'Saving and Publishing...'
+                    : 'Save and publish'}
         </Button>
     );
 }

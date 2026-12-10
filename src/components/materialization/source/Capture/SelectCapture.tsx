@@ -2,9 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@mui/material';
 
-import { useShallow } from 'zustand/react/shallow';
-
 import { isString } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import { useEditorStore_queryResponse_draftSpecs } from 'src/components/editor/Store/hooks';
 import AddSourceCaptureToSpecButton from 'src/components/materialization/source/Capture/AddSourceCaptureToSpecButton';
@@ -17,14 +16,17 @@ import { readSourceCaptureDefinitionFromSpec } from 'src/utils/entity-utils';
 const DIALOG_ID = 'add-source-capture-search-dialog';
 
 function SelectCapture() {
+    const { ref: selectSourceCaptureRef } = useLeaf('Select Source Capture');
+
     const formActive = useFormStateStore_isActive();
     const isEdit = useEntityWorkflow_Editing();
     const defaultedOnce = useRef(false);
 
     const draftSpecs = useEditorStore_queryResponse_draftSpecs();
 
-    const [sourceCapture, setSourceCapture] = useSourceCaptureStore(
-        useShallow((state) => [state.sourceCapture, state.setSourceCapture])
+    const sourceCapture = useSourceCaptureStore((state) => state.sourceCapture);
+    const setSourceCapture = useSourceCaptureStore(
+        (state) => state.setSourceCapture
     );
 
     const [open, setOpen] = useState<boolean>(false);
@@ -69,6 +71,7 @@ function SelectCapture() {
     return (
         <>
             <Button
+                ref={selectSourceCaptureRef}
                 disabled={showLoading || formActive}
                 onClick={handleModifyClick}
             >

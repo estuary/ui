@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { FormControl, FormControlLabel, Stack, Switch } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import SpecPropInvalidSetting from 'src/components/shared/specPropEditor/SpecPropInvalidSetting';
+import messages from 'src/lang/en-US';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
 
 export default function SpecPropBoolean({
@@ -17,7 +18,9 @@ export default function SpecPropBoolean({
     setErrorExists,
     updateDraftedSetting,
 }: SpecPropInputProps) {
-    const intl = useIntl();
+    const { ref: toggleSettingRef } = useLeaf('Toggle Setting', {
+        setting: scope,
+    });
 
     const [invalidSetting, setInvalidSetting] = useState(false);
 
@@ -67,6 +70,7 @@ export default function SpecPropBoolean({
                     <FormControlLabel
                         control={
                             <Switch
+                                ref={toggleSettingRef}
                                 size="small"
                                 value={Boolean(currentSetting)}
                                 checked={Boolean(currentSetting)}
@@ -76,9 +80,9 @@ export default function SpecPropBoolean({
                                 }}
                             />
                         }
-                        label={intl.formatMessage({
-                            id: inputLabelId,
-                        })}
+                        label={
+                            inputLabelId ? messages[inputLabelId] : undefined
+                        }
                     />
                 </FormControl>
             </Stack>

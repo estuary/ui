@@ -9,7 +9,6 @@ import { createContext, useContext, useRef, useState } from 'react';
 import {
     Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -18,9 +17,14 @@ import {
     Switch,
 } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
+import messages from 'src/lang/en-US';
 import { logRocketEvent } from 'src/services/shared';
+
+const resolveLabel = (key?: string) =>
+    key ? (messages[key] ?? key) : undefined;
 
 const LABEL_ID = 'alert-dialog-title';
 const DESCRIPTION_ID = 'alert-dialog-description';
@@ -40,8 +44,6 @@ const ConfirmationModalContext =
     createContext<IConfirmationModalContext | null>(null);
 
 const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
-    const intl = useIntl();
-
     const [settings, setSettings] =
         useState<IConfirmationModalOptions>(getDefaultSettings());
     const [showConfirmationModal, setShowConfirmationModal] =
@@ -51,6 +53,10 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
     const [continueAllowed, setContinueAllowed] = useState<boolean>(true);
     const [disableClick, setDisableClick] = useState<boolean>(false);
     const [doNotShowAgain, setDoNotShowAgain] = useState<boolean>(false);
+
+    const { ref: confirmRef } = useLeaf('Confirm');
+    const { ref: cancelRef } = useLeaf('Cancel');
+    const { ref: skipRef } = useLeaf('Do Not Show Again');
 
     const handlers = {
         confirm: () => {
@@ -118,6 +124,7 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
             {children}
 
             <Dialog
+                semantic={settings.semantic ?? { label: 'Confirmation' }}
                 open={showConfirmationModal}
                 onClose={handlers.dismiss}
                 aria-labelledby={LABEL_ID}
@@ -125,14 +132,14 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
                 {...(settings.dialogProps ?? {})}
             >
                 <DialogTitle id={LABEL_ID}>
-                    {intl.formatMessage({ id: settings.title })}
+                    {resolveLabel(settings.title)}
                 </DialogTitle>
 
                 <DialogContent>
                     <Box id={DESCRIPTION_ID} color="text.primary">
                         {typeof settings.message === 'string' &&
                         settings.message.length > 0
-                            ? intl.formatMessage({ id: settings.message })
+                            ? resolveLabel(settings.message)
                             : settings.message}
                     </Box>
                 </DialogContent>
@@ -147,6 +154,7 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
                         <FormControlLabel
                             control={
                                 <Switch
+                                    ref={skipRef}
                                     size="small"
                                     checked={doNotShowAgain}
                                     onChange={(_event, checked) => {
@@ -158,9 +166,7 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
                                     }}
                                 />
                             }
-                            label={intl.formatMessage({
-                                id: settings.doNotShowAgainText,
-                            })}
+                            label={resolveLabel(settings.doNotShowAgainText)}
                         />
                     ) : null}
 
@@ -172,17 +178,22 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
                             flexGrow: 1,
                         }}
                     >
-                        <Button variant="text" onClick={handlers.dismiss}>
-                            {intl.formatMessage({ id: settings.cancelText })}
+                        <Button
+                            ref={cancelRef}
+                            variant="text"
+                            onClick={handlers.dismiss}
+                        >
+                            {resolveLabel(settings.cancelText)}
                         </Button>
 
                         <Button
+                            ref={confirmRef}
                             variant="outlined"
                             onClick={handlers.confirm}
                             autoFocus
                             disabled={disableClick || !continueAllowed}
                         >
-                            {intl.formatMessage({ id: settings.confirmText })}
+                            {resolveLabel(settings.confirmText)}
                         </Button>
                     </Stack>
                 </DialogActions>

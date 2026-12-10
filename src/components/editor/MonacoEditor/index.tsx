@@ -14,6 +14,7 @@ import {
 
 import Editor, { DiffEditor } from '@monaco-editor/react';
 import { debounce } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 import { useUnmount } from 'react-use';
 
 import Invalid from 'src/components/editor/Status/Invalid';
@@ -51,6 +52,12 @@ function MonacoEditor({
     editorLabel,
     manuallySynced,
 }: MonacoEditorProps) {
+    const { ref: interactWithSpecificationEditorRef } = useLeaf(
+        'Interact With Specification Editor',
+        undefined,
+        { hover: false }
+    );
+
     const theme = useTheme();
     const editorRef = useRef<monacoEditor.editor.IStandaloneCodeEditor | null>(
         null
@@ -319,7 +326,11 @@ function MonacoEditor({
 
     if (catalogName && typeof defaultValue === 'string') {
         return (
-            <Paper sx={{ width: '100%' }} variant="outlined">
+            <Paper
+                ref={interactWithSpecificationEditorRef}
+                sx={{ width: '100%' }}
+                variant="outlined"
+            >
                 <Box
                     sx={{
                         ...editorToolBarSx,

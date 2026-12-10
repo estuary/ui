@@ -6,10 +6,11 @@ import { useEffect, useState } from 'react';
 import { Button, Divider, Menu, menuClasses } from '@mui/material';
 
 import { NavArrowDown } from 'iconoir-react';
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import MenuActions from 'src/components/fieldSelection/FieldActions/AlgorithmMenu/MenuActions';
 import MenuOptions from 'src/components/fieldSelection/FieldActions/AlgorithmMenu/MenuOptions';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import {
     defaultOutline,
     paperBackground,
@@ -25,7 +26,9 @@ const AlgorithmMenu = ({
     handleClick,
     targetFieldsRecommended,
 }: AlgorithmMenuProps) => {
-    const intl = useIntl();
+    const { ref } = useLeaf('Configure Field Depth', {
+        bindingUUID: bindingUUID ?? null,
+    });
 
     const bindingRecommendedFlag = useBindingStore((state) =>
         bindingUUID ? state.recommendFields?.[bindingUUID] : undefined
@@ -45,8 +48,8 @@ const AlgorithmMenu = ({
     };
 
     const contentId = targetFieldsRecommended
-        ? 'fieldsRecommended.cta.selectAlgorithm'
-        : 'fieldSelection.cta.selectAlgorithm';
+        ? 'Default Field Depth'
+        : 'Field Depth';
 
     useEffect(() => {
         if (isOpen) {
@@ -69,6 +72,7 @@ const AlgorithmMenu = ({
     return (
         <>
             <Button
+                ref={ref}
                 disabled={disabled}
                 endIcon={
                     <NavArrowDown style={{ fontSize: 14, fontWeight: 500 }} />
@@ -81,9 +85,7 @@ const AlgorithmMenu = ({
                 style={{ minWidth: 'fit-content' }}
                 variant="outlined"
             >
-                {intl.formatMessage({
-                    id: contentId,
-                })}
+                {contentId}
             </Button>
 
             <Menu
@@ -91,6 +93,7 @@ const AlgorithmMenu = ({
                 onClose={closeMenu}
                 open={isOpen}
                 PaperProps={{
+                    component: SemanticMenuSurface,
                     sx: {
                         filter: 'rgb(50 50 93 / 2%) 0px 2px 5px -1px, rgb(0 0 0 / 5%) 0px 1px 3px -1px',
                         mt: 1.5,

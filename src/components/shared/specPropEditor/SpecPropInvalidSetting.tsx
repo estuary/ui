@@ -2,9 +2,10 @@ import type { SpecPropInvalidSettingProps } from 'src/components/shared/specProp
 
 import { Button, Typography } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import AlertBox from 'src/components/shared/AlertBox';
+import messages from 'src/lang/en-US';
 import { logRocketEvent } from 'src/services/shared';
 import { stringifyJSON } from 'src/services/stringify';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
@@ -14,7 +15,8 @@ function SpecPropInvalidSetting({
     invalidSettingsMessageId,
     updateDraftedSetting,
 }: SpecPropInvalidSettingProps) {
-    const intl = useIntl();
+    const { ref: removeInvalidSettingRef } = useLeaf('Remove Invalid Setting');
+
     const formActive = useFormStateStore_isActive();
 
     const safeCurrentSetting =
@@ -25,18 +27,15 @@ function SpecPropInvalidSetting({
     return (
         <AlertBox severity="error" short sx={{ maxWidth: 'fit-content' }}>
             <Typography>
-                {intl.formatMessage(
-                    {
-                        id: invalidSettingsMessageId,
-                    },
-                    {
-                        currentSetting: safeCurrentSetting,
-                    }
-                )}
+                {(
+                    messages[invalidSettingsMessageId] ??
+                    invalidSettingsMessageId
+                ).replace('{currentSetting}', () => safeCurrentSetting ?? '')}
             </Typography>
 
             {updateDraftedSetting ? (
                 <Button
+                    ref={removeInvalidSettingRef}
                     disabled={formActive}
                     size="small"
                     sx={{ maxWidth: 'fit-content' }}

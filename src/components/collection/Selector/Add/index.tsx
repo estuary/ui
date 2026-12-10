@@ -6,6 +6,8 @@ import { Button, Tooltip } from '@mui/material';
 
 import { useStore } from 'zustand';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import AddDialog from 'src/components/shared/Entity/AddDialog';
 import { useEntityType } from 'src/context/EntityContext';
 import invariableStores from 'src/context/Zustand/invariableStores';
@@ -19,6 +21,8 @@ function BindingsEditorAdd({
     disabled,
     selectedCollections,
 }: BindingsEditorAddProps) {
+    const { ref: addCollectionsRef } = useLeaf('Add Collections');
+
     const entityType = useEntityType();
     const [open, setOpen] = useState<boolean>(false);
 
@@ -45,6 +49,7 @@ function BindingsEditorAdd({
         <>
             <Tooltip placement="top" title={TOOLTIP}>
                 <Button
+                    ref={addCollectionsRef}
                     aria-controls={open ? DIALOG_ID : undefined}
                     aria-expanded={open ? 'true' : undefined}
                     aria-haspopup="true"

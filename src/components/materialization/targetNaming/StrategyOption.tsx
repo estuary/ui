@@ -3,11 +3,12 @@ import type { BaseComponentProps, TargetNamingStrategy } from 'src/types';
 
 import { Box, FormControlLabel, Radio, Stack, Typography } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import { ExampleRow } from 'src/components/materialization/targetNaming/ExampleRow';
 import StrategyOptionWrapper from 'src/components/materialization/targetNaming/StrategyOptionWrapper';
 import PreformattedBlock from 'src/components/shared/PreformattedBlock';
+import messages from 'src/lang/en-US';
 
 export type StrategyKey = TargetNamingStrategy['strategy'];
 
@@ -31,9 +32,13 @@ export function StrategyOption({
     readOnly,
     disabled,
 }: StrategyOptionProps) {
-    const intl = useIntl();
+    const { ref: selectNamingStrategyRef } = useLeaf('Select Naming Strategy', {
+        strategy: value,
+    });
+
     return (
         <StrategyOptionWrapper
+            ref={selectNamingStrategyRef}
             onClick={selected || readOnly || disabled ? undefined : onSelect}
             selected={selected}
             readOnly={readOnly}
@@ -41,9 +46,7 @@ export function StrategyOption({
         >
             {readOnly ? (
                 <Typography sx={{ mb: 0.5, fontWeight: 500 }}>
-                    {intl.formatMessage({
-                        id: `destinationLayout.strategy.${value}.label`,
-                    })}
+                    {messages[`destinationLayout.strategy.${value}.label`]}
                 </Typography>
             ) : (
                 <FormControlLabel
@@ -52,9 +55,11 @@ export function StrategyOption({
                     control={<Radio size="small" />}
                     label={
                         <Typography fontWeight={500}>
-                            {intl.formatMessage({
-                                id: `destinationLayout.strategy.${value}.label`,
-                            })}
+                            {
+                                messages[
+                                    `destinationLayout.strategy.${value}.label`
+                                ]
+                            }
                         </Typography>
                     }
                     sx={{ mb: 0.5, pointerEvents: 'none' }}
@@ -66,9 +71,11 @@ export function StrategyOption({
                     color="text.secondary"
                     sx={{ mb: 1 }}
                 >
-                    {intl.formatMessage({
-                        id: `destinationLayout.strategy.${value}.description`,
-                    })}
+                    {
+                        messages[
+                            `destinationLayout.strategy.${value}.description`
+                        ]
+                    }
                 </Typography>
 
                 {children}

@@ -4,13 +4,14 @@ import { Box, Stack, Typography } from '@mui/material';
 
 import { JsonForms } from '@jsonforms/react';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import { useEditorStore_isSaving } from 'src/components/editor/Store/hooks';
 import AlertBox from 'src/components/shared/AlertBox';
 import useFormFields from 'src/components/shared/Entity/DetailsForm/useFormFields';
 import { jsonFormsPadding } from 'src/context/Theme';
 import { CONNECTOR_IMAGE_SCOPE } from 'src/forms/renderers/Connectors';
+import messages from 'src/lang/en-US';
 import { jsonFormsDefaults } from 'src/services/jsonforms/defaults';
 import { showValidation } from 'src/services/jsonforms/shared';
 import { useDetailsFormStore } from 'src/stores/DetailsForm/Store';
@@ -23,7 +24,7 @@ import {
 export const CONFIG_EDITOR_ID = 'endpointConfigEditor';
 
 function DetailsFormForm({ entityType, readOnly }: Props) {
-    const intl = useIntl();
+    const { ref } = useLeaf('Configure Task Details');
 
     // Details Form Store
     const formData = useDetailsFormStore((state) => state.details.data);
@@ -57,12 +58,12 @@ function DetailsFormForm({ entityType, readOnly }: Props) {
             ) : null}
 
             <Typography sx={{ mb: 2 }}>
-                {intl.formatMessage({ id: `${messagePrefix}.instructions` })}
+                {messages[`${messagePrefix}.instructions`]}
             </Typography>
 
             <Stack direction="row" spacing={2}>
                 {schema.properties[CONNECTOR_IMAGE_SCOPE].oneOf.length > 0 ? (
-                    <Box sx={{ ...jsonFormsPadding, flexGrow: 1 }}>
+                    <Box ref={ref} sx={{ ...jsonFormsPadding, flexGrow: 1 }}>
                         <JsonForms
                             {...jsonFormsDefaults}
                             schema={schema}
@@ -75,9 +76,7 @@ function DetailsFormForm({ entityType, readOnly }: Props) {
                     </Box>
                 ) : (
                     <AlertBox severity="warning" short>
-                        {intl.formatMessage({
-                            id: `${messagePrefix}.missingConnectors`,
-                        })}
+                        {messages[`${messagePrefix}.missingConnectors`]}
                     </AlertBox>
                 )}
             </Stack>

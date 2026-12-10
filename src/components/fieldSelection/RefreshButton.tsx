@@ -3,9 +3,10 @@ import { useEffect } from 'react';
 import { Box, Button } from '@mui/material';
 
 import { Refresh } from 'iconoir-react';
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import { useEditorStore_persistedDraftId } from 'src/components/editor/Store/hooks';
+import messages from 'src/lang/en-US';
 import { logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
 import { useBindingStore } from 'src/stores/Binding/Store';
@@ -17,6 +18,10 @@ interface Props {
 }
 
 function RefreshButton({ buttonLabel, refresh }: Props) {
+    const { ref: refreshFieldSelectionRef } = useLeaf(
+        'Refresh Field Selection'
+    );
+
     const selectionsHydrating = useBindingStore((state) =>
         Object.values(state.selections).some(({ hydrating }) => hydrating)
     );
@@ -34,6 +39,7 @@ function RefreshButton({ buttonLabel, refresh }: Props) {
     return (
         <Box>
             <Button
+                ref={refreshFieldSelectionRef}
                 disabled={Boolean(
                     selectionsHydrating || formActive || !persistedDraftId
                 )}
@@ -55,12 +61,10 @@ function RefreshButtonWrapper({
     buttonLabelId,
     ...props
 }: Omit<Props, 'buttonLabel'> & { buttonLabelId: string }) {
-    const intl = useIntl();
-
     return (
         <RefreshButton
             {...props}
-            buttonLabel={intl.formatMessage({ id: buttonLabelId })}
+            buttonLabel={messages[buttonLabelId] ?? buttonLabelId}
         />
     );
 }

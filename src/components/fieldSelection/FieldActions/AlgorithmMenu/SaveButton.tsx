@@ -2,6 +2,8 @@ import type { MenuActionProps } from 'src/components/fieldSelection/types';
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
@@ -14,6 +16,10 @@ export default function SaveButton({
     handleClick,
     selectionAlgorithm,
 }: MenuActionProps) {
+    const { ref: applyFieldDepthRef } = useLeaf('Apply Field Depth', {
+        selectionAlgorithm,
+    });
+
     const formActive = useFormStateStore_isActive();
 
     const fieldsRecommended = useSourceCaptureStore(
@@ -22,6 +28,7 @@ export default function SaveButton({
 
     return (
         <Button
+            ref={applyFieldDepthRef}
             disabled={disabled || formActive || !selectionAlgorithm}
             onClick={() => {
                 const recommendedFlag = mapAlgorithmToRecommendedValue(

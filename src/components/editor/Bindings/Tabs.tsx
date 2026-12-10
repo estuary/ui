@@ -4,9 +4,10 @@ import type { MuiTabProps } from 'src/types';
 
 import { useMemo } from 'react';
 
-import { Box, Tab, Tabs } from '@mui/material';
+import { Box, Tabs } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { SemanticTab as Tab } from 'src/components/shared/Semantic/Tab';
+import messages from 'src/lang/en-US';
 
 interface BindingTabsProps {
     selectedTab: number;
@@ -25,16 +26,12 @@ export const tabProps: MuiTabProps<TabOptions>[] = [
 ];
 
 function BindingsTabs({ selectedTab, setSelectedTab }: BindingTabsProps) {
-    const intl = useIntl();
-
     const tabs = useMemo(
         () =>
             tabProps.map((tabProp, index) => (
                 <Tab
                     key={`collection-selection-tabs-${tabProp.label}`}
-                    label={intl.formatMessage({
-                        id: tabProp.label,
-                    })}
+                    label={messages[tabProp.label] ?? tabProp.label}
                     onClick={() => setSelectedTab(index)}
                     sx={{
                         '&:hover': {
@@ -43,7 +40,7 @@ function BindingsTabs({ selectedTab, setSelectedTab }: BindingTabsProps) {
                     }}
                 />
             )),
-        [setSelectedTab, intl]
+        [setSelectedTab]
     );
 
     return (

@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { Autocomplete, Stack, TextField } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import { autoCompleteDefaultProps } from 'src/components/incompatibleSchemaChange/shared';
 import SpecPropInvalidSetting from 'src/components/shared/specPropEditor/SpecPropInvalidSetting';
+import messages from 'src/lang/en-US';
 import { stringifyJSON } from 'src/services/stringify';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
 
@@ -23,7 +24,9 @@ export default function SpecPropAutoComplete({
     isOptionEqualToValue,
     sx,
 }: SpecPropAutoCompleteProps) {
-    const intl = useIntl();
+    const { ref: configureSettingRef } = useLeaf('Configure Setting', {
+        setting: scope,
+    });
 
     const [inputValue, setInputValue] = useState('');
     const [invalidSetting, setInvalidSetting] = useState(false);
@@ -80,6 +83,7 @@ export default function SpecPropAutoComplete({
             ) : null}
 
             <Autocomplete
+                ref={configureSettingRef}
                 {...autoCompleteDefaultProps}
                 disabled={formActive}
                 getOptionLabel={(option) => option.label}
@@ -124,27 +128,21 @@ export default function SpecPropAutoComplete({
                             error={invalidSetting}
                             helperText={
                                 invalidSetting
-                                    ? intl.formatMessage(
-                                          {
-                                              id: invalidSettingsMessageId,
-                                          },
-                                          {
-                                              currentSetting:
-                                                  typeof currentSetting ===
-                                                  'string'
-                                                      ? currentSetting
-                                                      : stringifyJSON(
-                                                            currentSetting
-                                                        ),
-                                          }
+                                    ? (
+                                          messages[invalidSettingsMessageId] ??
+                                          invalidSettingsMessageId
+                                      ).replace('{currentSetting}', () =>
+                                          typeof currentSetting === 'string'
+                                              ? currentSetting
+                                              : (stringifyJSON(
+                                                    currentSetting
+                                                ) ?? '')
                                       )
                                     : undefined
                             }
                             label={
                                 inputLabelId
-                                    ? intl.formatMessage({
-                                          id: inputLabelId,
-                                      })
+                                    ? messages[inputLabelId]
                                     : undefined
                             }
                             variant="standard"
