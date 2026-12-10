@@ -8,6 +8,7 @@ import type { SelectableTableStore } from 'src/stores/Tables/Store';
 
 import { useEffect, useMemo } from 'react';
 
+import { useTableStatsContext } from 'src/components/tables/TableStatsContext';
 import { useZustandStore } from 'src/context/Zustand/provider';
 import useShardHydration from 'src/hooks/shards/useShardHydration';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
@@ -49,15 +50,7 @@ function useRowsWithStatsState(
         selectableTableStoreSelectors.successfulTransformations.get
     );
 
-    const stats = useZustandStore<
-        SelectableTableStore,
-        SelectableTableStore['stats']
-    >(selectTableStoreName, selectableTableStoreSelectors.stats.get);
-
-    const statsFailed = useZustandStore<
-        SelectableTableStore,
-        SelectableTableStore['statsFailed']
-    >(selectTableStoreName, selectableTableStoreSelectors.stats.failed);
+    const { stats, failed: statsFailed } = useTableStatsContext();
 
     useEffect(() => {
         // TODO (perf) - should look at debouncing this possibly

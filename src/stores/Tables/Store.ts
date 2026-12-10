@@ -15,9 +15,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 
 import produce from 'immer';
-import { flatMap } from 'lodash';
 
-import { getStatsByName } from 'src/api/stats';
 import { EVERYTHING } from 'src/components/collection/Selector/Table/shared';
 import { checkErrorMessage, FAILED_TO_FETCH } from 'src/services/shared';
 import { supabaseRetry } from 'src/services/supabase';
@@ -27,26 +25,6 @@ import {
     getStoreWithHydrationSettings,
 } from 'src/stores/extensions/Hydration';
 import { devtoolsOptions } from 'src/utils/store-utils';
-
-interface StatsSchema {
-    [k: string]:
-        | {
-              bytes_written_by_me?: number;
-              docs_written_by_me?: number;
-
-              bytes_read_by_me?: number;
-              docs_read_by_me?: number;
-
-              bytes_written_to_me?: number;
-              docs_written_to_me?: number;
-
-              bytes_read_from_me?: number;
-              docs_read_from_me?: number;
-          }
-        | undefined;
-}
-
-export type StatsResponse = StatsSchema | null;
 
 export interface TableActionSettings {
     deleteAssociatedCollections?: string[];
@@ -83,11 +61,6 @@ export interface SelectableTableStore extends StoreWithHydration {
     query: AsyncOperationProps;
     hydrate: () => void;
 
-    setStats: () => void;
-    stats: StatsResponse;
-    statsFailed: boolean;
-    setStatsFailed: (val: boolean) => void;
-
     statsFilter: StatsFilter;
     setStatsFilter: (val: SelectableTableStore['statsFilter']) => void;
 
@@ -118,8 +91,6 @@ const getInitialStateData = (): Pick<
     | 'rows'
     | 'selected'
     | 'disableMultiSelect'
-    | 'stats'
-    | 'statsFailed'
     | 'statsFilter'
     | 'successfulTransformations'
 > => {
@@ -130,8 +101,6 @@ const getInitialStateData = (): Pick<
         rows: initialCreateStates.rows(),
         selected: initialCreateStates.selected(),
         disableMultiSelect: false,
-        stats: null,
-        statsFailed: false,
         statsFilter: 'today',
         successfulTransformations:
             initialCreateStates.successfulTransformations,
@@ -163,16 +132,6 @@ const getInitialState = (
                 }),
                 false,
                 'Single Select set'
-            );
-        },
-
-        setStatsFailed: (value) => {
-            set(
-                produce((state: SelectableTableStore) => {
-                    state.statsFailed = value;
-                }),
-                false,
-                'Stats Failed set'
             );
         },
 
@@ -280,88 +239,13 @@ const getInitialState = (
         },
 
         setStatsFilter: (val) => {
-            const filterChanged = get().statsFilter !== val;
-
-            if (filterChanged) {
-                set(
-                    produce((state) => {
-                        // We want to set stats back to null while loading
-                        state.stats = null;
-                        state.statsFilter = val;
-                    }),
-                    false,
-                    'Setting stats filter'
-                );
-
-                // Need to update stats if the filter changed
-                get().setStats();
-            }
-        },
-
-        setStats: async () => {
-            const { response } = get().query;
-            const catalogNames = flatMap(response, (data) => {
-                return data.catalog_name;
-            });
-
-            if (response && response.length > 0) {
-                const { data, error } = await getStatsByName(
-                    catalogNames,
-                    get().statsFilter
-                );
-
-                if (error) {
-                    get().setHydrationErrorsExist(true);
-                    get().setStatsFailed(true);
-                    // data is not always returned
-                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-                } else if (data) {
-                    if (data.length > 0) {
-                        const statsData: StatsSchema = {};
-                        data.forEach((datum) => {
-                            const { catalog_name } = datum;
-                            const currentStat = statsData[catalog_name];
-
-                            if (currentStat) {
-                                (
-                                    Object.entries(currentStat) as [
-                                        keyof typeof currentStat,
-                                        number | any,
-                                    ][]
-                                ).forEach(([key, value]) => {
-                                    if (typeof value === 'number') {
-                                        currentStat[key] ||= 0;
-                                        currentStat[key] += datum[key] ?? 0;
-                                    }
-                                });
-                            } else {
-                                statsData[catalog_name] = datum;
-                            }
-                            return datum;
-                        });
-
-                        set(
-                            produce((state) => {
-                                state.stats = statsData;
-                                state.statsFailed = false;
-                            }),
-                            false,
-                            'Table Store Stats Hydration Success'
-                        );
-                    } else {
-                        set(
-                            produce((state) => {
-                                state.stats = [];
-                                state.statsFailed = false;
-                            }),
-                            false,
-                            'Table Store Stats Hydration Success : Empty'
-                        );
-                    }
-                }
-            } else {
-                get().setHydrationErrorsExist(true);
-            }
+            set(
+                produce((state: SelectableTableStore) => {
+                    state.statsFilter = val;
+                }),
+                false,
+                'Setting stats filter'
+            );
         },
 
         removeRows: () => {
@@ -524,11 +408,6 @@ export const createSelectableTableStore = (key: string) => {
 export const selectableTableStoreSelectors = {
     state: {
         reset: (state: SelectableTableStore) => state.resetState,
-    },
-    stats: {
-        set: (state: SelectableTableStore) => state.setStats,
-        get: (state: SelectableTableStore) => state.stats,
-        failed: (state: SelectableTableStore) => state.statsFailed,
     },
     statsFilter: {
         set: (state: SelectableTableStore) => state.setStatsFilter,
