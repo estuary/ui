@@ -33,11 +33,11 @@ export const FileUploadDialog = ({
     open,
     title,
 }: FileUploadDialogProps) => {
-    const { ref: chooseSchemaFileRef } = useLeaf('Choose Schema File');
+    const { ref: chooseSchemaFileRef } = useLeaf('Choose File');
 
-    const { ref: cancelSchemaUploadRef } = useLeaf('Cancel Schema Upload');
+    const { ref: cancelSchemaUploadRef } = useLeaf('Cancel File Upload');
 
-    const { ref: applySchemaUploadRef } = useLeaf('Apply Schema Upload');
+    const { ref: applySchemaUploadRef } = useLeaf('Apply File Upload');
 
     const fileReaderRef = useRef<FileReader | null>(null);
 
@@ -147,7 +147,7 @@ export const FileUploadDialog = ({
 
     return (
         <Dialog
-            semantic={{ label: 'Schema Upload' }}
+            semantic={{ label: 'File Upload' }}
             open={open}
             onClose={handleClose}
             maxWidth="sm"

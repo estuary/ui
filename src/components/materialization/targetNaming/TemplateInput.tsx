@@ -1,6 +1,6 @@
 import { Stack, TextField } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import {
     SCHEMA_TEMPLATE_STRING,
@@ -19,11 +19,11 @@ export interface TemplateInputProps {
 
 const FIELD_KEYS = {
     schema: {
-        label: 'destinationLayout.dialog.schema.label',
+        label: 'Schema',
         token: SCHEMA_TEMPLATE_STRING,
     },
     table: {
-        label: 'destinationLayout.dialog.table.label',
+        label: 'Table',
         token: TABLE_TEMPLATE_STRING,
     },
 } as const;
@@ -37,7 +37,10 @@ export function TemplateInput({
     tokenString,
     disabled,
 }: TemplateInputProps) {
-    const intl = useIntl();
+    const events = { focus: true, click: false, hover: false, visible: false };
+    const { ref: prefixRef } = useLeaf('Edit Naming Prefix', { field }, events);
+    const { ref: suffixRef } = useLeaf('Edit Naming Suffix', { field }, events);
+    const { ref: nameRef } = useLeaf('Edit Naming Template', { field }, events);
     const keys = FIELD_KEYS[field];
     const tokenValue = tokenString ?? keys.token;
     const isTemplate = templateAllowed && value.includes(keys.token);
@@ -54,7 +57,8 @@ export function TemplateInput({
                 <TextField
                     size="small"
                     disabled={disabled}
-                    label={`${intl.formatMessage({ id: keys.label })} Prefix`}
+                    inputRef={prefixRef}
+                    label={`${keys.label} Prefix`}
                     value={prefix}
                     onChange={(e) =>
                         onChange(`${e.target.value}${keys.token}${suffix}`)
@@ -64,7 +68,7 @@ export function TemplateInput({
                 <TextField
                     size="small"
                     disabled
-                    label={intl.formatMessage({ id: keys.label })}
+                    label={keys.label}
                     value={tokenValue}
                     inputProps={{ size: tokenValue.length }}
                     sx={{ flexShrink: 0 }}
@@ -72,7 +76,8 @@ export function TemplateInput({
                 <TextField
                     size="small"
                     disabled={disabled}
-                    label={`${intl.formatMessage({ id: keys.label })} Suffix`}
+                    inputRef={suffixRef}
+                    label={`${keys.label} Suffix`}
                     value={suffix}
                     onChange={(e) =>
                         onChange(`${prefix}${keys.token}${e.target.value}`)
@@ -87,9 +92,10 @@ export function TemplateInput({
         <TextField
             size="small"
             disabled={disabled}
-            label={intl.formatMessage({ id: keys.label })}
+            label={keys.label}
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            inputRef={nameRef}
             placeholder="prod"
             required={required}
             error={Boolean(required && !value.trim())}

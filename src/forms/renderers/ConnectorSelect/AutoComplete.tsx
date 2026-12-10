@@ -36,7 +36,10 @@ import React, { useMemo } from 'react';
 
 import { Autocomplete } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import ConnectorIcon from 'src/components/connectors/ConnectorIcon';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import AutoCompleteInputWithStartAdornment from 'src/forms/renderers/AutoCompleteInputWithStartAdornment';
 import ConnectorOption from 'src/forms/renderers/ConnectorSelect/Option';
 
@@ -60,6 +63,8 @@ const areOptionsEqual = (option?: any, value?: any) => {
 export const ConnectorAutoComplete = (
     props: EnumCellProps & WithClassname & WithOptionLabel
 ) => {
+    const { ref: actionRef } = useLeaf('Open Connector Selector');
+
     const {
         data,
         className,
@@ -83,6 +88,8 @@ export const ConnectorAutoComplete = (
 
     return (
         <Autocomplete
+            ref={actionRef}
+            slotProps={{ paper: { component: SemanticMenuSurface } }}
             options={options ?? []}
             getOptionLabel={getOptionLabel ?? ((option) => option.label)}
             className={className}

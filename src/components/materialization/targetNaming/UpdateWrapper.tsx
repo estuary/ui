@@ -2,6 +2,8 @@ import type { StrategyKey } from 'src/components/materialization/targetNaming/St
 
 import { Box, Button, Stack, Typography } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import TargetNamingDialog from 'src/components/materialization/targetNaming/Dialog';
 import { ExampleRow } from 'src/components/materialization/targetNaming/ExampleRow';
 import {
@@ -23,6 +25,8 @@ import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
 // Shown in Advanced Options for rootTargetNaming specs.
 // Lets the user re-open the Destination Layout dialog to change their selection.
 export default function TargetNamingUpdateWrapper() {
+    const { ref: actionRef } = useLeaf('Modify Target Naming');
+
     const formActive = useFormStateStore_isActive();
 
     const {
@@ -69,6 +73,7 @@ export default function TargetNamingUpdateWrapper() {
 
     const modifyButton = (
         <Button
+            ref={actionRef}
             size="small"
             variant="outlined"
             disabled={saving || formActive}

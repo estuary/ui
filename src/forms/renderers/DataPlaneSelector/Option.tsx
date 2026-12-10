@@ -2,6 +2,8 @@ import type { EnumOption } from '@jsonforms/core';
 
 import { Stack } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import DataPlane from 'src/components/shared/Entity/DataPlane';
 
 interface Props {
@@ -10,10 +12,19 @@ interface Props {
 }
 
 function Option({ renderOptionProps, option }: Props) {
+    const { ref: actionRef } = useLeaf('Select Data Plane', {
+        dataPlaneId: option.value.id,
+    });
+
     const { label, value } = option;
 
     return (
-        <Stack {...renderOptionProps} component="li" direction="row">
+        <Stack
+            ref={actionRef}
+            {...renderOptionProps}
+            component="li"
+            direction="row"
+        >
             <DataPlane
                 dataPlaneName={value.dataPlaneName}
                 formattedSuffix={label}

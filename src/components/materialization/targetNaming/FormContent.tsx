@@ -11,6 +11,8 @@ import {
     Typography,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import {
     buildStrategyFromState,
     SCHEMA_TEMPLATE_STRING,
@@ -34,6 +36,12 @@ export function TargetNamingFormContent({
     exampleCollections,
     disabled,
 }: TargetNamingFormContentProps) {
+    const { ref: actionRef } = useLeaf('Toggle Naming Templates');
+
+    const { ref: alternativeActionRef } = useLeaf(
+        'Toggle Common Schema Defaults'
+    );
+
     const {
         canSubmitForm,
         example,
@@ -147,6 +155,7 @@ export function TargetNamingFormContent({
                                     disabled={disabled}
                                     control={
                                         <Checkbox
+                                            ref={actionRef}
                                             size="small"
                                             checked={
                                                 matchSourceTemplatesEnabled
@@ -241,6 +250,7 @@ export function TargetNamingFormContent({
                                     disabled={disabled}
                                     control={
                                         <Checkbox
+                                            ref={alternativeActionRef}
                                             checked={skipCommonDefaults}
                                             onChange={(e) => {
                                                 e.stopPropagation();

@@ -44,13 +44,15 @@ import {
 } from '@mui/material';
 
 import { isArray } from 'lodash';
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import DataPlaneIcon from 'src/components/shared/Entity/DataPlaneIcon';
 import { useDataPlaneOptions } from 'src/components/shared/Entity/DetailsForm/useDataPlaneOptions';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import { defaultOutline_hovered } from 'src/context/Theme';
 import AutoCompleteInputWithStartAdornment from 'src/forms/renderers/AutoCompleteInputWithStartAdornment';
 import Option from 'src/forms/renderers/DataPlaneSelector/Option';
+import messages from 'src/lang/en-US';
 import { DATA_PLANE_OPTION_TEMPLATE } from 'src/utils/dataPlane-utils';
 
 export interface WithOptionLabel {
@@ -86,7 +88,8 @@ export const DataPlaneAutoComplete = ({
     getOptionLabel,
     filterOptions,
 }: EnumCellProps & WithClassname & WithOptionLabel) => {
-    const intl = useIntl();
+    const { ref: actionRef } = useLeaf('Open Data Plane Selector');
+
     const scopedOptions = useDataPlaneOptions();
 
     const [inputValue, setInputValue] = React.useState('');
@@ -100,6 +103,7 @@ export const DataPlaneAutoComplete = ({
 
     return (
         <Autocomplete
+            ref={actionRef}
             autoComplete
             className={className}
             clearOnBlur
@@ -133,7 +137,7 @@ export const DataPlaneAutoComplete = ({
                                 textTransform: 'capitalize',
                             }}
                         >
-                            {intl.formatMessage({ id: `common.${group}` })}
+                            {messages[`common.${group}`]}
                         </Typography>
 
                         <MenuList style={{ padding: 0 }}>{children}</MenuList>
@@ -201,6 +205,7 @@ export const DataPlaneAutoComplete = ({
                 );
             }}
             slotProps={{
+                paper: { component: SemanticMenuSurface },
                 popper: {
                     sx: {
                         [`& .${autocompleteClasses.listbox}`]: {
