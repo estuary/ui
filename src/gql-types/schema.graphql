@@ -1598,6 +1598,9 @@ type LiveSpec {
   createdAt: DateTime!
   dataPlaneId: Id!
 
+  """Name of the data-plane of `dataPlaneId`."""
+  dataPlaneName: String
+
   """
   The fully-resolved effective alert config for this task, merging all
   ancestor prefix layers and controller defaults.
