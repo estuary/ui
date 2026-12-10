@@ -1,13 +1,25 @@
+import type { ReactElement } from 'react';
+
 import {
     act,
     cleanup,
     fireEvent,
-    render,
     screen,
+    render as testingRender,
 } from '@testing-library/react';
+import { SemanticConfig } from 'react-semantic-tree';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OAuthConsent } from 'src/pages/OAuthConsent';
+
+const analytics = vi.fn();
+function render(ui: ReactElement) {
+    return testingRender(ui, {
+        wrapper: ({ children }) => (
+            <SemanticConfig adapter={analytics}>{children}</SemanticConfig>
+        ),
+    });
+}
 
 const state = vi.hoisted(() => ({
     query: 'request=ticket',
@@ -75,6 +87,7 @@ beforeEach(() => {
     state.token = 'session-token';
     state.userId = 'user-1';
     fetchMock.mockReset();
+    analytics.mockClear();
     fetchMock.mockResolvedValue({ ok: true, json: async () => context });
     vi.stubGlobal('fetch', fetchMock);
 });
@@ -143,6 +156,18 @@ describe('OAuth consent', () => {
                 new Response(null, { status: 403 })
             );
             fireEvent.click(action);
+            expect(analytics).toHaveBeenCalledWith(
+                [
+                    approved
+                        ? 'Approve Application Authorization'
+                        : 'Deny Application Authorization',
+                ],
+                expect.objectContaining({ eventType: 'click' })
+            );
+            const events = JSON.stringify(analytics.mock.calls);
+            expect(events).not.toContain(state.token);
+            expect(events).not.toContain('ticket');
+            expect(events).not.toContain(context.request.client_id);
             await screen.findByText(/Unable to authorize this request/);
             expect(fetchMock.mock.calls[1][0]).toBe(
                 'https://api.example.test/oauth/authorize'

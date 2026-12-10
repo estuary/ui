@@ -4,6 +4,8 @@ import { useCallback, useState } from 'react';
 
 import { Button, Stack } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import MagicLinkInputs from 'src/components/login/MagicLinkInputs';
 import useRedirectPath from 'src/components/login/useRedirectPath';
 import { supabaseClient } from 'src/services/supabaseClient';
@@ -12,6 +14,8 @@ import { getLoginSettings } from 'src/utils/env-utils';
 const loginSettings = getLoginSettings();
 
 const MagicLink = ({ grantToken, hideCodeInput }: MagicLinkProps) => {
+    const { ref: actionRef } = useLeaf('Toggle OTP Sign In');
+
     const [showTokenValidation, setShowTokenValidation] = useState(false);
 
     const redirectPath = useRedirectPath(grantToken);
@@ -49,6 +53,7 @@ const MagicLink = ({ grantToken, hideCodeInput }: MagicLinkProps) => {
 
             {hideCodeInput ? null : (
                 <Button
+                    ref={actionRef}
                     variant="text"
                     onClick={() => setShowTokenValidation(!showTokenValidation)}
                     sx={{

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button, Stack, Typography } from '@mui/material';
 
 import { Navigate, useSearchParams } from 'react-router-dom';
+import { useLeaf } from 'react-semantic-tree';
 
 import { unauthenticatedRoutes } from 'src/app/routes';
 import FullPageDialog from 'src/components/fullPage/Dialog';
@@ -20,6 +21,8 @@ import { supabaseClient } from 'src/services/supabaseClient';
 // them to the normal SSO login page, where the grant token is preserved in the URL.
 
 export function SSORequired() {
+    const { ref: actionRef } = useLeaf('Continue To SSO Sign In');
+
     const [searchParams] = useSearchParams();
     const domain = searchParams.get('domain');
     const [loading, setLoading] = useState(false);
@@ -79,6 +82,7 @@ export function SSORequired() {
                 <Typography>Your organization requires SSO.</Typography>
 
                 <Button
+                    ref={actionRef}
                     variant="contained"
                     onClick={handleSSOLogin}
                     loading={loading}

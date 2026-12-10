@@ -12,6 +12,7 @@ import {
 
 import { Helmet } from 'react-helmet-async';
 import { useSearchParams } from 'react-router-dom';
+import { useLeaf } from 'react-semantic-tree';
 
 import { authenticatedRoutes } from 'src/app/routes';
 import { useUserStore } from 'src/context/User/useUserContextStore';
@@ -72,6 +73,14 @@ function ConsentFlow({
     ticket: string | null;
     userId: string | undefined;
 }) {
+    const { ref: actionRef } = useLeaf('Deny Application Authorization');
+
+    const { ref: alternativeActionRef } = useLeaf(
+        'Approve Application Authorization'
+    );
+
+    const { ref: semantic2Ref } = useLeaf('Manage Application Tokens');
+
     // Never take the destination of a session bearer from the authorization URL.
     const apiUrl = requireEstuaryApiUrl();
     const [consent, setConsent] = useState<ConsentContext | null>(null);
@@ -255,6 +264,7 @@ function ConsentFlow({
                                 "You can revoke this application's refresh token in "
                             }
                             <Link
+                                ref={semantic2Ref}
                                 href={authenticatedRoutes.admin.api.fullPath}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -270,6 +280,7 @@ function ConsentFlow({
                             sx={{ justifyContent: 'flex-start', pt: 2 }}
                         >
                             <Button
+                                ref={actionRef}
                                 variant="outlined"
                                 disabled={submitting}
                                 onClick={() => void submitConsent(false)}
@@ -277,6 +288,7 @@ function ConsentFlow({
                                 Cancel
                             </Button>
                             <Button
+                                ref={alternativeActionRef}
                                 variant="contained"
                                 disabled={submitting}
                                 onClick={() => void submitConsent(true)}

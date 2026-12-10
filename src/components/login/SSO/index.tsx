@@ -11,12 +11,16 @@ import {
     Typography,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import MessageWithLink from 'src/components/content/MessageWithLink';
 import { useSSOSignIn } from 'src/components/login/SSO/useSSOSignIn';
 import AlertBox from 'src/components/shared/AlertBox';
 import { hasLength } from 'src/utils/misc-utils';
 
 export const SSOForm = ({ grantToken }: DefaultLoginProps) => {
+    const { ref: actionRef } = useLeaf('Sign In With SSO');
+
     const { loading, submitError, signInSSO } = useSSOSignIn(grantToken);
 
     const [showErrors, setShowErrors] = useState(false);
@@ -90,6 +94,7 @@ export const SSOForm = ({ grantToken }: DefaultLoginProps) => {
                     />
 
                     <Button
+                        ref={actionRef}
                         disabled={loading}
                         fullWidth
                         name="SSO Sign In"
