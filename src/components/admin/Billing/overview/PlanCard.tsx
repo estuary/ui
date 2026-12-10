@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BillingPlan } from 'src/api/gql/billing';
 import type { PlanChip } from 'src/components/admin/Billing/overview/planSummary';
-import type { useBillingMonthToDate } from 'src/hooks/billing/useBillingMonthToDate';
 import type { useBillingPlan } from 'src/hooks/billing/useBillingPlan';
 import type { useBillingPreviewInvoice } from 'src/hooks/billing/useBillingPreviewInvoice';
 
@@ -97,7 +96,6 @@ function PlanRow({ name, chips = [], sentence, action }: PlanRowProps) {
 }
 
 interface Reads {
-    monthToDate: ReturnType<typeof useBillingMonthToDate>;
     preview: ReturnType<typeof useBillingPreviewInvoice>;
 }
 
@@ -113,7 +111,6 @@ interface BilledPlanProps extends Reads {
 function BilledPlan({
     tenant,
     plan,
-    monthToDate,
     preview,
     canEdit,
     onAddPaymentMethod,
@@ -130,10 +127,7 @@ function BilledPlan({
 
     const loading =
         projects &&
-        (monthToDate.isLoading ||
-            preview.isLoading ||
-            payment.isLoading ||
-            contact.isLoading);
+        (preview.isLoading || payment.isLoading || contact.isLoading);
 
     // A trial that pays by card needs one before it ends.
     const needsPaymentMethod =
@@ -156,7 +150,7 @@ function BilledPlan({
                         plan,
                         today,
                         projectedSubtotalCents:
-                            monthToDate.monthToDate?.projectedSubtotalCents,
+                            preview.invoice?.projection?.subtotal,
                         recurringFeeCents: preview.invoice
                             ? (preview.invoice.extra?.recurring_fee ?? 0)
                             : undefined,
@@ -188,7 +182,6 @@ interface Props extends Reads {
 export function PlanCard({
     tenant,
     plan: { plan, error },
-    monthToDate,
     preview,
     canEdit,
     onAddPaymentMethod,
@@ -218,7 +211,6 @@ export function PlanCard({
                 <BilledPlan
                     tenant={tenant}
                     plan={plan}
-                    monthToDate={monthToDate}
                     preview={preview}
                     canEdit={canEdit}
                     onAddPaymentMethod={onAddPaymentMethod}

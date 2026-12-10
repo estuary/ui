@@ -22,6 +22,7 @@ export function useBillingPreviewInvoice(tenant: string) {
             },
             first: 1,
             withStripe: false,
+            withProjection: true,
         },
     });
 

@@ -46,16 +46,6 @@ export const internalPlan: BillingPlan = { __typename: 'InternalPlan' };
 export const planData = (plan: BillingPlan = cloudPlan) =>
     tenantBilling({ plan });
 
-export const monthToDateData = (chargesCents = 68200) =>
-    tenantBilling({
-        monthToDate: {
-            __typename: 'BillingMonthToDate',
-            chargesCents,
-            projectedSubtotalCents: 201749,
-            days: [],
-        },
-    });
-
 // An invoice for a month of 2026, as `yyyy-MM`'s `MM`.
 export const invoice = (
     month: string,

@@ -15,7 +15,6 @@ import { PlanCard } from 'src/components/admin/Billing/overview/PlanCard';
 import { SpendAlertCard } from 'src/components/admin/Billing/overview/SpendAlert/SpendAlertCard';
 import { ThisMonthCard } from 'src/components/admin/Billing/overview/ThisMonthCard';
 import PaymentMethods from 'src/components/admin/Billing/PaymentMethods';
-import { useBillingMonthToDate } from 'src/hooks/billing/useBillingMonthToDate';
 import { useBillingPlan } from 'src/hooks/billing/useBillingPlan';
 import { useBillingPreviewInvoice } from 'src/hooks/billing/useBillingPreviewInvoice';
 import { useSpendAlert } from 'src/hooks/billing/useSpendAlert';
@@ -39,7 +38,6 @@ export function Overview({
     onShowUsage,
 }: Props) {
     const plan = useBillingPlan(tenant);
-    const monthToDate = useBillingMonthToDate(tenant);
     const preview = useBillingPreviewInvoice(tenant);
     const spendAlert = useSpendAlert(tenant, {
         checkRecipients: canEditAlerts,
@@ -58,7 +56,6 @@ export function Overview({
             <PlanCard
                 tenant={tenant}
                 plan={plan}
-                monthToDate={monthToDate}
                 preview={preview}
                 canEdit={canEdit}
                 onAddPaymentMethod={() => setPaymentMethods('adding')}
@@ -68,7 +65,6 @@ export function Overview({
                 tenant={tenant}
                 plan={plan}
                 preview={preview}
-                monthToDate={monthToDate}
                 // The amount is kept after the alert is disabled.
                 alertCents={spendAlert.enabled ? spendAlert.amountCents : null}
                 onShowUsage={onShowUsage}
@@ -79,7 +75,7 @@ export function Overview({
                     tenant={tenant}
                     canEdit={canEditAlerts}
                     spendAlert={spendAlert}
-                    chargesCents={monthToDate.monthToDate?.chargesCents ?? null}
+                    chargesCents={preview.invoice?.subtotal ?? null}
                 />
             ) : null}
 

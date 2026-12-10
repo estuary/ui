@@ -181,8 +181,8 @@ export function UrqlConfigProvider({ children }: BaseComponentProps) {
                         ContractPlan: (_data) => null,
                         TrialPeriod: (_data) => null,
                         PricingTier: (_data) => null,
-                        BillingMonthToDate: (_data) => null,
-                        BillingDayCharges: (_data) => null,
+                        InvoiceProjection: (_data) => null,
+                        InvoiceDay: (_data) => null,
                     },
                     // Normalization only merges update results into entities
                     // already in the cache. Creates and deletes need updaters

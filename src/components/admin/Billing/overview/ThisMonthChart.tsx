@@ -1,10 +1,9 @@
 import type { EChartsOption } from 'echarts';
-import type { TenantBillingMonthToDateQuery } from 'src/gql-types/graphql';
-import type { useBillingMonthToDate } from 'src/hooks/billing/useBillingMonthToDate';
+import type { Invoice } from 'src/api/gql/billing';
 
 import { useMemo, useRef } from 'react';
 
-import { alpha, Box, lighten, Skeleton, Stack, useTheme } from '@mui/material';
+import { alpha, Box, lighten, Stack, useTheme } from '@mui/material';
 
 import { BarChart } from 'echarts/charts';
 import {
@@ -25,7 +24,6 @@ import { Swatch } from 'src/components/admin/Billing/shared/Swatch';
 import { useChartTooltip } from 'src/components/admin/Billing/shared/useChartTooltip';
 import { useUsageColors } from 'src/components/admin/Billing/shared/useUsageColors';
 import { useEChart } from 'src/components/graphs/useEChart';
-import AlertBox from 'src/components/shared/AlertBox';
 import { warningMain } from 'src/context/Theme';
 
 echarts.use([
@@ -38,16 +36,12 @@ echarts.use([
 
 const CHART_HEIGHT = 120;
 
-type Day = NonNullable<
-    NonNullable<
-        TenantBillingMonthToDateQuery['tenant']
-    >['billing']['monthToDate']
->['days'][number];
+type Day = NonNullable<Invoice['projection']>['days'][number];
 
-const describeDay = ({ date, chargesCents, projected }: Day) =>
+const describeDay = ({ date, subtotal, projected }: Day) =>
     projected
-        ? `${formatDay(date)} · about ${formatWholeCents(chargesCents)} projected`
-        : `${formatDay(date)} · ${formatWholeCents(chargesCents)} to date`;
+        ? `${formatDay(date)} · about ${formatWholeCents(subtotal)} projected`
+        : `${formatDay(date)} · ${formatWholeCents(subtotal)} to date`;
 
 interface ChargesBarsProps {
     days: Day[];
@@ -72,8 +66,7 @@ function ChargesBars({ days, alertCents }: ChargesBarsProps) {
                 : theme.palette.warning.main;
         const last = days.at(-1);
         const toDate = days.filter(({ projected }) => !projected).at(-1);
-        const top =
-            Math.max(last?.chargesCents ?? 0, alertCents ?? 0) * 1.08 || 1;
+        const top = Math.max(last?.subtotal ?? 0, alertCents ?? 0) * 1.08 || 1;
 
         return {
             animationDuration: 300,
@@ -82,7 +75,7 @@ function ChargesBars({ days, alertCents }: ChargesBarsProps) {
                 label: {
                     description:
                         last && toDate
-                            ? `Charges through ${formatMonthName(toDate.date)}: ${formatWholeCents(toDate.chargesCents)} to date, about ${formatWholeCents(last.chargesCents)} projected by ${formatDay(last.date)}.`
+                            ? `Charges through ${formatMonthName(toDate.date)}: ${formatWholeCents(toDate.subtotal)} to date, about ${formatWholeCents(last.subtotal)} projected by ${formatDay(last.date)}.`
                             : undefined,
                 },
             },
@@ -109,11 +102,11 @@ function ChargesBars({ days, alertCents }: ChargesBarsProps) {
                     type: 'bar',
                     barCategoryGap: '14%',
                     barMinHeight: 2,
-                    data: days.map(({ chargesCents, projected }) => ({
+                    data: days.map(({ subtotal, projected }) => ({
                         // Credits apply from the first day, so the charges
                         // through an early day can be negative. Those bars
                         // sit at zero, and the tooltip has the amount.
-                        value: Math.max(0, chargesCents),
+                        value: Math.max(0, subtotal),
                         itemStyle: {
                             color: projected ? projectedColor : dataColor,
                             borderRadius: [2, 2, 0, 0],
@@ -157,47 +150,22 @@ function ChargesBars({ days, alertCents }: ChargesBarsProps) {
     return <Box ref={containerRef} sx={{ height: CHART_HEIGHT }} />;
 }
 
-interface Props {
-    monthToDate: ReturnType<typeof useBillingMonthToDate>;
-    // The spend alert's amount, or null while it's off.
-    alertCents: number | null;
-}
-
-export function ThisMonthChart({
-    monthToDate: { monthToDate, error },
-    alertCents,
-}: Props) {
+export function ThisMonthChart({ days, alertCents }: ChargesBarsProps) {
     const theme = useTheme();
     const { data: dataColor } = useUsageColors();
 
-    if (error) {
-        return (
-            <Box sx={{ px: 3, pt: 1.5, pb: 1 }}>
-                <AlertBox short severity="error">
-                    There was an error loading this month&apos;s charges. Please
-                    try again later.
-                </AlertBox>
-            </Box>
-        );
-    }
-
-    const days = monthToDate?.days ?? [];
     const first = days.at(0);
     const last = days.at(-1);
 
     // The free tier and the trial credit each day in full, which leaves no
     // charges to chart.
-    if (monthToDate && days.every(({ chargesCents }) => chargesCents <= 0)) {
+    if (days.every(({ subtotal }) => subtotal <= 0)) {
         return null;
     }
 
     return (
         <Box sx={{ px: 3, pt: 1.5, pb: 1 }}>
-            {monthToDate ? (
-                <ChargesBars days={days} alertCents={alertCents} />
-            ) : (
-                <Skeleton variant="rounded" height={CHART_HEIGHT} />
-            )}
+            <ChargesBars days={days} alertCents={alertCents} />
 
             <Stack
                 direction="row"

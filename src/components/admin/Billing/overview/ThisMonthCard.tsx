@@ -6,7 +6,6 @@ import type {
 } from 'src/api/gql/billing';
 import type { UsageMeter } from 'src/components/admin/Billing/overview/priceSteps';
 import type { UsageKind } from 'src/components/admin/Billing/shared/format';
-import type { useBillingMonthToDate } from 'src/hooks/billing/useBillingMonthToDate';
 import type { useBillingPlan } from 'src/hooks/billing/useBillingPlan';
 import type { useBillingPreviewInvoice } from 'src/hooks/billing/useBillingPreviewInvoice';
 
@@ -150,7 +149,6 @@ interface ThisMonthProps {
     tenant: string;
     plan: BillingPlan;
     invoice: Invoice | undefined;
-    monthToDate: ReturnType<typeof useBillingMonthToDate>;
     alertCents: number | null;
     onShowUsage: () => void;
 }
@@ -159,7 +157,6 @@ function ThisMonth({
     tenant,
     plan,
     invoice,
-    monthToDate,
     alertCents,
     onShowUsage,
 }: ThisMonthProps) {
@@ -250,7 +247,10 @@ function ThisMonth({
                 <Hero>{formatCents(Math.max(0, subtotal - recurringFee))}</Hero>
             </Stack>
 
-            <ThisMonthChart monthToDate={monthToDate} alertCents={alertCents} />
+            <ThisMonthChart
+                days={invoice?.projection?.days ?? []}
+                alertCents={alertCents}
+            />
 
             <Box sx={{ px: 3, pt: 0.5 }}>
                 {selfServe?.phase === 'FREE' ? (
@@ -448,7 +448,6 @@ interface Props {
     tenant: string;
     plan: ReturnType<typeof useBillingPlan>;
     preview: ReturnType<typeof useBillingPreviewInvoice>;
-    monthToDate: ReturnType<typeof useBillingMonthToDate>;
     // The spend alert's amount, or null while it's off.
     alertCents: number | null;
     onShowUsage: () => void;
@@ -458,7 +457,6 @@ export function ThisMonthCard({
     tenant,
     plan,
     preview,
-    monthToDate,
     alertCents,
     onShowUsage,
 }: Props) {
@@ -482,7 +480,6 @@ export function ThisMonthCard({
                     tenant={tenant}
                     plan={plan.plan}
                     invoice={preview.invoice}
-                    monthToDate={monthToDate}
                     alertCents={alertCents}
                     onShowUsage={onShowUsage}
                 />

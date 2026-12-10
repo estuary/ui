@@ -15,6 +15,7 @@ import { SemanticConfig } from 'react-semantic-tree';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import AdminBilling from 'src/components/admin/Billing';
+import { ThisMonthChart } from 'src/components/admin/Billing/overview/ThisMonthChart';
 import ContentProvider from 'src/context/Content';
 import { UrqlConfigProvider } from 'src/context/URQL';
 import { useTenantStore } from 'src/stores/Tenant';
@@ -25,7 +26,6 @@ import {
     internalPlan,
     invoice,
     invoicesData,
-    monthToDateData,
     paymentMethodsData,
     planData,
     setupIntent,
@@ -36,7 +36,7 @@ import { dropFetchSignals } from 'src/test/shared';
 
 // ECharts draws nothing in jsdom.
 vi.mock('src/components/admin/Billing/overview/ThisMonthChart', () => ({
-    ThisMonthChart: () => null,
+    ThisMonthChart: vi.fn(() => null),
 }));
 vi.mock(
     'src/components/admin/Billing/overview/SpendAlert/SpendAlertCard',
@@ -126,6 +126,24 @@ const preview = invoice('11', {
     invoiceType: 'PREVIEW',
     dateEnd: '2026-11-30',
     subtotal: 56660,
+    projection: {
+        __typename: 'InvoiceProjection',
+        subtotal: 201749,
+        days: [
+            {
+                __typename: 'InvoiceDay',
+                date: '2026-11-09',
+                subtotal: 56660,
+                projected: false,
+            },
+            {
+                __typename: 'InvoiceDay',
+                date: '2026-11-30',
+                subtotal: 201749,
+                projected: true,
+            },
+        ],
+    },
     status: null,
 });
 
@@ -170,9 +188,6 @@ beforeEach(() => {
         billingGraphql.query('TenantBillingPlan', () =>
             HttpResponse.json({ data: planData() })
         ),
-        billingGraphql.query('TenantBillingMonthToDate', () =>
-            HttpResponse.json({ data: monthToDateData() })
-        ),
         billingGraphql.query('TenantBillingContact', () =>
             HttpResponse.json({ data: contactData(completeContact) })
         ),
@@ -186,7 +201,7 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-test('shows each card from its own read', async () => {
+test('shows charges so far and the projection from the preview invoice', async () => {
     render(<AdminBilling />, { wrapper });
 
     await within(await card('Plan')).findByText(
@@ -198,10 +213,14 @@ test('shows each card from its own read', async () => {
         within(thisMonth).getByText('Nov 1 – 9 · billed Dec 1')
     ).toBeTruthy();
     expect(within(thisMonth).getByText('$566.60')).toBeTruthy();
+    expect(vi.mocked(ThisMonthChart).mock.lastCall?.[0].days).toMatchObject([
+        { date: '2026-11-09', subtotal: 56660, projected: false },
+        { date: '2026-11-30', subtotal: 201749, projected: true },
+    ]);
     expect(within(thisMonth).getByText('2,960 GB at $0.50/GB')).toBeTruthy();
     expect(within(thisMonth).getByText('Billing credits')).toBeTruthy();
     expect(
-        screen.getByText('Spend alert for acme/ at 68200, read-only')
+        screen.getByText('Spend alert for acme/ at 56660, read-only')
     ).toBeTruthy();
 
     const invoices = await card('Invoices');
@@ -219,7 +238,7 @@ test('lets admins edit the spend alert', async () => {
     grant({ 'acme/': ['ViewBilling', 'EditBilling', 'Admin'] });
     render(<AdminBilling />, { wrapper });
 
-    await screen.findByText('Spend alert for acme/ at 68200, editable');
+    await screen.findByText('Spend alert for acme/ at 56660, editable');
 });
 
 test.each([
@@ -260,14 +279,22 @@ test.each([
     }
 );
 
-test("leaves the projection out when this month's usage can't be read", async () => {
+test('keeps invoice history when the current preview fails', async () => {
     server.use(
-        billingGraphql.query('TenantBillingMonthToDate', () =>
-            HttpResponse.json(failure('monthToDate'))
+        billingGraphql.query('TenantBillingInvoices', ({ variables }) =>
+            HttpResponse.json(
+                variables.withProjection
+                    ? failure('invoices')
+                    : { data: invoicesData([invoice('10')]) }
+            )
         )
     );
     render(<AdminBilling />, { wrapper });
 
+    await within(await card('This month')).findByText(
+        /error loading this month's usage/
+    );
+    await within(await card('Invoices')).findByText('October 2026');
     await screen.findByText(
         'Your next invoice is on Dec 1, charged to Visa ending 0042.'
     );
