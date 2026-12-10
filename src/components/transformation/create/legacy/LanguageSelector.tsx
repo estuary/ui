@@ -6,6 +6,8 @@ import {
     Typography,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import LegacySingleStep from 'src/components/transformation/create/legacy/SingleStep';
 import { LegacyStepWrapper } from 'src/components/transformation/create/legacy/Wrapper';
 import {
@@ -16,6 +18,10 @@ import {
 // TODO (transform): Remove this component when the new transform create workflow can be released
 //   because it is only used in the legacy workflow.
 function LegacyLanguageSelector() {
+    const { ref: selectSqlRef } = useLeaf('Select SQL');
+
+    const { ref: selectTypescriptRef } = useLeaf('Select TypeScript');
+
     const language = useTransformationCreate_language();
     const setLanguage = useTransformationCreate_setLanguage();
 
@@ -36,12 +42,12 @@ function LegacyLanguageSelector() {
             >
                 <FormControlLabel
                     value="sql"
-                    control={<Radio size="small" />}
+                    control={<Radio ref={selectSqlRef} size="small" />}
                     label="SQL"
                 />
                 <FormControlLabel
                     value="typescript"
-                    control={<Radio size="small" />}
+                    control={<Radio ref={selectTypescriptRef} size="small" />}
                     label="Typescript"
                 />
             </RadioGroup>

@@ -3,7 +3,6 @@ import type { Dispatch, SetStateAction } from 'react';
 import {
     Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -11,6 +10,9 @@ import {
     Typography,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import { defaultOutline } from 'src/context/Theme';
 import { useTransformationCreate_name } from 'src/stores/TransformationCreate/hooks';
 
@@ -22,10 +24,18 @@ interface Props {
 const TITLE_ID = 'sql-data-preview-dialog-title';
 
 function SQLDataPreviewDialog({ open, setOpen }: Props) {
+    const { ref: closeSqlPreviewRef } = useLeaf('Close SQL Preview');
+
     const entityName = useTransformationCreate_name();
 
     return (
-        <Dialog open={open} maxWidth="md" fullWidth aria-labelledby={TITLE_ID}>
+        <Dialog
+            semantic={{ label: 'SQL Preview' }}
+            open={open}
+            maxWidth="md"
+            fullWidth
+            aria-labelledby={TITLE_ID}
+        >
             <DialogTitle>Data Preview</DialogTitle>
 
             <DialogContent>
@@ -62,7 +72,9 @@ function SQLDataPreviewDialog({ open, setOpen }: Props) {
             </DialogContent>
 
             <DialogActions>
-                <Button onClick={() => setOpen(false)}>Close</Button>
+                <Button ref={closeSqlPreviewRef} onClick={() => setOpen(false)}>
+                    Close
+                </Button>
             </DialogActions>
         </Dialog>
     );

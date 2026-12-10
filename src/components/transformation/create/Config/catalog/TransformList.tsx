@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 
 import { useStore } from 'zustand';
 
+import { withBranch } from 'react-semantic-tree';
+
 import { useEditorStore_invalidEditors } from 'src/components/editor/Store/hooks';
 import EntityList from 'src/components/shared/Entity/List';
 import UpdateDraftButton from 'src/components/transformation/create/Config/UpdateDraftButton';
@@ -52,4 +54,4 @@ function TransformList() {
     );
 }
 
-export default TransformList;
+export default withBranch('Transforms')(TransformList);

@@ -2,6 +2,8 @@ import { useCallback } from 'react';
 
 import { inputBaseClasses, TextField } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import ClearInput from 'src/components/shared/Input/Clear';
 
 interface Props {
@@ -17,6 +19,8 @@ function CollectionSelectorHeaderName({
     itemType,
     onChange,
 }: Props) {
+    const { ref: filterBindingsRef } = useLeaf('Filter Bindings');
+
     // Store off the update function to make sure both the onChange and onClear
     //  update both the local and parent value
     const updateParent = useCallback(
@@ -28,6 +32,7 @@ function CollectionSelectorHeaderName({
 
     return (
         <TextField
+            ref={filterBindingsRef}
             disabled={disabled}
             label={`Filter ${itemType}`}
             size="small"

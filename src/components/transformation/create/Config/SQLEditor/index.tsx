@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import { withBranch } from 'react-semantic-tree';
+
 import MonacoEditor from 'src/components/editor/MonacoEditor';
 import { MonacoEditorSkeleton } from 'src/components/editor/MonacoEditor/EditorSkeletons';
 import { useEditorStore_queryResponse_isValidating } from 'src/components/editor/Store/hooks';
@@ -53,4 +55,4 @@ function SQLEditor({ entityName, disabled, editorHeight, editorLabel }: Props) {
     }
 }
 
-export default SQLEditor;
+export default withBranch('SQL Editor')(SQLEditor);

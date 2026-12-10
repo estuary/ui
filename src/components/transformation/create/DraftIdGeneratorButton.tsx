@@ -6,6 +6,7 @@ import { Button } from '@mui/material';
 
 import { usePostHog } from '@posthog/react';
 import { useSnackbar } from 'notistack';
+import { useLeaf } from 'react-semantic-tree';
 
 import { createEntityDraft } from 'src/api/drafts';
 import { createDraftSpec, modifyDraftSpec } from 'src/api/draftSpecs';
@@ -27,6 +28,10 @@ function DraftIdGeneratorButton({
     sourceCollectionSet,
     buttonVariant,
 }: DraftIdGeneratorButtonProps) {
+    const { ref: generateTransformationDraftRef } = useLeaf(
+        'Generate Transformation Draft'
+    );
+
     // Draft Editor Store
     const draftId = useEditorStore_id();
 
@@ -193,6 +198,7 @@ function DraftIdGeneratorButton({
 
     return (
         <Button
+            ref={generateTransformationDraftRef}
             variant={buttonVariant ?? 'contained'}
             loading={Boolean(urlLoading)}
             disabled={!!entityNameError || !!submitButtonError || urlLoading}

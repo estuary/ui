@@ -3,7 +3,6 @@ import { useCallback, useRef, useState } from 'react';
 import {
     Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -12,8 +11,10 @@ import {
 } from '@mui/material';
 
 import { CloudUpload } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import AlertBox from 'src/components/shared/AlertBox';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import { logRocketEvent } from 'src/services/shared';
 import { OutlinedChip } from 'src/styledComponents/chips/OutlinedChip';
 
@@ -32,6 +33,12 @@ export const FileUploadDialog = ({
     open,
     title,
 }: FileUploadDialogProps) => {
+    const { ref: chooseSchemaFileRef } = useLeaf('Choose Schema File');
+
+    const { ref: cancelSchemaUploadRef } = useLeaf('Cancel Schema Upload');
+
+    const { ref: applySchemaUploadRef } = useLeaf('Apply Schema Upload');
+
     const fileReaderRef = useRef<FileReader | null>(null);
 
     const [fileError, setFileError] = useState<string | null>(null);
@@ -140,6 +147,7 @@ export const FileUploadDialog = ({
 
     return (
         <Dialog
+            semantic={{ label: 'Schema Upload' }}
             open={open}
             onClose={handleClose}
             maxWidth="sm"
@@ -186,6 +194,7 @@ export const FileUploadDialog = ({
                         }}
                     >
                         <input
+                            ref={chooseSchemaFileRef}
                             type="file"
                             title="Upload file"
                             style={{
@@ -245,6 +254,7 @@ export const FileUploadDialog = ({
 
             <DialogActions>
                 <Button
+                    ref={cancelSchemaUploadRef}
                     disabled={isReading}
                     onClick={handleClose}
                     variant="outlined"
@@ -253,6 +263,7 @@ export const FileUploadDialog = ({
                     Cancel
                 </Button>
                 <Button
+                    ref={applySchemaUploadRef}
                     disabled={!selectedFile || isReading}
                     onClick={handleConfirm}
                     variant="contained"

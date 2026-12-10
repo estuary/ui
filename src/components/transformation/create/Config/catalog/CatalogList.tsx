@@ -2,7 +2,7 @@ import type { MouseEventHandler, ReactNode } from 'react';
 
 import { Box, Button, List, Stack, Typography, useTheme } from '@mui/material';
 
-import { FormattedMessage } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import { defaultOutline } from 'src/context/Theme';
 
@@ -28,6 +28,8 @@ function CatalogList({
     header,
     height,
 }: Props) {
+    const { ref: addCatalogItemRef } = useLeaf('Add Catalog Item');
+
     const theme = useTheme();
 
     return (
@@ -54,12 +56,13 @@ function CatalogList({
                         </Typography>
 
                         <Button
+                            ref={addCatalogItemRef}
                             disabled={!extendList}
                             onClick={addButtonClickHandler}
                             style={{ borderRadius: 0 }}
                             variant="text"
                         >
-                            <FormattedMessage id="cta.add" />
+                            Add
                         </Button>
                     </Stack>
                 ) : undefined

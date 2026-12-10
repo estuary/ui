@@ -14,6 +14,7 @@ import {
 
 import { arrayMove } from '@dnd-kit/sortable';
 import { filter, orderBy } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import {
     useBindingsEditorStore_skimProjectionResponse,
@@ -36,6 +37,10 @@ const getValue = (option: BuiltProjection_ValidKey) => {
 };
 
 function KeyAutoComplete({ disabled, onChange, value }: KeyAutoCompleteProps) {
+    const { ref: configureCollectionKeyRef } = useLeaf(
+        'Configure Collection Key'
+    );
+
     // We want a local copy so that the display is updated right away when the user
     //  is done dragging. Otherwise, the item being dragged kind flies around when
     //  put in a new location
@@ -100,6 +105,7 @@ function KeyAutoComplete({ disabled, onChange, value }: KeyAutoCompleteProps) {
     return (
         <Grid size={{ xs: 12 }}>
             <Autocomplete
+                ref={configureCollectionKeyRef}
                 {...autoCompleteDefaults_Virtual_Multiple}
                 disabled={skimProjectionResponseEmpty}
                 getOptionLabel={getValue}

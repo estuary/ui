@@ -6,6 +6,8 @@ import { useCallback } from 'react';
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { modifyDraftSpec } from 'src/api/draftSpecs';
 import {
     useEditorStore_currentCatalog,
@@ -32,6 +34,10 @@ import { evaluateTransformConfigs } from 'src/utils/derivation-utils';
 import { hasLength } from 'src/utils/misc-utils';
 
 function UpdateDraftButton({ toggle }: AddCollectionDialogCTAProps) {
+    const { ref: addTransformationSourcesRef } = useLeaf(
+        'Add Transformation Sources'
+    );
+
     const selected = useZustandStore<
         SelectableTableStore,
         SelectableTableStore['selected']
@@ -149,6 +155,7 @@ function UpdateDraftButton({ toggle }: AddCollectionDialogCTAProps) {
 
     return (
         <Button
+            ref={addTransformationSourcesRef}
             variant="contained"
             loading={catalogUpdating}
             disabled={selected.size < 1 || catalogUpdating}

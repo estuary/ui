@@ -13,6 +13,7 @@ import {
 
 import { NavArrowDown } from 'iconoir-react';
 import { isEmpty } from 'lodash';
+import { useLeaf, withBranch } from 'react-semantic-tree';
 
 import { useEditorStore_invalidEditors } from 'src/components/editor/Store/hooks';
 import CatalogList from 'src/components/transformation/create/Config/catalog/CatalogList';
@@ -26,6 +27,10 @@ import {
 import { hasLength } from 'src/utils/misc-utils';
 
 function MigrationList() {
+    const { ref: toggleMigrationSettingsRef } = useLeaf(
+        'Toggle Migration Settings'
+    );
+
     const theme = useTheme();
 
     // Draft Editor Store
@@ -82,6 +87,7 @@ function MigrationList() {
             }}
         >
             <AccordionSummary
+                ref={toggleMigrationSettingsRef}
                 expandIcon={
                     <NavArrowDown
                         style={{
@@ -134,4 +140,4 @@ function MigrationList() {
     );
 }
 
-export default MigrationList;
+export default withBranch('Migrations')(MigrationList);

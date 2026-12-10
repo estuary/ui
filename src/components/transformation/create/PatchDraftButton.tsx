@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { Button } from '@mui/material';
 
 import { isEmpty } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import { modifyDraftSpec } from 'src/api/draftSpecs';
 import {
@@ -26,6 +27,10 @@ import {
 } from 'src/stores/TransformationCreate/hooks';
 
 function PatchDraftButton() {
+    const { ref: applyTransformationSqlRef } = useLeaf(
+        'Apply Transformation SQL'
+    );
+
     // Draft Editor Store
     const currentCatalog = useEditorStore_currentCatalog();
     const mutateDraftSpecs = useEditorStore_queryResponse_mutate();
@@ -134,7 +139,11 @@ function PatchDraftButton() {
     ]);
 
     return (
-        <Button disabled={emptySQLExists} onClick={updateDerivationSpec}>
+        <Button
+            ref={applyTransformationSqlRef}
+            disabled={emptySQLExists}
+            onClick={updateDerivationSpec}
+        >
             Next
         </Button>
     );

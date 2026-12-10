@@ -6,6 +6,7 @@ import { Button } from '@mui/material';
 
 import { usePostHog } from '@posthog/react';
 import { useNavigate } from 'react-router';
+import { useLeaf } from 'react-semantic-tree';
 
 import { createEntityDraft } from 'src/api/drafts';
 import { createDraftSpec } from 'src/api/draftSpecs';
@@ -41,6 +42,10 @@ function InitializeDraftButton({
     entityNameError,
     selectedCollections,
 }: Props) {
+    const { ref: initializeTransformationRef } = useLeaf(
+        'Initialize Transformation'
+    );
+
     const postHog = usePostHog();
     const navigate = useNavigate();
 
@@ -195,6 +200,7 @@ function InitializeDraftButton({
     // TODO test how this used saveloadingbutton before
     return (
         <Button
+            ref={initializeTransformationRef}
             variant="contained"
             disabled={formInvalid}
             onClick={initializeTransformation}

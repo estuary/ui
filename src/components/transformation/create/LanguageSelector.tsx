@@ -1,5 +1,7 @@
 import { Divider, FormControlLabel, Radio, RadioGroup } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import SingleStep from 'src/components/transformation/create/SingleStep';
 import StepWrapper from 'src/components/transformation/create/Wrapper';
 import {
@@ -8,6 +10,10 @@ import {
 } from 'src/stores/TransformationCreate/hooks';
 
 function LanguageSelector() {
+    const { ref: selectSqlRef } = useLeaf('Select SQL');
+
+    const { ref: selectTypescriptRef } = useLeaf('Select TypeScript');
+
     const language = useTransformationCreate_language();
     const setLanguage = useTransformationCreate_setLanguage();
 
@@ -25,13 +31,13 @@ function LanguageSelector() {
             >
                 <FormControlLabel
                     value="sql"
-                    control={<Radio size="small" />}
+                    control={<Radio ref={selectSqlRef} size="small" />}
                     label="SQL"
                 />
 
                 <FormControlLabel
                     value="typescript"
-                    control={<Radio size="small" />}
+                    control={<Radio ref={selectTypescriptRef} size="small" />}
                     label="Typescript"
                 />
             </RadioGroup>

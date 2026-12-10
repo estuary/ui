@@ -2,7 +2,7 @@ import type { FieldActionButtonProps } from 'src/components/tables/cells/types';
 
 import { Tooltip } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import OutlinedToggleButton from 'src/components/shared/buttons/OutlinedToggleButton';
 import {
@@ -10,6 +10,7 @@ import {
     TOGGLE_BUTTON_CLASS,
 } from 'src/components/tables/cells/fieldSelection/shared';
 import useOnFieldActionClick from 'src/hooks/fieldSelection/useOnFieldActionClick';
+import messages from 'src/lang/en-US';
 import { useFormStateStore_isIdle } from 'src/stores/FormState/hooks';
 
 function FieldActionButton({
@@ -22,6 +23,14 @@ function FieldActionButton({
     tooltipProps,
     ...props
 }: Omit<FieldActionButtonProps, 'labelId'> & { label: string }) {
+    const { ref: actionRef } = useLeaf(label, {
+        bindingUUID: bindingUUID ?? null,
+    });
+
+    const { ref: alternativeActionRef } = useLeaf(label, {
+        bindingUUID: bindingUUID ?? null,
+    });
+
     const formIdle = useFormStateStore_isIdle();
 
     const updateSingleSelection = useOnFieldActionClick(bindingUUID, field);
@@ -44,6 +53,7 @@ function FieldActionButton({
             >
                 <span className={TOGGLE_BUTTON_CLASS}>
                     <OutlinedToggleButton
+                        ref={actionRef}
                         {...props}
                         disabled={disabled}
                         onClick={(_event, value) =>
@@ -59,6 +69,7 @@ function FieldActionButton({
 
     return (
         <OutlinedToggleButton
+            ref={alternativeActionRef}
             {...props}
             className={TOGGLE_BUTTON_CLASS}
             disabled={disabled}
@@ -76,12 +87,7 @@ export default function FieldActionButtonWrapper({
     labelId,
     ...props
 }: FieldActionButtonProps) {
-    const intl = useIntl();
-
     return (
-        <FieldActionButton
-            {...props}
-            label={intl.formatMessage({ id: labelId })}
-        />
+        <FieldActionButton {...props} label={messages[labelId] ?? labelId} />
     );
 }

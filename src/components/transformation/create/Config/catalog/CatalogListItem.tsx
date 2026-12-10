@@ -20,6 +20,7 @@ import {
     WarningCircle,
     Xmark,
 } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import {
     useEditorStore_removeStaleStatus,
@@ -48,6 +49,22 @@ function CatalogListItem({
     editorInvalid,
     nestedItemLabel,
 }: Props) {
+    const { ref: toggleCatalogItemRef } = useLeaf('Toggle Catalog Item', {
+        attributeType: fixedAttributeType,
+    });
+
+    const { ref: editCatalogItemRef } = useLeaf('Edit Catalog Item', {
+        attributeType: fixedAttributeType,
+    });
+
+    const { ref: selectCatalogItemRef } = useLeaf('Select Catalog Item', {
+        attributeType: fixedAttributeType,
+    });
+
+    const { ref: removeCatalogItemRef } = useLeaf('Remove Catalog Item', {
+        attributeType: fixedAttributeType,
+    });
+
     const theme = useTheme();
 
     // Draft Editor Store
@@ -86,6 +103,7 @@ function CatalogListItem({
         return (
             <>
                 <ListItemButton
+                    ref={toggleCatalogItemRef}
                     selected={selectedAttribute === attributeId}
                     onClick={handlers.toggleList}
                     sx={{
@@ -135,6 +153,7 @@ function CatalogListItem({
                 >
                     <List component="div" disablePadding>
                         <ListItemButton
+                            ref={editCatalogItemRef}
                             dense
                             selected={selectedAttribute === attributeId}
                             onClick={handlers.displayAttributeSQL(attributeId)}
@@ -170,6 +189,7 @@ function CatalogListItem({
                 }}
             >
                 <ListItemButton
+                    ref={selectCatalogItemRef}
                     selected={selectedAttribute === attributeId}
                     onClick={handlers.displayAttributeSQL(attributeId)}
                     sx={{
@@ -202,6 +222,7 @@ function CatalogListItem({
                     />
 
                     <IconButton
+                        ref={removeCatalogItemRef}
                         onClick={handlers.removeListItem}
                         sx={{ zIndex: 40 }}
                     >
