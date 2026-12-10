@@ -13,6 +13,7 @@ import {
     TableContainer,
     TextField,
     Toolbar,
+    useForkRef,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
@@ -73,7 +74,7 @@ function EntityTable({
     );
 
     const intl = useIntl();
-
+    const searchInputRef = useForkRef(searchTextField, ref);
     const theme = useTheme();
     const belowMd = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -275,12 +276,7 @@ function EntityTable({
                             ) : null}
                             {hideFilter ? null : (
                                 <TextField
-                                    inputRef={(
-                                        element: HTMLInputElement | null
-                                    ) => {
-                                        searchTextField.current = element;
-                                        ref(element);
-                                    }}
+                                    inputRef={searchInputRef}
                                     // TODO (table filtering)
                                     // Should leverage TablePrefixes setting in the search hook here
                                     //  could handle by somehow tying the search to the actual input

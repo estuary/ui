@@ -64,6 +64,10 @@ function RowActionButton({
 
                 confirmationModalContext
                     ?.showConfirmation({
+                        semantic: {
+                            label: message,
+                            metadata: { selectedCount: selectedRows.size },
+                        },
                         message: renderConfirmationMessage(selectedNames),
                     })
                     .then(async (confirmed: any) => {

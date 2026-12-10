@@ -3,6 +3,8 @@ import type { BaseComponentProps, TargetNamingStrategy } from 'src/types';
 
 import { Box, FormControlLabel, Radio, Stack, Typography } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { ExampleRow } from 'src/components/materialization/targetNaming/ExampleRow';
 import StrategyOptionWrapper from 'src/components/materialization/targetNaming/StrategyOptionWrapper';
 import PreformattedBlock from 'src/components/shared/PreformattedBlock';
@@ -49,9 +51,14 @@ export function StrategyOption({
     readOnly,
     disabled,
 }: StrategyOptionProps) {
+    const { ref: selectNamingStrategyRef } = useLeaf('Select Naming Strategy', {
+        strategy: value,
+    });
+
     const { label, description } = strategyCopy[value];
     return (
         <StrategyOptionWrapper
+            ref={selectNamingStrategyRef}
             onClick={selected || readOnly || disabled ? undefined : onSelect}
             selected={selected}
             readOnly={readOnly}

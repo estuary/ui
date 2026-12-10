@@ -11,6 +11,8 @@ import {
 } from '@jsonforms/material-renderers';
 import { withJsonFormsControlProps } from '@jsonforms/react';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { FileUploadDialog } from 'src/generatedModules/FileUpload/FileUploadDialog';
 import { Options } from 'src/types/jsonforms';
 
@@ -20,6 +22,8 @@ export const multiLineSecretTester: RankedTester = rankWith(
 );
 
 const MultiLineSecretRenderer = (props: any) => {
+    const { ref: actionRef } = useLeaf('Upload Secret File');
+
     // eslint-disable-next-line @typescript-eslint/unbound-method
     const { handleChange, path, enabled } = props;
 
@@ -55,6 +59,7 @@ const MultiLineSecretRenderer = (props: any) => {
 
                 <Box>
                     <Button
+                        ref={actionRef}
                         disabled={!enabled || isUploadOpen}
                         onClick={() => setIsUploadOpen(true)}
                         sx={{ whiteSpace: 'nowrap' }}

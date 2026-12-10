@@ -1,5 +1,7 @@
 import { Stack, TextField } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import {
     SCHEMA_TEMPLATE_STRING,
     TABLE_TEMPLATE_STRING,
@@ -35,6 +37,10 @@ export function TemplateInput({
     tokenString,
     disabled,
 }: TemplateInputProps) {
+    const events = { focus: true, click: false, hover: false, visible: false };
+    const { ref: prefixRef } = useLeaf('Edit Naming Prefix', { field }, events);
+    const { ref: suffixRef } = useLeaf('Edit Naming Suffix', { field }, events);
+    const { ref: nameRef } = useLeaf('Edit Naming Template', { field }, events);
     const settings = FIELD_SETTINGS[field];
     const tokenValue = tokenString ?? settings.token;
     const isTemplate = templateAllowed && value.includes(settings.token);
@@ -51,6 +57,7 @@ export function TemplateInput({
                 <TextField
                     size="small"
                     disabled={disabled}
+                    inputRef={prefixRef}
                     label={`${settings.label} Prefix`}
                     value={prefix}
                     onChange={(e) =>
@@ -69,6 +76,7 @@ export function TemplateInput({
                 <TextField
                     size="small"
                     disabled={disabled}
+                    inputRef={suffixRef}
                     label={`${settings.label} Suffix`}
                     value={suffix}
                     onChange={(e) =>
@@ -87,6 +95,7 @@ export function TemplateInput({
             label={settings.label}
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            inputRef={nameRef}
             placeholder="prod"
             required={required}
             error={Boolean(required && !value.trim())}

@@ -16,6 +16,7 @@ import { rankWith, uiTypeIs } from '@jsonforms/core';
 import { MaterialLayoutRenderer } from '@jsonforms/material-renderers';
 
 import { NavArrowDown, Xmark } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { defaultOutline, jsonFormsGroupHeaders } from 'src/context/Theme';
 import SshEndpointInfo from 'src/forms/renderers/Informational/SshEndpoint';
@@ -43,6 +44,10 @@ const CollapsibleGroupRenderer = ({
     renderers,
     clearSettings,
 }: any) => {
+    const { ref: actionRef } = useLeaf('Toggle Configuration Group');
+
+    const { ref: alternativeActionRef } = useLeaf('Clear Configuration Group');
+
     const theme = useTheme();
 
     const layoutProps = {
@@ -75,6 +80,7 @@ const CollapsibleGroupRenderer = ({
             }}
         >
             <AccordionSummary
+                ref={actionRef}
                 expandIcon={
                     <NavArrowDown
                         style={{ color: theme.palette.text.primary }}
@@ -104,6 +110,7 @@ const CollapsibleGroupRenderer = ({
                     >
                         <Tooltip title="Remove this group and all children.">
                             <Button
+                                ref={alternativeActionRef}
                                 disabled={
                                     !Boolean(
                                         uiSchemaOptions[CHILDREN_HAVE_VALUE]

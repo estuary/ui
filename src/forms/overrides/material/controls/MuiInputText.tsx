@@ -35,6 +35,7 @@ import { IconButton, Input, InputAdornment, useTheme } from '@mui/material';
 import { useDebouncedChange } from '@jsonforms/material-renderers';
 
 import merge from 'lodash/merge';
+import { useLeaf } from 'react-semantic-tree';
 
 import { CLEAR_BUTTON_ID_SUFFIX } from 'src/components/shared/pickers/shared';
 
@@ -59,6 +60,12 @@ const eventToValue = (ev: any) => {
 //      We send undefined if the string is empty AND we trim the string.
 export const CustomMuiInputText = React.memo(
     (props: CellProps & WithClassname & MuiTextInputProps) => {
+        const { ref: inputRef } = useLeaf(
+            'Edit Configuration Field',
+            undefined,
+            { focus: true, click: false, hover: false, visible: false }
+        );
+        const { ref: clearRef } = useLeaf('Clear Configuration Field');
         const [showAdornment, setShowAdornment] = useState(false);
         const {
             data,
@@ -108,6 +115,7 @@ export const CustomMuiInputText = React.memo(
 
         return (
             <Input
+                inputRef={inputRef}
                 type={
                     appliedUiSchemaOptions.format === 'password'
                         ? 'password'
@@ -140,6 +148,7 @@ export const CustomMuiInputText = React.memo(
                         }}
                     >
                         <IconButton
+                            ref={clearRef}
                             aria-label="Clear input field"
                             id={`${id}${CLEAR_BUTTON_ID_SUFFIX}`}
                             onClick={onClear}

@@ -1,13 +1,9 @@
 import type { LogDialogProps } from 'src/components/shared/Entity/LogDialog/types';
 
-import {
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-} from '@mui/material';
+import { DialogActions, DialogContent, DialogTitle } from '@mui/material';
 
 import LogDialogContent from 'src/components/shared/Entity/LogDialog/Content';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import { useFormStateStore_message } from 'src/stores/FormState/hooks';
 
 const TITLE_ID = 'logs-dialog-title';

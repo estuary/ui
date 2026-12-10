@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { Autocomplete, Stack, TextField } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { autoCompleteDefaultProps } from 'src/components/incompatibleSchemaChange/shared';
 import SpecPropInvalidSetting, {
     getInvalidSettingMessage,
@@ -21,6 +23,10 @@ export default function SpecPropAutoComplete({
     isOptionEqualToValue,
     sx,
 }: SpecPropAutoCompleteProps) {
+    const { ref: configureSettingRef } = useLeaf('Configure Setting', {
+        setting: scope,
+    });
+
     const [inputValue, setInputValue] = useState('');
     const [invalidSetting, setInvalidSetting] = useState(false);
 
@@ -75,6 +81,7 @@ export default function SpecPropAutoComplete({
             ) : null}
 
             <Autocomplete
+                ref={configureSettingRef}
                 {...autoCompleteDefaultProps}
                 disabled={formActive}
                 getOptionLabel={(option) => option.label}

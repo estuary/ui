@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router-dom';
+import { SemanticConfig } from 'react-semantic-tree';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { SecretDropboxForm } from 'src/components/secrets/SecretDropboxForm';
@@ -21,11 +22,13 @@ const updateTitle = vi.fn();
 
 function renderAt(search: string) {
     render(
-        <IntlProvider locale="en-US" messages={enUSMessages}>
-            <MemoryRouter initialEntries={[`/secrets/dropbox${search}`]}>
-                <SecretDropbox />
-            </MemoryRouter>
-        </IntlProvider>
+        <SemanticConfig adapter={() => {}}>
+            <IntlProvider locale="en-US" messages={enUSMessages}>
+                <MemoryRouter initialEntries={[`/secrets/dropbox${search}`]}>
+                    <SecretDropbox />
+                </MemoryRouter>
+            </IntlProvider>
+        </SemanticConfig>
     );
 }
 

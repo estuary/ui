@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 
 import { isEqual, isObject } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import useAutoDiscovery from 'src/components/capture/useAutoDiscovery';
 import { useEditorStore_queryResponse_draftSpecs } from 'src/components/editor/Store/hooks';
@@ -33,6 +34,18 @@ interface Props {
 }
 
 function AutoDiscoverySettings({ readOnly }: Props) {
+    const { ref: toggleSchemaDiscoveryRef } = useLeaf(
+        'Toggle Schema Discovery'
+    );
+
+    const { ref: toggleAutomaticCollectionsRef } = useLeaf(
+        'Toggle Automatic Collections'
+    );
+
+    const { ref: toggleCollectionReversioningRef } = useLeaf(
+        'Toggle Collection Reversioning'
+    );
+
     // Draft Editor Store
     const draftSpecs = useEditorStore_queryResponse_draftSpecs();
 
@@ -154,6 +167,7 @@ function AutoDiscoverySettings({ readOnly }: Props) {
                     <FormControlLabel
                         control={
                             <Switch
+                                ref={toggleSchemaDiscoveryRef}
                                 size="small"
                                 value={autoDiscover}
                                 checked={autoDiscover}
@@ -174,6 +188,7 @@ function AutoDiscoverySettings({ readOnly }: Props) {
                     <FormControlLabel
                         control={
                             <Switch
+                                ref={toggleAutomaticCollectionsRef}
                                 size="small"
                                 value={addNewBindings}
                                 checked={addNewBindings}
@@ -194,6 +209,7 @@ function AutoDiscoverySettings({ readOnly }: Props) {
                     <FormControlLabel
                         control={
                             <Switch
+                                ref={toggleCollectionReversioningRef}
                                 size="small"
                                 value={evolveIncompatibleCollections}
                                 checked={evolveIncompatibleCollections}

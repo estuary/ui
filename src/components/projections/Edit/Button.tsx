@@ -5,6 +5,8 @@ import { useState } from 'react';
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import EditProjectionDialog from 'src/components/projections/Edit/Dialog';
 
 function EditProjectionButton({
@@ -12,6 +14,8 @@ function EditProjectionButton({
     field,
     pointer,
 }: BaseButtonProps & BaseProjectionProps) {
+    const { ref: actionRef } = useLeaf('Rename Field');
+
     const [open, setOpen] = useState(false);
 
     const openDialog = (event: React.MouseEvent<HTMLElement>) => {
@@ -23,6 +27,7 @@ function EditProjectionButton({
     return (
         <>
             <Button
+                ref={actionRef}
                 disabled={disabled}
                 onClick={openDialog}
                 size="small"

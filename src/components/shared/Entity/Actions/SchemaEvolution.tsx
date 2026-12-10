@@ -5,6 +5,8 @@ import { useCallback } from 'react';
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { createEvolution, toEvolutionRequest } from 'src/api/evolutions';
 import {
     useBindingsEditorStore_incompatibleCollections,
@@ -42,6 +44,8 @@ interface Props {
 }
 
 function SchemaEvolution({ onFailure }: Props) {
+    const { ref: applySchemaEvolutionRef } = useLeaf('Apply Schema Evolution');
+
     const reloadDraftedTask = useReloadDraftedTask();
 
     const { jobStatusPoller } = useJobStatusPoller();
@@ -196,6 +200,7 @@ function SchemaEvolution({ onFailure }: Props) {
 
     return (
         <Button
+            ref={applySchemaEvolutionRef}
             onClick={save}
             disabled={isSaving || formActive}
             sx={entityHeaderButtonSx}

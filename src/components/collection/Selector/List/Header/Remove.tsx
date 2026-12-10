@@ -1,6 +1,7 @@
 import { Box, IconButton, Tooltip } from '@mui/material';
 
 import { Xmark } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 interface Props {
     itemType: string;
@@ -13,10 +14,13 @@ function CollectionSelectorHeaderRemove({
     itemType,
     onClick,
 }: Props) {
+    const { ref: removeCollectionRef } = useLeaf('Remove Collection');
+
     return (
         <Tooltip title={`Remove ${itemType} in the list below`}>
             <Box>
                 <IconButton
+                    ref={removeCollectionRef}
                     disabled={disabled}
                     onClick={onClick}
                     size="small"

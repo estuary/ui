@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import {
     Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -14,16 +13,25 @@ import {
     Typography,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import ExplicitKey from 'src/components/fieldSelection/FieldActions/GroupByKeys/ExplicitKey';
 import GroupByKeysForm from 'src/components/fieldSelection/FieldActions/GroupByKeys/Form';
 import ImplicitKey from 'src/components/fieldSelection/FieldActions/GroupByKeys/ImplicitKey';
 import SaveButton from 'src/components/fieldSelection/FieldActions/GroupByKeys/SaveButton';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import { useBinding_groupBy } from 'src/stores/Binding/hooks';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
 
 const TITLE_ID = 'configure-groupBy-keys-title';
 
 const GroupByKeys = ({ bindingUUID, loading, selections }: BaseButtonProps) => {
+    const { ref: configureGroupByRef } = useLeaf('Configure Group By', {
+        bindingUUID,
+    });
+
+    const { ref: cancelGroupByRef } = useLeaf('Cancel Group By');
+
     const groupBy = useBinding_groupBy(bindingUUID);
 
     const formActive = useFormStateStore_isActive();
@@ -51,6 +59,7 @@ const GroupByKeys = ({ bindingUUID, loading, selections }: BaseButtonProps) => {
     return (
         <>
             <Button
+                ref={configureGroupByRef}
                 disabled={formActive || !selections || selections.length === 0}
                 onClick={() => {
                     setOpen(true);
@@ -61,7 +70,12 @@ const GroupByKeys = ({ bindingUUID, loading, selections }: BaseButtonProps) => {
                 Group By
             </Button>
 
-            <Dialog open={open} maxWidth="md" aria-labelledby={TITLE_ID}>
+            <Dialog
+                semantic={{ label: 'Group By' }}
+                open={open}
+                maxWidth="md"
+                aria-labelledby={TITLE_ID}
+            >
                 <DialogTitle>Configure Materialization Group-By</DialogTitle>
 
                 <DialogContent>
@@ -87,6 +101,7 @@ const GroupByKeys = ({ bindingUUID, loading, selections }: BaseButtonProps) => {
                 <DialogActions>
                     <Stack direction="row" spacing={1}>
                         <Button
+                            ref={cancelGroupByRef}
                             component={Box}
                             disabled={loading}
                             onClick={() => {

@@ -3,7 +3,8 @@ import { useMemo } from 'react';
 import { TableCell, TableRow, useTheme } from '@mui/material';
 
 import { useStore } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
+
+import { useLeaf } from 'react-semantic-tree';
 
 import {
     catalogNameColumn,
@@ -25,24 +26,27 @@ interface RowsProps {
 }
 
 function Row({ row, setRow }: RowProps) {
+    const { ref: selectSourceRef } = useLeaf(
+        'Select Source',
+        { catalogName: row[catalogNameColumn] },
+        { hover: false, visible: false }
+    );
+
     const theme = useTheme();
 
     const disabled = useStore(
         invariableStores['Entity-Selector-Table'],
-        useShallow((state) => {
-            return state.disabledRows.includes(row[catalogNameColumn]);
-        })
+        (state) => state.disabledRows.includes(row[catalogNameColumn])
     );
 
     const isSelected = useStore(
         invariableStores['Entity-Selector-Table'],
-        useShallow((state) => {
-            return state.selected.has(row.id);
-        })
+        (state) => state.selected.has(row.id)
     );
 
     return (
         <TableRow
+            ref={selectSourceRef}
             key={`collection-selector-table-${row.id}`}
             selected={isSelected}
             onClick={

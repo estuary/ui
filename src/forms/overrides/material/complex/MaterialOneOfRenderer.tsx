@@ -35,7 +35,7 @@ import type {
 
 import { useEffect, useRef, useState } from 'react';
 
-import { Tab, Tabs, Typography } from '@mui/material';
+import { Tabs, Typography } from '@mui/material';
 
 import {
     and,
@@ -49,6 +49,7 @@ import {
 } from '@jsonforms/core';
 import { JsonFormsDispatch } from '@jsonforms/react';
 
+import { SemanticTab as Tab } from 'src/components/shared/Semantic/Tab';
 import CombinatorProperties from 'src/forms/overrides/material/complex/CombinatorProperties';
 import {
     getDiscriminator,

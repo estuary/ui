@@ -2,6 +2,8 @@ import type { FieldActionButtonProps } from 'src/components/tables/cells/types';
 
 import { Tooltip } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import OutlinedToggleButton from 'src/components/shared/buttons/OutlinedToggleButton';
 import {
     fieldOutcomeMessages,
@@ -20,6 +22,14 @@ export function FieldActionButton({
     tooltipProps,
     ...props
 }: FieldActionButtonProps) {
+    const { ref: actionRef } = useLeaf(label, {
+        bindingUUID: bindingUUID ?? null,
+    });
+
+    const { ref: alternativeActionRef } = useLeaf(label, {
+        bindingUUID: bindingUUID ?? null,
+    });
+
     const formIdle = useFormStateStore_isIdle();
 
     const updateSingleSelection = useOnFieldActionClick(bindingUUID, field);
@@ -42,6 +52,7 @@ export function FieldActionButton({
             >
                 <span className={TOGGLE_BUTTON_CLASS}>
                     <OutlinedToggleButton
+                        ref={actionRef}
                         {...props}
                         disabled={disabled}
                         onClick={(_event, value) =>
@@ -57,6 +68,7 @@ export function FieldActionButton({
 
     return (
         <OutlinedToggleButton
+            ref={alternativeActionRef}
             {...props}
             className={TOGGLE_BUTTON_CLASS}
             disabled={disabled}

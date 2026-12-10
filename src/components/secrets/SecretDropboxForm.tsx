@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 
 import { debounce } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import { SecretValueInput } from 'src/components/secrets/SecretValueInput';
 import AlertBox from 'src/components/shared/AlertBox';
@@ -30,6 +31,10 @@ interface SecretDropboxFormProps {
 }
 
 export function SecretDropboxForm({ secretName }: SecretDropboxFormProps) {
+    const { ref: actionRef } = useLeaf('Confirm Secret Replacement');
+
+    const { ref: alternativeActionRef } = useLeaf('Save Secret');
+
     const setSecret = useSetSecret();
 
     const {
@@ -150,6 +155,7 @@ export function SecretDropboxForm({ secretName }: SecretDropboxFormProps) {
                             sx={{ ml: 0 }}
                             control={
                                 <Checkbox
+                                    ref={actionRef}
                                     sx={{ pl: 0 }}
                                     checked={overwriteConfirmed}
                                     onChange={(event) =>
@@ -172,6 +178,7 @@ export function SecretDropboxForm({ secretName }: SecretDropboxFormProps) {
 
                 <Box>
                     <Button
+                        ref={alternativeActionRef}
                         type="submit"
                         variant="contained"
                         loading={submitting}

@@ -2,17 +2,14 @@ import type { TargetNamingStrategy } from 'src/types';
 
 import { useCallback, useRef, useState } from 'react';
 
-import {
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    Stack,
-} from '@mui/material';
+import { Button, DialogActions, DialogContent, Stack } from '@mui/material';
+
+import { useLeaf } from 'react-semantic-tree';
 
 import { TargetNamingFormContent } from 'src/components/materialization/targetNaming/FormContent';
 import AlertBox from 'src/components/shared/AlertBox';
 import DialogTitleWithClose from 'src/components/shared/Dialog/TitleWithClose';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 
 interface Props {
     open: boolean;
@@ -33,6 +30,10 @@ export function TargetNamingDialog({
     saving,
     alertMessage,
 }: Props) {
+    const { ref: cancelTargetNamingRef } = useLeaf('Cancel Target Naming');
+
+    const { ref: applyTargetNamingRef } = useLeaf('Apply Target Naming');
+
     const strategyRef = useRef<TargetNamingStrategy>({
         strategy: 'matchSourceStructure',
     });
@@ -52,7 +53,12 @@ export function TargetNamingDialog({
     );
 
     return (
-        <Dialog open={open} fullWidth maxWidth="md">
+        <Dialog
+            semantic={{ label: 'Target Naming' }}
+            open={open}
+            fullWidth
+            maxWidth="md"
+        >
             <DialogTitleWithClose
                 id="destination-layout-dialog-title"
                 disabled={saving}
@@ -77,10 +83,16 @@ export function TargetNamingDialog({
             </DialogContent>
 
             <DialogActions>
-                <Button onClick={onCancel} disabled={saving} variant="text">
+                <Button
+                    ref={cancelTargetNamingRef}
+                    onClick={onCancel}
+                    disabled={saving}
+                    variant="text"
+                >
                     Cancel
                 </Button>
                 <Button
+                    ref={applyTargetNamingRef}
                     variant="contained"
                     onClick={handleConfirm}
                     disabled={!canConfirm || saving}

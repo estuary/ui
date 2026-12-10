@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { FormControl, FormControlLabel, Stack, Switch } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import SpecPropInvalidSetting from 'src/components/shared/specPropEditor/SpecPropInvalidSetting';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
 
@@ -14,6 +16,10 @@ export default function SpecPropBoolean({
     setErrorExists,
     updateDraftedSetting,
 }: SpecPropInputProps) {
+    const { ref: toggleSettingRef } = useLeaf('Toggle Setting', {
+        setting: scope,
+    });
+
     const [invalidSetting, setInvalidSetting] = useState(false);
 
     const formActive = useFormStateStore_isActive();
@@ -61,6 +67,7 @@ export default function SpecPropBoolean({
                     <FormControlLabel
                         control={
                             <Switch
+                                ref={toggleSettingRef}
                                 size="small"
                                 value={Boolean(currentSetting)}
                                 checked={Boolean(currentSetting)}

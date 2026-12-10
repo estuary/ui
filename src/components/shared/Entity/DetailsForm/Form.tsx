@@ -4,6 +4,8 @@ import { Box, Stack, Typography } from '@mui/material';
 
 import { JsonForms } from '@jsonforms/react';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { useEditorStore_isSaving } from 'src/components/editor/Store/hooks';
 import AlertBox from 'src/components/shared/AlertBox';
 import useFormFields from 'src/components/shared/Entity/DetailsForm/useFormFields';
@@ -51,6 +53,7 @@ const formCopy = {
 };
 
 function DetailsFormForm({ entityType, readOnly }: Props) {
+    const { ref } = useLeaf('Configure Task Details');
     const isEdit = useEntityWorkflow_Editing();
     const { instructions, missingConnectors } =
         formCopy[entityType][isEdit ? 'edit' : 'create'];
@@ -89,7 +92,7 @@ function DetailsFormForm({ entityType, readOnly }: Props) {
 
             <Stack direction="row" spacing={2}>
                 {schema.properties[CONNECTOR_IMAGE_SCOPE].oneOf.length > 0 ? (
-                    <Box sx={{ ...jsonFormsPadding, flexGrow: 1 }}>
+                    <Box ref={ref} sx={{ ...jsonFormsPadding, flexGrow: 1 }}>
                         <JsonForms
                             {...jsonFormsDefaults}
                             schema={schema}

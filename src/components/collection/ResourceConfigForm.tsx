@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 
+import { Box } from '@mui/material';
+
 import { JsonForms } from '@jsonforms/react';
+
+import { useLeaf, withBranch } from 'react-semantic-tree';
 
 import { custom_generateDefaultUISchema } from 'src/services/jsonforms';
 import { jsonFormsDefaults } from 'src/services/jsonforms/defaults';
@@ -26,6 +30,10 @@ function ResourceConfigForm({
     collectionName,
     readOnly = false,
 }: Props) {
+    const { ref } = useLeaf('Configure Resource', {
+        bindingUUID,
+        catalogName: collectionName,
+    });
     const uuid = useRef(bindingUUID);
     const name = useRef(collectionName);
 
@@ -75,18 +83,20 @@ function ResourceConfigForm({
     }
 
     return (
-        <JsonForms
-            {...jsonFormsDefaults}
-            schema={resourceSchema}
-            uischema={uiSchema}
-            data={formData}
-            readonly={readOnly || isActive}
-            validationMode={showValidationVal}
-            onChange={(state) => {
-                handlers.onChange(name.current, uuid.current, state);
-            }}
-        />
+        <Box ref={ref}>
+            <JsonForms
+                {...jsonFormsDefaults}
+                schema={resourceSchema}
+                uischema={uiSchema}
+                data={formData}
+                readonly={readOnly || isActive}
+                validationMode={showValidationVal}
+                onChange={(state) => {
+                    handlers.onChange(name.current, uuid.current, state);
+                }}
+            />
+        </Box>
     );
 }
 
-export default ResourceConfigForm;
+export default withBranch('Resource Configuration')(ResourceConfigForm);

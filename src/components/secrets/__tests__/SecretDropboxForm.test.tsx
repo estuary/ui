@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IntlProvider } from 'react-intl';
+import { SemanticConfig } from 'react-semantic-tree';
 import { CombinedError } from 'urql';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -59,9 +60,11 @@ function mockHooks({
 function renderForm() {
     const user = userEvent.setup();
     const view = render(
-        <IntlProvider locale="en-US" messages={enUSMessages}>
-            <SecretDropboxForm secretName={NAME} />
-        </IntlProvider>
+        <SemanticConfig adapter={() => {}}>
+            <IntlProvider locale="en-US" messages={enUSMessages}>
+                <SecretDropboxForm secretName={NAME} />
+            </IntlProvider>
+        </SemanticConfig>
     );
     return { user, view };
 }

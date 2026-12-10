@@ -8,15 +8,18 @@ import {
     typographyClasses,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 export default function RadioMenuItem({
     description,
     label,
     value,
 }: RadioMenuItemProps) {
+    const { ref } = useLeaf(label, { value });
     return (
         <FormControlLabel
             value={value}
-            control={<Radio size="small" />}
+            control={<Radio ref={ref} size="small" />}
             label={
                 <Box style={{ padding: '8px 0px' }}>
                     <Typography

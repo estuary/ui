@@ -44,9 +44,11 @@ import {
 } from '@mui/material';
 
 import { capitalize, isArray } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import DataPlaneIcon from 'src/components/shared/Entity/DataPlaneIcon';
 import { useDataPlaneOptions } from 'src/components/shared/Entity/DetailsForm/useDataPlaneOptions';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import { defaultOutline_hovered } from 'src/context/Theme';
 import AutoCompleteInputWithStartAdornment from 'src/forms/renderers/AutoCompleteInputWithStartAdornment';
 import Option from 'src/forms/renderers/DataPlaneSelector/Option';
@@ -85,6 +87,8 @@ export const DataPlaneAutoComplete = ({
     getOptionLabel,
     filterOptions,
 }: EnumCellProps & WithClassname & WithOptionLabel) => {
+    const { ref: actionRef } = useLeaf('Open Data Plane Selector');
+
     const scopedOptions = useDataPlaneOptions();
 
     const [inputValue, setInputValue] = React.useState('');
@@ -98,6 +102,7 @@ export const DataPlaneAutoComplete = ({
 
     return (
         <Autocomplete
+            ref={actionRef}
             autoComplete
             className={className}
             clearOnBlur
@@ -199,6 +204,7 @@ export const DataPlaneAutoComplete = ({
                 );
             }}
             slotProps={{
+                paper: { component: SemanticMenuSurface },
                 popper: {
                     sx: {
                         [`& .${autocompleteClasses.listbox}`]: {

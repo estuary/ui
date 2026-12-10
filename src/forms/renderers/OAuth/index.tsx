@@ -9,6 +9,7 @@ import { withJsonFormsControlProps } from '@jsonforms/react';
 
 import { startCase } from 'lodash';
 import GoogleButton from 'react-google-button';
+import { useLeaf } from 'react-semantic-tree';
 import { useMount } from 'react-use';
 
 import FullPageSpinner from 'src/components/fullPage/Spinner';
@@ -43,6 +44,9 @@ const OAuthproviderRenderer = ({
     schema,
     rootSchema,
 }: ControlProps) => {
+    const { ref: authenticateRef } = useLeaf('Authenticate Connector');
+    const { ref: clearAuthRef } = useLeaf('Clear Connector Authentication');
+
     const { options } = uischema;
 
     // Fetch what we need from stores
@@ -239,12 +243,15 @@ const OAuthproviderRenderer = ({
                     }}
                 >
                     {providerVal === 'google' ? (
-                        <GoogleButton
-                            disabled={!enabled || loading}
-                            onClick={openPopUp}
-                        />
+                        <span ref={authenticateRef}>
+                            <GoogleButton
+                                disabled={!enabled || loading}
+                                onClick={openPopUp}
+                            />
+                        </span>
                     ) : (
                         <Button
+                            ref={authenticateRef}
                             disabled={!enabled || loading}
                             onClick={openPopUp}
                         >
@@ -254,6 +261,7 @@ const OAuthproviderRenderer = ({
 
                     {showAuthenticated ? (
                         <Chip
+                            ref={clearAuthRef}
                             disabled={!enabled || loading}
                             label="Authenticated"
                             color="success"

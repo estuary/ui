@@ -6,6 +6,7 @@ import Close from '@mui/icons-material/Close';
 import { IconButton, InputAdornment, TextField, useTheme } from '@mui/material';
 
 import { Eye, EyeClosed } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 interface SecretValueInputProps {
     value: string;
@@ -34,12 +35,23 @@ export function SecretValueInput({
     placeholder,
     onClear,
 }: SecretValueInputProps) {
+    const { ref: actionRef } = useLeaf('Toggle Secret Visibility');
+
+    const { ref: alternativeActionRef } = useLeaf('Clear Secret');
+
+    const { ref: inputRef } = useLeaf('Edit Secret', undefined, {
+        focus: true,
+        click: false,
+        hover: false,
+        visible: false,
+    });
     const theme = useTheme();
     const [showValue, setShowValue] = useState(false);
     const [hovered, setHovered] = useState(false);
 
     return (
         <TextField
+            inputRef={inputRef}
             label={label}
             value={value}
             onChange={(event) => onChange(event.target.value)}
@@ -91,6 +103,7 @@ export function SecretValueInput({
                     endAdornment: value ? (
                         <InputAdornment position="end">
                             <IconButton
+                                ref={actionRef}
                                 aria-label={
                                     showValue ? 'Hide value' : 'Show value'
                                 }
@@ -113,6 +126,7 @@ export function SecretValueInput({
                             }}
                         >
                             <IconButton
+                                ref={alternativeActionRef}
                                 aria-label="Clear secret"
                                 onClick={onClear}
                                 disabled={disabled}

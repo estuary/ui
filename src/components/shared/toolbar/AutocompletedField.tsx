@@ -9,6 +9,8 @@ import type {
 
 import { Autocomplete, TextField } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { autoCompleteDefaults_Virtual_Non_Clearable } from 'src/components/shared/AutoComplete/DefaultProps';
 
 interface Props {
@@ -39,8 +41,11 @@ function AutocompletedField({
     required,
     AutoCompleteOptions,
 }: Props) {
+    const { ref: actionRef } = useLeaf(label);
+
     return (
         <Autocomplete
+            ref={actionRef}
             {...autoCompleteDefaults_Virtual_Non_Clearable}
             defaultValue={defaultValue}
             id={id}

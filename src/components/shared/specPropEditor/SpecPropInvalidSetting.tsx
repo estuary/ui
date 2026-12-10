@@ -2,6 +2,8 @@ import type { SpecPropInvalidSettingProps } from 'src/components/shared/specProp
 
 import { Button, Typography } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import AlertBox from 'src/components/shared/AlertBox';
 import { logRocketEvent } from 'src/services/shared';
 import { stringifyJSON } from 'src/services/stringify';
@@ -26,6 +28,8 @@ function SpecPropInvalidSetting({
     showResetHint = false,
     updateDraftedSetting,
 }: SpecPropInvalidSettingProps) {
+    const { ref: removeInvalidSettingRef } = useLeaf('Remove Invalid Setting');
+
     const formActive = useFormStateStore_isActive();
 
     return (
@@ -36,6 +40,7 @@ function SpecPropInvalidSetting({
 
             {updateDraftedSetting ? (
                 <Button
+                    ref={removeInvalidSettingRef}
                     disabled={formActive}
                     size="small"
                     sx={{ maxWidth: 'fit-content' }}
