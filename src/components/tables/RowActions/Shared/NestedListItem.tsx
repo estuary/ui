@@ -2,7 +2,6 @@ import type { NestedListItemProps } from 'src/components/tables/RowActions/Share
 import type { SelectableTableStore } from 'src/stores/Tables/Store';
 
 import {
-    Checkbox,
     FormControl,
     FormControlLabel,
     List,
@@ -11,9 +10,9 @@ import {
     listItemTextClasses,
 } from '@mui/material';
 
-import { useIntl } from 'react-intl';
-
+import { SemanticCheckbox as Checkbox } from 'src/components/shared/Semantic/Controls';
 import { useZustandStore } from 'src/context/Zustand/provider';
+import messages from 'src/lang/en-US';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
 
 function NestedListItem({
@@ -21,8 +20,6 @@ function NestedListItem({
     selectableTableStoreName,
     settings,
 }: NestedListItemProps) {
-    const intl = useIntl();
-
     const actionSettings = useZustandStore<
         SelectableTableStore,
         SelectableTableStore['actionSettings']
@@ -61,6 +58,10 @@ function NestedListItem({
                             <FormControlLabel
                                 control={
                                     <Checkbox
+                                        semantic={{
+                                            label: 'Toggle Related Resource Action',
+                                            metadata: { setting, catalogName },
+                                        }}
                                         checked={
                                             actionSettings[setting]?.includes(
                                                 catalogName
@@ -75,9 +76,7 @@ function NestedListItem({
                                         }}
                                     />
                                 }
-                                label={intl.formatMessage({
-                                    id: messageId,
-                                })}
+                                label={messages[messageId]}
                             />
                         </FormControl>
                     </ListItem>

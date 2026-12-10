@@ -33,6 +33,7 @@ export default function ControllerErrors({
     return (
         <TableCell>
             <ButtonWithPopper
+                semanticLabel="View Controller Errors"
                 buttonProps={{
                     variant: 'text',
                     sx: {

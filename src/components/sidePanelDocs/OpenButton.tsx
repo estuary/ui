@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 
 import { SidebarCollapse } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { useShowSidePanelDocs } from 'src/context/SidePanelDocs';
 import { logRocketEvent } from 'src/services/shared';
@@ -17,6 +18,8 @@ import { useSidePanelDocsStore } from 'src/stores/SidePanelDocs/Store';
 import { hasLength } from 'src/utils/misc-utils';
 
 function SidePanelDocsOpenButton() {
+    const { ref: actionRef } = useLeaf('Open Connector Help');
+
     const theme = useTheme();
     const belowMd = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -40,6 +43,7 @@ function SidePanelDocsOpenButton() {
                     title={<>Expand Connector Help</>}
                 >
                     <Button
+                        ref={actionRef}
                         size="small"
                         variant="outlined"
                         onClick={() => {

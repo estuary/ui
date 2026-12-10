@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 
 import { ArrowRight } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { diminishedTextColor } from 'src/context/Theme';
 
@@ -22,6 +23,8 @@ function FieldEditor({
     setInputInvalid,
     value,
 }: FieldEditorProps) {
+    const { ref: actionRef } = useLeaf('Edit Projection Name');
+
     const theme = useTheme();
 
     return (
@@ -64,6 +67,7 @@ function FieldEditor({
 
             <Stack style={{ flex: '1 1 0px' }}>
                 <TextField
+                    ref={actionRef}
                     autoFocus
                     disabled={disabled}
                     error={inputInvalid}

@@ -9,6 +9,7 @@ import { Box, IconButton, Link, Typography } from '@mui/material';
 
 import Markdown from 'markdown-to-jsx';
 import { useLocation } from 'react-router-dom';
+import { useLeaf } from 'react-semantic-tree';
 
 import { useCopyToClipboard } from 'src/hooks/useCopyToClipboard';
 
@@ -19,6 +20,8 @@ function TermsHeading({
     children,
     ...props
 }: TypographyProps & { component: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' }) {
+    const { ref: actionRef } = useLeaf('Copy Legal Section Link');
+
     const { isCopied, handleCopy } = useCopyToClipboard('TermsHeading');
     const label = isCopied ? 'Link copied' : 'Copy link to this section';
 
@@ -26,6 +29,7 @@ function TermsHeading({
         <Typography id={id} {...props}>
             {id ? (
                 <IconButton
+                    ref={actionRef}
                     className="heading-anchor"
                     onClick={() => {
                         const url = new URL(window.location.href);

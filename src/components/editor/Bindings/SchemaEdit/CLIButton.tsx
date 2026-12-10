@@ -25,6 +25,7 @@ function SchemaEditCLIButton() {
 
     return collectionData ? (
         <ButtonWithPopper
+            semanticLabel="View Schema CLI Commands"
             buttonProps={{
                 disabled: isActive || disableSchemaEditing,
                 variant: 'text',

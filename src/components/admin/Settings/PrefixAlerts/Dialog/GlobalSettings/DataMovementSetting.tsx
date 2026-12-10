@@ -12,6 +12,7 @@ import {
 } from '@mui/material';
 
 import { cloneDeep, set } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import useAlertSubscriptionsStore from 'src/components/admin/Settings/PrefixAlerts/useAlertSubscriptionsStore';
 import useSettingIntervalOptions from 'src/components/shared/Entity/Details/Overview/NotificationSettings/useSettingIntervalOptions';
@@ -27,6 +28,8 @@ const DataMovementSetting = ({
     prefix,
     targetSetting,
 }: GlobalSettingProps) => {
+    const { ref: actionRef } = useLeaf('Configure Data Movement Alert');
+
     const { options } = useSettingIntervalOptions();
 
     const setGlobalPrefixSettings = useAlertSubscriptionsStore(
@@ -54,6 +57,7 @@ const DataMovementSetting = ({
                 <Skeleton height={38} />
             ) : (
                 <Autocomplete
+                    ref={actionRef}
                     disabled={disabled || !prefix}
                     disableClearable
                     fullWidth

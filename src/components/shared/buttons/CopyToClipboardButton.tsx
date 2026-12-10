@@ -4,6 +4,8 @@ import { forwardRef } from 'react';
 
 import { Button, IconButton, useTheme } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { getButtonIcon } from 'src/context/Theme';
 import { useCopyToClipboard } from 'src/hooks/useCopyToClipboard';
 
@@ -16,6 +18,9 @@ const CopyToClipboardButton = forwardRef<
     HTMLButtonElement,
     CopyToClipboardButtonProps
 >(function CopyToClipboardButton({ children, label, writeValue }, ref) {
+    const { ref: copyRef } = useLeaf('Copy Value');
+    // Callers with a semantic ref supply a more specific action label.
+    const buttonRef = ref ?? copyRef;
     const theme = useTheme();
 
     const { isCopied, handleCopy } = useCopyToClipboard(
@@ -26,7 +31,7 @@ const CopyToClipboardButton = forwardRef<
     if (!children) {
         return (
             <IconButton
-                ref={ref}
+                ref={buttonRef}
                 aria-label={label}
                 size="small"
                 color={isCopied ? 'success' : undefined}
@@ -39,7 +44,7 @@ const CopyToClipboardButton = forwardRef<
 
     return (
         <Button
-            ref={ref}
+            ref={buttonRef}
             variant="text"
             size="small"
             endIcon={icon}

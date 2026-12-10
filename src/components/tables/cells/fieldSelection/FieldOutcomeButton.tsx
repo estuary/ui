@@ -37,6 +37,7 @@ const FieldOutcomeButton = ({
 
     return (
         <IconButtonWithPopper
+            semanticLabel="View Field Selection Explanation"
             buttonProps={{ style: { cursor: 'default', padding: 4 } }}
             popper={
                 <FieldOutcomeOverview

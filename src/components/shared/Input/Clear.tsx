@@ -1,12 +1,16 @@
 import { Close } from '@mui/icons-material';
 import { IconButton, InputAdornment } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 interface Props {
     onClear: (emptyValue: string) => void;
     show?: boolean;
 }
 
 function ClearInput({ onClear, show }: Props) {
+    const { ref: actionRef } = useLeaf('Clear Input');
+
     return (
         <InputAdornment
             position="end"
@@ -17,6 +21,7 @@ function ClearInput({ onClear, show }: Props) {
             }}
         >
             <IconButton
+                ref={actionRef}
                 aria-label="Clear input field"
                 onClick={() => onClear('')}
                 size="large"

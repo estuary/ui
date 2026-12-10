@@ -6,6 +6,7 @@ import useConstant from 'use-constant';
 import { Box, Button, Stack, Typography } from '@mui/material';
 
 import { Navigate } from 'react-router';
+import { useLeaf } from 'react-semantic-tree';
 
 import FullPageWrapper from 'src/app/FullPageWrapper';
 import { authenticatedRoutes } from 'src/app/routes';
@@ -18,6 +19,8 @@ import { BASE_ERROR } from 'src/services/supabase';
 import { CustomEvents } from 'src/services/types';
 
 function MarketplaceVerification() {
+    const { ref: actionRef } = useLeaf('Apply Marketplace Subscription');
+
     const verifyMarketplace = useMarketplaceVerify();
 
     const { 0: marketplaceVerify, 2: removeMarketplaceVerify } =
@@ -107,6 +110,7 @@ function MarketplaceVerification() {
                     }}
                 >
                     <Button
+                        ref={actionRef}
                         variant="contained"
                         loading={loading}
                         disabled={Boolean(prefixHasErrors || loading)}

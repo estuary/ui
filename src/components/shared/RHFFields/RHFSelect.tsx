@@ -4,15 +4,12 @@ import type {
     SelectOption,
 } from 'src/components/shared/RHFFields/types';
 
-import {
-    FormControl,
-    FormHelperText,
-    InputLabel,
-    MenuItem,
-    Select,
-} from '@mui/material';
+import { FormControl, FormHelperText, InputLabel } from '@mui/material';
 
 import { Controller, useFormContext } from 'react-hook-form';
+
+import { SemanticMenuItem as MenuItem } from 'src/components/shared/Semantic/Controls';
+import { Select } from 'src/components/shared/Semantic/Select';
 
 interface RHFSelectProps<
     TFieldValues extends FieldValues,
@@ -71,7 +68,14 @@ export function RHFSelect<
                         label={label}
                     >
                         {options.map((option) => (
-                            <MenuItem key={option.value} value={option.value}>
+                            <MenuItem
+                                semantic={{
+                                    label: 'Select Form Option',
+                                    metadata: { field: name },
+                                }}
+                                key={option.value}
+                                value={option.value}
+                            >
                                 {option.label}
                             </MenuItem>
                         ))}

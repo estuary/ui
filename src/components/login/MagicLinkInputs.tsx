@@ -8,6 +8,7 @@ import { Box, Button, TextField, Typography } from '@mui/material';
 import { isEmpty } from 'lodash';
 import { useSnackbar } from 'notistack';
 import { useNavigate } from 'react-router-dom';
+import { useLeaf } from 'react-semantic-tree';
 
 import { authenticatedRoutes } from 'src/app/routes';
 import AlertBox from 'src/components/shared/AlertBox';
@@ -18,8 +19,13 @@ interface Props {
 }
 
 const MagicLinkInputs = ({ onSubmit, showToken }: Props) => {
+    const { ref: actionRef } = useLeaf(
+        showToken ? 'Sign In With OTP' : 'Request Magic Link'
+    );
+
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
+
     const [showErrors, setShowErrors] = useState(false);
     const [loading, setLoading] = useState(false);
 
@@ -129,6 +135,7 @@ const MagicLinkInputs = ({ onSubmit, showToken }: Props) => {
                 ) : null}
 
                 <Button
+                    ref={actionRef}
                     name="Sign In"
                     type="submit"
                     sx={{ mt: 3 }}

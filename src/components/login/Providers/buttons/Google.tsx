@@ -2,14 +2,21 @@ import type { ProviderButtonProps } from 'src/components/login/Providers/types';
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { defaulticonSize } from 'src/components/login/Providers/buttons/shared';
 import useLoginHints from 'src/hooks/searchParams/useLoginHints';
 
 const GoogleButton = ({ login, isRegister, ...props }: ProviderButtonProps) => {
+    const { ref: actionRef } = useLeaf(isRegister ? 'Register' : 'Sign In', {
+        provider: 'google',
+    });
+
     const { google } = useLoginHints();
 
     return (
         <Button
+            ref={actionRef}
             {...props}
             onClick={() => login(google ? { login_hint: google } : undefined)}
             startIcon={

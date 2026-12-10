@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 
-import { MenuItem, Select, Stack } from '@mui/material';
+import { MenuItem, Stack } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
 import { useLocalStorage } from 'react-use';
 
 import SingleLineCode from 'src/components/content/SingleLineCode';
+import { Select } from 'src/components/shared/Semantic/Select';
 import useParseCidrBlocks from 'src/hooks/useParseCidrBlocks';
 import { LocalStorageKeys } from 'src/utils/localStorage-utils';
 
@@ -17,6 +19,10 @@ interface Props {
 const selectOptions = ['4', '6'];
 
 function CopyCidrBlocks({ cidrBlocks }: Props) {
+    const { ref: actionRef } = useLeaf('Select IPv4');
+
+    const { ref: alternativeActionRef } = useLeaf('Select IPv6');
+
     const parseCidrBlocks = useParseCidrBlocks();
 
     const splitCidrBlocks = useMemo(
@@ -48,8 +54,12 @@ function CopyCidrBlocks({ cidrBlocks }: Props) {
                 variant="outlined"
                 sx={{ borderRadius: 3 }}
             >
-                <MenuItem value={selectOptions[0]}>IPv4</MenuItem>
-                <MenuItem value={selectOptions[1]}>IPv6</MenuItem>
+                <MenuItem ref={actionRef} value={selectOptions[0]}>
+                    IPv4
+                </MenuItem>
+                <MenuItem ref={alternativeActionRef} value={selectOptions[1]}>
+                    IPv6
+                </MenuItem>
             </Select>
 
             <SingleLineCode

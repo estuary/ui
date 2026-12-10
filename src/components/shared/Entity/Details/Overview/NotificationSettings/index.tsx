@@ -67,7 +67,10 @@ function NotificationSettings({ taskName }: Props) {
                 {subscriptionExists === false ? (
                     <AlertBox short severity="info">
                         <MessageWithButton
-                            messageId="details.settings.notifications.alert.userNotSubscribed.message"
+                            before="You are not subscribed to notifications for this tenant. If you would like to receive notifications for this task, "
+                            after=" to subscribe."
+                            label="click here"
+                            semanticLabel="Subscribe To Task Notifications"
                             clickHandler={() => {
                                 createAlertSubscription().then(
                                     (response) => {
