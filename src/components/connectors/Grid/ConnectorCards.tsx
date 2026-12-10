@@ -9,7 +9,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Grid, Paper, Typography } from '@mui/material';
 
-import { FormattedMessage } from 'react-intl';
 import { useQuery } from 'urql';
 
 import { CONNECTORS_QUERY } from 'src/api/gql/connectors';
@@ -23,6 +22,7 @@ import { intlConfig } from 'src/components/connectors/Grid/shared';
 import ConnectorSkeleton from 'src/components/connectors/Grid/Skeleton';
 import useEntityCreateNavigate from 'src/components/shared/Entity/hooks/useEntityCreateNavigate';
 import { semiTransparentBackground } from 'src/context/Theme';
+import messages from 'src/lang/en-US';
 import { checkErrorMessage, FAILED_TO_FETCH } from 'src/services/shared';
 import { TableStatuses } from 'src/types';
 import { buildConnectorImagePath } from 'src/utils/connector-utils';
@@ -151,12 +151,14 @@ export default function ConnectorCards({
                     }}
                 >
                     <Typography variant="h6" align="center" sx={{ mb: 2 }}>
-                        <FormattedMessage
-                            id={getEmptyTableHeader(
-                                tableState.status,
-                                intlConfig
-                            )}
-                        />
+                        {
+                            messages[
+                                getEmptyTableHeader(
+                                    tableState.status,
+                                    intlConfig
+                                )
+                            ]
+                        }
                     </Typography>
 
                     <Typography component="div" align="center">
@@ -192,6 +194,8 @@ export default function ConnectorCards({
                                     )
                                 )
                             }
+                            connectorId={node.id}
+                            connectorTitle={node.title ?? 'Unknown Connector'}
                             docsUrl={defaultSpec.documentationUrl ?? ''}
                             entityType={entityType}
                             recommended={node.recommended}

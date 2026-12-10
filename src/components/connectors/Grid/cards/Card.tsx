@@ -2,6 +2,8 @@ import type { CardProps } from 'src/components/connectors/Grid/cards/types';
 
 import { Box, Grid, Stack } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import ExternalLink from 'src/components/shared/ExternalLink';
 import Tile from 'src/components/shared/Tile';
 import {
@@ -13,6 +15,8 @@ import {
 // TODO: Determine a means to handle connector title names.
 export default function Card({
     clickHandler,
+    connectorId,
+    connectorTitle,
     Detail,
     docsUrl,
     externalLink,
@@ -20,9 +24,21 @@ export default function Card({
     Title,
     recommended,
 }: CardProps) {
+    const { ref } = useLeaf(
+        externalLink ? 'Request Connector' : 'Select Connector',
+        {
+            connectorId: connectorId ?? null,
+            connectorTitle: connectorTitle ?? null,
+            recommended: Boolean(recommended),
+        }
+    );
     return (
         <Grid size={{ xs: 2, md: 4, lg: 3, xl: 2 }}>
-            <Tile clickHandler={clickHandler} externalLink={externalLink}>
+            <Tile
+                semanticRef={ref}
+                clickHandler={clickHandler}
+                externalLink={externalLink}
+            >
                 <Stack>
                     <Stack
                         direction="row"

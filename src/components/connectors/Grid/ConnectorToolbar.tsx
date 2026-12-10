@@ -1,4 +1,4 @@
-import type { ChangeEvent, SyntheticEvent } from 'react';
+import type { ChangeEvent, HTMLAttributes, SyntheticEvent } from 'react';
 import type {
     ConnectorToolbarProps,
     ProtocolOption,
@@ -11,11 +11,25 @@ import { Grid, Toolbar } from '@mui/material';
 
 import { usePostHog } from '@posthog/react';
 import { debounce } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 import { useUnmount } from 'react-use';
 
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import AutocompletedField from 'src/components/shared/toolbar/AutocompletedField';
 import SearchField from 'src/components/shared/toolbar/SearchField';
 import { fireGtmEvent } from 'src/services/gtm';
+
+function ProtocolChoice({
+    option,
+    ...props
+}: HTMLAttributes<HTMLLIElement> & { option: string }) {
+    const { ref } = useLeaf('Filter Protocol', { protocol: option });
+    return (
+        <li {...props} ref={ref}>
+            {option}
+        </li>
+    );
+}
 
 function ConnectorToolbar({
     belowMd,
@@ -106,6 +120,21 @@ function ConnectorToolbar({
                             )}
                             defaultValue="All"
                             changeHandler={handlers.setProtocol}
+                            AutoCompleteOptions={{
+                                slotProps: {
+                                    paper: { component: SemanticMenuSurface },
+                                },
+                                renderOption: (
+                                    { key, ...props },
+                                    option: string
+                                ) => (
+                                    <ProtocolChoice
+                                        key={key}
+                                        {...props}
+                                        option={option}
+                                    />
+                                ),
+                            }}
                         />
                     </Grid>
                 )}

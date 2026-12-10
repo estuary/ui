@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 import { Button, Dialog } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import GroupedProgressDialog from 'src/components/tables/RowActions/GroupedProgressDialog';
 import { useConfirmationModalContext } from 'src/context/Confirmation';
@@ -18,7 +18,7 @@ function GroupedRowActionButton({
     renderConfirmationMessage,
     renderProgress,
     selectableTableStoreName,
-}: Omit<GroupedRowActionButtonProps, 'messageIntlKey'> & { message: string }) {
+}: GroupedRowActionButtonProps) {
     const confirmationModalContext = useConfirmationModalContext();
 
     const [showProgress, setShowProgress] = useState(false);
@@ -47,6 +47,7 @@ function GroupedRowActionButton({
         selectableTableStoreSelectors.actionSettings.reset
     );
 
+    const { ref } = useLeaf(message, { selectedCount: selectedRows.size });
     const hasSelections = selectedRows.size > 0;
 
     const handlers = {
@@ -85,7 +86,9 @@ function GroupedRowActionButton({
 
     return (
         <>
-            <Button onClick={() => handlers.action()}>{message}</Button>
+            <Button ref={ref} onClick={() => handlers.action()}>
+                {message}
+            </Button>
 
             <Dialog open={showProgress} maxWidth="md">
                 {targets.length > 0 ? (
@@ -100,19 +103,4 @@ function GroupedRowActionButton({
     );
 }
 
-/** @deprecated Prefer the named `GroupedRowActionButton` export */
-function GroupedRowActionButtonWrapper({
-    messageIntlKey,
-    ...props
-}: GroupedRowActionButtonProps) {
-    const intl = useIntl();
-
-    return (
-        <GroupedRowActionButton
-            {...props}
-            message={intl.formatMessage({ id: messageIntlKey })}
-        />
-    );
-}
-
-export default GroupedRowActionButtonWrapper;
+export default GroupedRowActionButton;

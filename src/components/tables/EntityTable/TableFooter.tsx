@@ -3,6 +3,8 @@ import type { SelectableTableStore } from 'src/stores/Tables/Store';
 
 import { TableFooter, TablePagination, TableRow } from '@mui/material';
 
+import { PaginationMenuItem } from 'src/components/shared/Semantic/PaginationMenuItem';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import TablePaginationActions from 'src/components/tables/PaginationActions';
 import { useZustandStore } from 'src/context/Zustand/provider';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
@@ -45,8 +47,16 @@ function EntityTableFooter({
                         page={page}
                         onPageChange={onPageChange}
                         onRowsPerPageChange={onRowsPerPageChange}
+                        slots={{ menuItem: PaginationMenuItem }}
                         slotProps={{
                             select: {
+                                MenuProps: {
+                                    slotProps: {
+                                        paper: {
+                                            component: SemanticMenuSurface,
+                                        },
+                                    },
+                                },
                                 // TODO (table filtering)
                                 // Same as the other one
                                 inputProps: {

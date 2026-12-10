@@ -4,6 +4,7 @@ import { Box, Button, Toolbar } from '@mui/material';
 
 import { Plus } from 'iconoir-react';
 import { NavLink } from 'react-router-dom';
+import { Branch, useLeaf } from 'react-semantic-tree';
 
 import { authenticatedRoutes } from 'src/app/routes';
 import CapturesTable from 'src/components/tables/Captures';
@@ -18,8 +19,10 @@ const Capture = () => {
         headerLink: 'https://docs.estuary.dev/concepts/#captures',
     });
 
+    const { ref: createRef } = useLeaf('New Capture');
+
     return (
-        <>
+        <Branch label="Captures" metadata={{ entityType: 'capture' }}>
             <Toolbar
                 disableGutters
                 sx={{
@@ -39,6 +42,7 @@ const Capture = () => {
                     to={authenticatedRoutes.captures.create.fullPath}
                 >
                     <Button
+                        ref={createRef}
                         size="large"
                         startIcon={<Plus style={{ fontSize: 14 }} />}
                     >
@@ -50,7 +54,7 @@ const Capture = () => {
             <Box sx={boxStyling}>
                 <CapturesTable />
             </Box>
-        </>
+        </Branch>
     );
 };
 

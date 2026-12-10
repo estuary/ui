@@ -5,19 +5,19 @@ import {
     tableCellClasses,
     TableHead,
     TableRow,
-    TableSortLabel,
     tableSortLabelClasses,
 } from '@mui/material';
 
 import { ArrowDown } from 'iconoir-react';
-import { FormattedMessage } from 'react-intl';
 
+import { SemanticSortLabel as TableSortLabel } from 'src/components/shared/Semantic/SortLabel';
 import { TABLE_HEADER_CELL_CLASS_PREFIX } from 'src/components/tables/EntityTable/shared';
 import {
     getStickyTableCell,
     wrappingTableBodyHeader,
     zIndexIncrement,
 } from 'src/context/Theme';
+import messages from 'src/lang/en-US';
 import { getTableComponents } from 'src/utils/table-utils';
 
 function EntityTableHeader({
@@ -133,6 +133,7 @@ function EntityTableHeader({
                                 column.renderInlineHeader(index)
                             ) : selectData && column.field && !hide ? (
                                 <TableSortLabel
+                                    column={column.field}
                                     IconComponent={ArrowDown}
                                     active={columnToSort === column.field}
                                     direction={
@@ -153,14 +154,14 @@ function EntityTableHeader({
                                         },
                                     }}
                                 >
-                                    {column.headerIntlKey ? (
-                                        <FormattedMessage
-                                            id={column.headerIntlKey}
-                                        />
-                                    ) : null}
+                                    {column.headerIntlKey
+                                        ? (messages[column.headerIntlKey] ??
+                                          column.headerIntlKey)
+                                        : null}
                                 </TableSortLabel>
                             ) : column.headerIntlKey ? (
-                                <FormattedMessage id={column.headerIntlKey} />
+                                (messages[column.headerIntlKey] ??
+                                column.headerIntlKey)
                             ) : null}
                         </TableCell>
                     );

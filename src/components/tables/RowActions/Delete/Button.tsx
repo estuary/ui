@@ -22,7 +22,7 @@ function DeleteButton({ selectableTableStoreName }: DeleteButtonProps) {
 
     return (
         <GroupedRowActionButton
-            messageIntlKey="cta.delete"
+            message="Delete"
             renderConfirmationMessage={(selectedNames) => {
                 return (
                     <RowActionConfirmation

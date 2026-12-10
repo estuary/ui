@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import type { TileProps } from 'src/components/shared/types';
 
 export interface CardProps {
+    connectorId?: string;
+    connectorTitle?: string;
     Detail: ReactNode;
     Logo: ReactNode;
     Title: ReactNode;

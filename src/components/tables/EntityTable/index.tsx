@@ -18,7 +18,7 @@ import {
 } from '@mui/material';
 
 import { debounce } from 'lodash';
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 import { useEffectOnce, useUnmount } from 'react-use';
 
 import EntityTableBody from 'src/components/tables/EntityTable/TableBody';
@@ -26,6 +26,7 @@ import EntityTableFooter from 'src/components/tables/EntityTable/TableFooter';
 import EntityTableHeader from 'src/components/tables/EntityTable/TableHeader';
 import Title from 'src/components/tables/Title';
 import { useZustandStore } from 'src/context/Zustand/provider';
+import messages from 'src/lang/en-US';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
 import { TableStatuses } from 'src/types';
 import { getPagination, getStartingPage } from 'src/utils/table-utils';
@@ -63,9 +64,13 @@ function EntityTable({
     tableAriaLabelKey,
 }: EntityTableProps) {
     const isFiltering = useRef(Boolean(searchQuery));
-    const searchTextField = useRef<HTMLInputElement>(null);
+    const searchTextField = useRef<HTMLInputElement | null>(null);
 
-    const intl = useIntl();
+    const { ref: searchRef } = useLeaf(
+        'Search',
+        { hasQuery: Boolean(searchQuery) },
+        { focus: true }
+    );
 
     const theme = useTheme();
     const belowMd = useMediaQuery(theme.breakpoints.down('md'));
@@ -268,15 +273,18 @@ function EntityTable({
                             ) : null}
                             {hideFilter ? null : (
                                 <TextField
-                                    inputRef={searchTextField}
+                                    inputRef={(
+                                        element: HTMLInputElement | null
+                                    ) => {
+                                        searchTextField.current = element;
+                                        searchRef(element);
+                                    }}
                                     // TODO (table filtering)
                                     // Should leverage TablePrefixes setting in the search hook here
                                     //  could handle by somehow tying the search to the actual input
                                     // This is pretty hacky but prevents duplicate IDs a bit better (but not perfect)
                                     id={`entityTable-search__${filterLabel}`}
-                                    label={intl.formatMessage({
-                                        id: filterLabel,
-                                    })}
+                                    label={messages[filterLabel] ?? filterLabel}
                                     variant="outlined"
                                     size="small"
                                     defaultValue={searchQuery}
@@ -300,9 +308,9 @@ function EntityTable({
                         size="small"
                         sx={{ minWidth }}
                         // TODO (tables - aria label) need to make this useful so tests can select tables and help accessibility
-                        aria-label={intl.formatMessage({
-                            id: tableAriaLabelKey ?? 'entityTable.title',
-                        })}
+                        aria-label={
+                            messages[tableAriaLabelKey ?? 'entityTable.title']
+                        }
                     >
                         <EntityTableHeader
                             columns={columns}

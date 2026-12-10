@@ -2,7 +2,7 @@ import type { CardProps } from 'src/components/connectors/Grid/cards/types';
 
 import { Box, Grid, Stack, Typography } from '@mui/material';
 
-import { FormattedMessage } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import ExternalLink from 'src/components/shared/ExternalLink';
 import Tile from 'src/components/shared/Tile';
@@ -14,6 +14,8 @@ import {
 
 export default function LegacyCard({
     clickHandler,
+    connectorId,
+    connectorTitle,
     CTA,
     Detail,
     docsUrl,
@@ -23,9 +25,18 @@ export default function LegacyCard({
     Title,
     recommended,
 }: CardProps) {
+    const { ref } = useLeaf(
+        externalLink ? 'Request Connector' : 'Select Connector',
+        {
+            connectorId: connectorId ?? null,
+            connectorTitle: connectorTitle ?? null,
+            recommended: Boolean(recommended),
+        }
+    );
     return (
         <Grid size={{ xs: 2, md: 4, lg: 2, xl: 2 }}>
             <Tile
+                semanticRef={ref}
                 clickHandler={clickHandler}
                 externalLink={externalLink}
                 fullHeight
@@ -100,7 +111,9 @@ export default function LegacyCard({
                                 borderRadius: 2,
                             }}
                         >
-                            <FormattedMessage id={`terms.${entityType}`} />
+                            {entityType === 'capture'
+                                ? 'Capture'
+                                : 'Materialization'}
                         </Typography>
                     ) : null}
 

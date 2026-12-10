@@ -1,5 +1,5 @@
 import type { AlertColor, SxProps, Theme } from '@mui/material';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { BaseComponentProps } from 'src/types';
 
 // TODO (AlertBox) we defaulted short to false at the start. That was a mistake
@@ -27,6 +27,7 @@ interface ButtonLinkAttributes {
 }
 
 export interface TileProps extends BaseComponentProps {
+    semanticRef?: Ref<HTMLAnchorElement>;
     clickHandler?: () => void;
     externalLink?: ButtonLinkAttributes;
     fullHeight?: boolean;

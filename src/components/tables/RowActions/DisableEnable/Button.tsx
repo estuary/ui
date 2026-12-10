@@ -57,7 +57,7 @@ function DisableEnableButton({
                     selectableStoreName={selectableTableStoreName}
                 />
             )}
-            messageID={enabling ? 'cta.enable' : 'cta.disable'}
+            message={enabling ? 'Enable' : 'Disable'}
             selectableTableStoreName={selectableTableStoreName}
         />
     );

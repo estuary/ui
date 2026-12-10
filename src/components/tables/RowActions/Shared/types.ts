@@ -82,7 +82,7 @@ export interface RowActionConfirmationProps {
 }
 
 export interface RowActionButtonProps {
-    messageID: string;
+    message: string;
     renderConfirmationMessage: (selectedNames: string[]) => ReactNode;
     renderProgress: (
         item: any,
@@ -93,7 +93,7 @@ export interface RowActionButtonProps {
 }
 
 export interface GroupedRowActionButtonProps {
-    messageIntlKey: string;
+    message: string;
     renderConfirmationMessage: (selectedNames: string[]) => ReactNode;
     renderProgress: (
         items: CaptureQuery[],

@@ -6,6 +6,7 @@ import {
     NavArrowLeft,
     NavArrowRight,
 } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 interface TablePaginationActionsProps {
     count: number;
@@ -20,6 +21,27 @@ interface TablePaginationActionsProps {
 function TablePaginationActions(props: TablePaginationActionsProps) {
     const theme = useTheme();
     const { count, page, rowsPerPage, onPageChange } = props;
+
+    const { ref: firstRef } = useLeaf('First Page', {
+        page,
+        rowsPerPage,
+        targetPage: 0,
+    });
+    const { ref: previousRef } = useLeaf('Previous Page', {
+        page,
+        rowsPerPage,
+        targetPage: page - 1,
+    });
+    const { ref: nextRef } = useLeaf('Next Page', {
+        page,
+        rowsPerPage,
+        targetPage: page + 1,
+    });
+    const { ref: lastRef } = useLeaf('Last Page', {
+        page,
+        rowsPerPage,
+        targetPage: Math.max(0, Math.ceil(count / rowsPerPage) - 1),
+    });
 
     const handlers = {
         firstPageButtonClick: (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -42,6 +64,7 @@ function TablePaginationActions(props: TablePaginationActionsProps) {
     return (
         <Box sx={{ flexShrink: 0, ml: 2.5 }}>
             <IconButton
+                ref={firstRef}
                 onClick={handlers.firstPageButtonClick}
                 disabled={page === 0}
                 aria-label="first page"
@@ -55,6 +78,7 @@ function TablePaginationActions(props: TablePaginationActionsProps) {
             </IconButton>
 
             <IconButton
+                ref={previousRef}
                 onClick={handlers.backButtonClick}
                 disabled={page === 0}
                 aria-label="previous page"
@@ -68,6 +92,7 @@ function TablePaginationActions(props: TablePaginationActionsProps) {
             </IconButton>
 
             <IconButton
+                ref={nextRef}
                 onClick={handlers.nextButtonClick}
                 disabled={page >= Math.ceil(count / rowsPerPage) - 1}
                 aria-label="next page"
@@ -81,6 +106,7 @@ function TablePaginationActions(props: TablePaginationActionsProps) {
             </IconButton>
 
             <IconButton
+                ref={lastRef}
                 onClick={handlers.lastPageButtonClick}
                 disabled={page >= Math.ceil(count / rowsPerPage) - 1}
                 aria-label="last page"

@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 import { Button, Dialog } from '@mui/material';
 
-import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import ProgressDialog from 'src/components/tables/RowActions/ProgressDialog';
 import { useConfirmationModalContext } from 'src/context/Confirmation';
@@ -18,7 +18,7 @@ function RowActionButton({
     renderConfirmationMessage,
     renderProgress,
     selectableTableStoreName,
-}: Omit<RowActionButtonProps, 'messageID'> & { message: string }) {
+}: RowActionButtonProps) {
     const confirmationModalContext = useConfirmationModalContext();
 
     const [showProgress, setShowProgress] = useState(false);
@@ -47,6 +47,7 @@ function RowActionButton({
         selectableTableStoreSelectors.actionSettings.reset
     );
 
+    const { ref } = useLeaf(message, { selectedCount: selectedRows.size });
     const hasSelections = selectedRows.size > 0;
 
     const handlers = {
@@ -85,7 +86,9 @@ function RowActionButton({
 
     return (
         <>
-            <Button onClick={() => handlers.action()}>{message}</Button>
+            <Button ref={ref} onClick={() => handlers.action()}>
+                {message}
+            </Button>
 
             <Dialog open={showProgress} maxWidth="md">
                 {targets.length > 0 ? (
@@ -100,16 +103,4 @@ function RowActionButton({
     );
 }
 
-/** @deprecated Prefer the named `RowActionButton` export */
-function RowActionButtonWrapper({ messageID, ...props }: RowActionButtonProps) {
-    const intl = useIntl();
-
-    return (
-        <RowActionButton
-            {...props}
-            message={intl.formatMessage({ id: messageID })}
-        />
-    );
-}
-
-export default RowActionButtonWrapper;
+export default RowActionButton;
