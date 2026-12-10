@@ -2,14 +2,18 @@ import { Box } from '@mui/material';
 
 export type CustomConnectorDirection = 'capture' | 'materialization';
 
-// Captures use Estuary blue and materializations use the logo teal, so the
-//  direction reads before the name.
+// Captures use Estuary navy and materializations use the logo teal, so the
+//  direction reads before the name. The slash takes the other logo color.
 const tileColors: Record<
     CustomConnectorDirection,
-    { background: string; foreground: string }
+    { background: string; foreground: string; slash: string }
 > = {
-    capture: { background: '#3A56CA', foreground: '#FFFFFF' },
-    materialization: { background: '#6ED5D6', foreground: '#04192B' },
+    capture: { background: '#04192B', foreground: '#FFFFFF', slash: '#6ED5D6' },
+    materialization: {
+        background: '#6ED5D6',
+        foreground: '#04192B',
+        slash: '#3A56CA',
+    },
 };
 
 interface Props {
@@ -18,12 +22,12 @@ interface Props {
 }
 
 export function CustomConnectorIcon({ direction, size }: Props) {
-    const { background, foreground } = tileColors[direction];
+    const { background, foreground, slash } = tileColors[direction];
 
     // Vendor logos leave whitespace inside their box, so a full-bleed tile
     //  reads larger than them; inset it to match (a 32px tile in a 40px box).
     const tileSize = Math.round(size * 0.8);
-    const glyphSize = Math.round(tileSize * 0.8);
+    const glyphSize = Math.round(tileSize * 0.62);
 
     return (
         // Decorative, like vendor logos; the tooltip or title names it
@@ -42,8 +46,10 @@ export function CustomConnectorIcon({ direction, size }: Props) {
                     height: tileSize,
                     borderRadius: `${Math.max(2, Math.round(tileSize / 8))}px`,
                     background,
+                    // The light teal tile needs an edge on a light page
                     boxShadow:
-                        theme.palette.mode === 'light'
+                        theme.palette.mode === 'light' &&
+                        direction === 'materialization'
                             ? 'inset 0 0 0 1px rgba(11,19,30,0.12)'
                             : 'none',
                     display: 'flex',
@@ -62,20 +68,8 @@ export function CustomConnectorIcon({ direction, size }: Props) {
                     strokeLinejoin="round"
                     aria-hidden="true"
                 >
-                    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" />
-                    <path d="M14 3v5h5" />
-                    <text
-                        x="12"
-                        y="18"
-                        textAnchor="middle"
-                        fontFamily="Inter, sans-serif"
-                        fontSize="7"
-                        fontWeight="700"
-                        fill={foreground}
-                        stroke="none"
-                    >
-                        .py
-                    </text>
+                    <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />
+                    <path d="M13.5 5l-3 14" stroke={slash} />
                 </svg>
             </Box>
         </Box>
