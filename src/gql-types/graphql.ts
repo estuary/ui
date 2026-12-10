@@ -1496,6 +1496,8 @@ export type LiveSpec = {
   catalogType: CatalogType;
   createdAt: Scalars['DateTime']['output'];
   dataPlaneId: Scalars['Id']['output'];
+  /** Name of the data-plane of `dataPlaneId`. */
+  dataPlaneName?: Maybe<Scalars['String']['output']>;
   /**
    * The fully-resolved effective alert config for this task, merging all
    * ancestor prefix layers and controller defaults.
