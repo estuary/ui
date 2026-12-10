@@ -1,6 +1,6 @@
 import type { CollectionQueryWithStats } from 'src/api/liveSpecsExt';
+import type { TableStats } from 'src/hooks/catalogStats/useTableStats';
 import type { ShardEntityTypes } from 'src/stores/ShardDetail/types';
-import type { StatsResponse } from 'src/stores/Tables/Store';
 
 import { TableRow, useTheme } from '@mui/material';
 
@@ -26,7 +26,7 @@ interface RowProps {
     row: CollectionQueryWithStats;
     setRow: any;
     showEntityStatus: boolean;
-    stats?: StatsResponse;
+    stats?: TableStats;
     statsFailed?: boolean;
 }
 

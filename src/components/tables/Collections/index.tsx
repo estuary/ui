@@ -9,11 +9,11 @@ import useCollectionColumns from 'src/components/tables/Collections/useCollectio
 import EntityTable from 'src/components/tables/EntityTable';
 import RowSelector from 'src/components/tables/RowActions/RowSelector';
 import { selectKeyValueName } from 'src/components/tables/shared';
+import { TableStatsProvider } from 'src/components/tables/TableStatsContext';
 import { ENTITY_SETTINGS } from 'src/settings/entity';
 import { SelectTableStoreNames } from 'src/stores/names';
 import { useTableState } from 'src/stores/Tables/hooks';
 import TableHydrator from 'src/stores/Tables/Hydrator';
-import StatsHydrator from 'src/stores/Tables/StatsHydrator';
 
 const selectableTableStoreName = SelectTableStoreNames.COLLECTION;
 
@@ -47,7 +47,7 @@ function CollectionsTable() {
                 query={query}
                 selectableTableStoreName={selectableTableStoreName}
             >
-                <StatsHydrator
+                <TableStatsProvider
                     selectableTableStoreName={selectableTableStoreName}
                 >
                     <EntityTable
@@ -91,7 +91,7 @@ function CollectionsTable() {
                             />
                         }
                     />
-                </StatsHydrator>
+                </TableStatsProvider>
             </TableHydrator>
         </Box>
     );
