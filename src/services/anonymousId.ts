@@ -39,7 +39,7 @@ const decode = (value: string): string | null => {
 
 // Reads the handoff ID from the URL fragment, strips it from the address bar,
 // and stores it in the tab session so it survives auth redirects.
-// Other fragment parameters (auth callbacks, etc.) are left byte-for-byte.
+// Other fragment parameters (auth callbacks, etc.) are left alone.
 export function captureAnonymousId(): string | null {
     if (typeof window === 'undefined') return null;
 
@@ -63,7 +63,6 @@ export function captureAnonymousId(): string | null {
 
     const value = decode(handoff.slice(FRAGMENT_PARAM.length + 1));
     if (value && VALID_ID.test(value)) {
-        // A fresh handoff reflects the most recent marketing visit.
         anonymousId = value;
         writeStored(value);
     } else {
