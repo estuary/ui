@@ -19,9 +19,6 @@ function ConnectorGrid({ protocolPreset }: ConnectorGridProps) {
     const theme = useTheme();
     const belowMd = useMediaQuery(theme.breakpoints.down('md'));
 
-    const [protocol, setProtocol] = useState<string | null>(
-        protocolPreset ?? null
-    );
     const [searchQuery, setSearchQuery] = useState<string | null>(null);
 
     return (
@@ -36,13 +33,14 @@ function ConnectorGrid({ protocolPreset }: ConnectorGridProps) {
                 <ConnectorToolbar
                     belowMd={belowMd}
                     gridSpacing={2}
-                    hideProtocol={!!protocolPreset}
-                    setProtocol={setProtocol}
                     setSearchQuery={setSearchQuery}
                 />
             </Grid>
 
-            <ConnectorCards protocol={protocol} searchQuery={searchQuery} />
+            <ConnectorCards
+                protocol={protocolPreset ?? null}
+                searchQuery={searchQuery}
+            />
         </Grid>
     );
 }
