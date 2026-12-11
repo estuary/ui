@@ -6,8 +6,6 @@ import { useMemo } from 'react';
 
 import { Box, Tab, Tabs } from '@mui/material';
 
-import { useIntl } from 'react-intl';
-
 interface BindingTabsProps {
     selectedTab: number;
     setSelectedTab: Dispatch<SetStateAction<number>>;
@@ -15,26 +13,22 @@ interface BindingTabsProps {
 
 export const tabProps: MuiTabProps<TabOptions>[] = [
     {
-        label: 'workflows.collectionSelector.tab.resourceConfig',
+        label: 'Config',
         value: 'config',
     },
     {
-        label: 'workflows.collectionSelector.tab.collectionSchema',
+        label: 'Collection',
         value: 'schema',
     },
 ];
 
 function BindingsTabs({ selectedTab, setSelectedTab }: BindingTabsProps) {
-    const intl = useIntl();
-
     const tabs = useMemo(
         () =>
             tabProps.map((tabProp, index) => (
                 <Tab
                     key={`collection-selection-tabs-${tabProp.label}`}
-                    label={intl.formatMessage({
-                        id: tabProp.label,
-                    })}
+                    label={tabProp.label}
                     onClick={() => setSelectedTab(index)}
                     sx={{
                         '&:hover': {
@@ -43,7 +37,7 @@ function BindingsTabs({ selectedTab, setSelectedTab }: BindingTabsProps) {
                     }}
                 />
             )),
-        [setSelectedTab, intl]
+        [setSelectedTab]
     );
 
     return (

@@ -22,7 +22,7 @@ export default function IncompatibleSchemaChangeForm({
     return (
         <SpecPropAutoComplete
             currentSetting={currentSetting}
-            inputLabelId="incompatibleSchemaChange.input.label"
+            inputLabel="Action on rejected schema change"
             options={options}
             scope={scope}
             renderOption={({ key, ...renderOptionProps }, option) => {

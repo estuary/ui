@@ -1,4 +1,4 @@
-import type { ConnectorGridProps } from 'src/components/connectors/Grid/types';
+import type { EntityWithCreateWorkflow } from 'src/types';
 
 import { useState } from 'react';
 
@@ -11,13 +11,14 @@ import {
     CONNECTOR_GRID_SPACING,
 } from 'src/components/connectors/Grid/shared';
 
-function ConnectorGrid({ condensed, protocolPreset }: ConnectorGridProps) {
+interface ConnectorGridProps {
+    protocolPreset?: EntityWithCreateWorkflow;
+}
+
+function ConnectorGrid({ protocolPreset }: ConnectorGridProps) {
     const theme = useTheme();
     const belowMd = useMediaQuery(theme.breakpoints.down('md'));
 
-    const [protocol, setProtocol] = useState<string | null>(
-        protocolPreset ?? null
-    );
     const [searchQuery, setSearchQuery] = useState<string | null>(null);
 
     return (
@@ -32,15 +33,12 @@ function ConnectorGrid({ condensed, protocolPreset }: ConnectorGridProps) {
                 <ConnectorToolbar
                     belowMd={belowMd}
                     gridSpacing={2}
-                    hideProtocol={!!protocolPreset}
-                    setProtocol={setProtocol}
                     setSearchQuery={setSearchQuery}
                 />
             </Grid>
 
             <ConnectorCards
-                condensed={condensed}
-                protocol={protocol}
+                protocol={protocolPreset ?? null}
                 searchQuery={searchQuery}
             />
         </Grid>

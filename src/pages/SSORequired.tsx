@@ -10,7 +10,7 @@ import { unauthenticatedRoutes } from 'src/app/routes';
 import FullPageDialog from 'src/components/fullPage/Dialog';
 import { redirectToBase } from 'src/components/login/useRedirectPath';
 import Error from 'src/components/shared/Error';
-import HeaderMessage from 'src/pages/login/HeaderMessage';
+import { HeaderMessage } from 'src/pages/login/HeaderMessage';
 import { logRocketEvent } from 'src/services/shared';
 import { supabaseClient } from 'src/services/supabaseClient';
 
@@ -71,10 +71,7 @@ export function SSORequired() {
                 alignItems="center"
                 sx={{ textAlign: 'center', minWidth: 400, p: 4 }}
             >
-                <HeaderMessage
-                    headerMessageId="login.sso.required.title"
-                    isRegister={false}
-                />
+                <HeaderMessage>SSO Required</HeaderMessage>
 
                 <Typography>Your organization requires SSO.</Typography>
 

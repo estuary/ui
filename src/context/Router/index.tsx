@@ -64,12 +64,6 @@ const CaptureEditRoute = lazy(() => import('src/context/Router/CaptureEdit'));
 const DerivationCreateComponent = lazy(
     () => import('src/components/derivation/Create')
 );
-const CollectionCreateRoute = lazy(
-    () => import('src/context/Router/CollectionCreate')
-);
-const CollectionCreateNewRoute = lazy(
-    () => import('src/context/Router/CollectionCreateNew')
-);
 const CollectionDetailsRoute = lazy(
     () => import('src/context/Router/CollectionDetails')
 );
@@ -266,34 +260,6 @@ const router = createBrowserRouter(
                             </Suspense>
                         }
                     />
-
-                    <Route path={authenticatedRoutes.beta.path}>
-                        <Route
-                            path=""
-                            element={
-                                <ErrorBoundary
-                                    FallbackComponent={ErrorImporting}
-                                >
-                                    <Suspense fallback={null}>
-                                        <CollectionCreateRoute />
-                                    </Suspense>
-                                </ErrorBoundary>
-                            }
-                        />
-
-                        <Route
-                            path={authenticatedRoutes.beta.new.path}
-                            element={
-                                <ErrorBoundary
-                                    FallbackComponent={ErrorImporting}
-                                >
-                                    <Suspense fallback={null}>
-                                        <CollectionCreateNewRoute />
-                                    </Suspense>
-                                </ErrorBoundary>
-                            }
-                        />
-                    </Route>
 
                     <Route path={`${authenticatedRoutes.collections.path}/*`}>
                         {/*Check details first as collections create opens as dialog

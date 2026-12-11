@@ -246,17 +246,6 @@ const user = {
     },
 };
 
-const beta = {
-    title: 'routeTitle.collectionCreate',
-    path: 'beta/collections/create',
-    fullPath: '/beta/collections/create',
-    new: {
-        title: 'routeTitle.collectionCreate',
-        path: 'new',
-        fullPath: '/beta/collections/create/new',
-    },
-};
-
 export const authenticatedRoutes = {
     path: '/',
     oauth,
@@ -275,7 +264,6 @@ export const authenticatedRoutes = {
     secrets,
     user,
     pageNotFound,
-    beta,
 };
 
 export const unauthenticatedRoutes = {

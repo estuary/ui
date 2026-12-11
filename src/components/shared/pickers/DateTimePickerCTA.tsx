@@ -62,7 +62,8 @@ const CustomLayout = forwardRef<HTMLDivElement, PickersLayoutProps<any>>(
 //  and then select the same date that was parsed no change event is fired. This is a weird edge case so not
 //  going to handle it right now (Q4 2023)
 function DateTimePickerCTA(props: PickerProps) {
-    const { enabled, state, value, onChange, removeOffset } = props;
+    const { buttonRef, enabled, label, state, value, onChange, removeOffset } =
+        props;
 
     // We need to remove the Z here so that the date time picker
     //  can open up to the proper date time but not try to adjust
@@ -78,8 +79,10 @@ function DateTimePickerCTA(props: PickerProps) {
     return (
         <DateOrTimePickerWrapper
             icon={<Calendar />}
-            iconAriaId="dateTimePicker.button.ariaLabel"
-            {...props}
+            iconAriaLabel={`Open date time picker for ${label}`}
+            buttonRef={buttonRef}
+            enabled={enabled}
+            state={state}
         >
             <StaticDateTimePicker
                 ampm={true}

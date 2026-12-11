@@ -11,7 +11,7 @@ import MessageWithLink from 'src/components/content/MessageWithLink';
 import { useEditorStore_queryResponse_draftSpecs } from 'src/components/editor/Store/hooks';
 import FieldValidationError from 'src/components/fieldSelection/Error';
 import KeyChangeAlert from 'src/components/fieldSelection/FieldActions/GroupByKeys/KeyChangeAlert';
-import RefreshButton from 'src/components/fieldSelection/RefreshButton';
+import { RefreshButton } from 'src/components/fieldSelection/RefreshButton';
 import RefreshStatus from 'src/components/fieldSelection/RefreshStatus';
 import FieldSelectionTable from 'src/components/tables/FieldSelection';
 import useFieldSelection from 'src/hooks/fieldSelection/useFieldSelection';
@@ -135,10 +135,7 @@ function FieldSelectionViewer({
                             Field Selection
                         </Typography>
 
-                        <RefreshButton
-                            buttonLabelId="cta.refresh"
-                            refresh={refresh}
-                        />
+                        <RefreshButton refresh={refresh} />
                     </Stack>
 
                     <KeyChangeAlert bindingUUID={bindingUUID} />

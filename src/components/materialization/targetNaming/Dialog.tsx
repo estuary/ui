@@ -10,8 +10,6 @@ import {
     Stack,
 } from '@mui/material';
 
-import { useIntl } from 'react-intl';
-
 import { TargetNamingFormContent } from 'src/components/materialization/targetNaming/FormContent';
 import AlertBox from 'src/components/shared/AlertBox';
 import DialogTitleWithClose from 'src/components/shared/Dialog/TitleWithClose';
@@ -26,7 +24,7 @@ interface Props {
     alertMessage?: string;
 }
 
-function TargetNamingDialog({
+export function TargetNamingDialog({
     open,
     initialStrategy,
     onCancel,
@@ -91,29 +89,5 @@ function TargetNamingDialog({
                 </Button>
             </DialogActions>
         </Dialog>
-    );
-}
-
-/** @deprecated Prefer the named `TargetNamingDialog` export */
-export default function TargetNamingDialogWrapper({
-    confirmIntlKey,
-    alertIntlKey,
-    ...props
-}: Omit<Props, 'confirmLabel' | 'alertMessage'> & {
-    confirmIntlKey: string;
-    alertIntlKey?: string;
-}) {
-    const intl = useIntl();
-
-    return (
-        <TargetNamingDialog
-            {...props}
-            confirmLabel={intl.formatMessage({ id: confirmIntlKey })}
-            alertMessage={
-                alertIntlKey
-                    ? intl.formatMessage({ id: alertIntlKey })
-                    : undefined
-            }
-        />
     );
 }

@@ -14,9 +14,11 @@ import {
 } from '@mui/material';
 
 import { Calendar } from 'iconoir-react';
-import { FormattedMessage } from 'react-intl';
 
-import DateFilterOption from 'src/components/filters/Date/FilterOption';
+import {
+    DateFilterOption,
+    statsFilterLabels,
+} from 'src/components/filters/Date/FilterOption';
 import { useZustandStore } from 'src/context/Zustand/provider';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
 
@@ -80,7 +82,7 @@ function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
                 sx={{ whiteSpace: 'nowrap' }}
                 endIcon={<Calendar style={{ fontSize: 13 }} />}
             >
-                <FormattedMessage id={`filter.time.${statsFilter}`} />
+                {statsFilterLabels[statsFilter]}
             </Button>
 
             <Menu

@@ -9,10 +9,8 @@ export interface LuxonGrainSettings {
     longFormat: (val: DateTime) => string;
     shortFormat: (val: DateTime) => string;
     getTimeZone: (val: DateTime) => string;
-    labelKey: string;
     relativeUnit: ToRelativeUnit;
     timeUnit: DateTimeUnit;
-    selectedLabelKey?: string; // Mainly for "Yearly" selection where "13 months" felt weird displaying
 }
 
 // Reference for formatting
@@ -24,7 +22,6 @@ export const defaultQueryDateFormat = `yyyy-MM-dd'T'HH:mm:ssZZ`;
 const DAILY_GRAIN_SETTINGS: LuxonGrainSettings = {
     relativeUnit: 'days',
     timeUnit: 'day',
-    labelKey: 'detailsPanel.recentUsage.filter.label.days',
     getTimeZone: (val) => val.toUTC().toFormat(timeZoneFormat),
     longFormat: (val) => val.toUTC().toLocaleString(DateTime.DATE_HUGE),
     shortFormat: (val) => val.toUTC().toFormat(dayAndMonthFormat),
@@ -37,7 +34,6 @@ export const LUXON_GRAIN_SETTINGS: {
     [DataGrains.hourly]: {
         relativeUnit: 'hours',
         timeUnit: 'hour',
-        labelKey: 'detailsPanel.recentUsage.filter.label.hours',
         getTimeZone: (val) => val.toFormat(timeZoneFormat),
         longFormat: (val) =>
             val
@@ -52,8 +48,6 @@ export const LUXON_GRAIN_SETTINGS: {
         ...DAILY_GRAIN_SETTINGS,
         relativeUnit: 'months',
         timeUnit: 'month',
-        labelKey: 'detailsPanel.recentUsage.filter.label.months',
-        selectedLabelKey: 'detailsPanel.recentUsage.filter.label.year',
         longFormat: (val) =>
             val
                 .toUTC()
@@ -67,30 +61,13 @@ export const LUXON_GRAIN_SETTINGS: {
     },
 };
 
-// How a selected range is worded, as a message descriptor for the range picker.
-export const getRangeLabelDescriptor = (range: DataByHourRange) => {
-    const { relativeUnit, selectedLabelKey } =
-        LUXON_GRAIN_SETTINGS[range.grain];
-
-    return {
-        id:
-            selectedLabelKey ??
-            `detailsPanel.recentUsage.filter.label.${relativeUnit}`,
-        values: { range: range.amount },
-    };
-};
-
-/**
- * The same wording as `getRangeLabelDescriptor`, as a plain string.
- *
- * Both exist only while the range picker is still on react-intl; fold this one
- * into that caller and drop the descriptor once it migrates.
- */
+// Shared wording for the range picker and the overview's range chip.
 export const getRangeLabel = (range: DataByHourRange): string => {
-    const { relativeUnit, selectedLabelKey } =
-        LUXON_GRAIN_SETTINGS[range.grain];
+    const { relativeUnit } = LUXON_GRAIN_SETTINGS[range.grain];
 
-    return selectedLabelKey ? 'Year' : `${range.amount} ${relativeUnit}`;
+    return range.grain === DataGrains.monthly
+        ? 'Year'
+        : `${range.amount} ${relativeUnit}`;
 };
 
 // Spells out a duration in whole units, leaving out the units that are zero.

@@ -1,11 +1,6 @@
-import type { ChangeEvent, SyntheticEvent } from 'react';
-import type {
-    ConnectorToolbarProps,
-    ProtocolOption,
-} from 'src/components/connectors/Grid/types';
+import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
 
 import { useRef } from 'react';
-import useConstant from 'use-constant';
 
 import { Grid, Toolbar } from '@mui/material';
 
@@ -13,44 +8,25 @@ import { usePostHog } from '@posthog/react';
 import { debounce } from 'lodash';
 import { useUnmount } from 'react-use';
 
-import AutocompletedField from 'src/components/shared/toolbar/AutocompletedField';
 import SearchField from 'src/components/shared/toolbar/SearchField';
 import { fireGtmEvent } from 'src/services/gtm';
+
+interface ConnectorToolbarProps {
+    belowMd: boolean;
+    gridSpacing: number;
+    setSearchQuery: Dispatch<SetStateAction<string | null>>;
+}
 
 function ConnectorToolbar({
     belowMd,
     gridSpacing,
-    hideProtocol,
-    setProtocol,
     setSearchQuery,
 }: ConnectorToolbarProps) {
     const postHog = usePostHog();
 
     const isFiltering = useRef(false);
 
-    const protocolOptions: ProtocolOption[] = useConstant(() => [
-        {
-            protocol: null,
-            message: 'All',
-        },
-        {
-            protocol: 'capture',
-            message: 'Capture',
-        },
-        {
-            protocol: 'materialization',
-            message: 'Materialization',
-        },
-    ]);
-
     const handlers = {
-        setProtocol: (_event: SyntheticEvent, value: string | null) => {
-            const selectedProtocol = protocolOptions.find(
-                (option) => option.message === value
-            )?.protocol;
-
-            setProtocol(selectedProtocol ? selectedProtocol : null);
-        },
         filterTiles: debounce(
             (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
                 const filterQuery = event.target.value;
@@ -89,26 +65,13 @@ function ConnectorToolbar({
                 wrap="wrap"
                 sx={{ justifyContent: 'flex-end' }}
             >
-                <Grid size={{ xs: 12, md: hideProtocol ? 12 : 6 }}>
+                <Grid size={{ xs: 12 }}>
                     <SearchField
                         label="Search connectors"
                         changeHandler={handlers.filterTiles}
                         autoFocus={true}
                     />
                 </Grid>
-
-                {hideProtocol ? null : (
-                    <Grid size={{ xs: 4, md: 2 }}>
-                        <AutocompletedField
-                            label="Protocol"
-                            options={protocolOptions.map(
-                                ({ message }) => message
-                            )}
-                            defaultValue="All"
-                            changeHandler={handlers.setProtocol}
-                        />
-                    </Grid>
-                )}
             </Grid>
         </Toolbar>
     );

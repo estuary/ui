@@ -381,40 +381,6 @@ export const useEditorStore_setStatus = (
     >(useStoreName(entityType, localScope), (state) => state.setStatus);
 };
 
-export const useEditorStore_invalidEditors = (
-    params?: SelectorParams | undefined
-) => {
-    const localScope = params?.localScope;
-
-    const useZustandStore = localScope
-        ? useLocalZustandStore
-        : useGlobalZustandStore;
-
-    const entityType = useEntityType();
-
-    return useZustandStore<
-        EditorStoreState<DraftSpecQuery>,
-        EditorStoreState<DraftSpecQuery>['invalidEditors']
-    >(useStoreName(entityType, localScope), (state) => state.invalidEditors);
-};
-
-export const useEditorStore_removeStaleStatus = (
-    params?: SelectorParams | undefined
-) => {
-    const localScope = params?.localScope;
-
-    const useZustandStore = localScope
-        ? useLocalZustandStore
-        : useGlobalZustandStore;
-
-    const entityType = useEntityType();
-
-    return useZustandStore<
-        EditorStoreState<DraftSpecQuery>,
-        EditorStoreState<DraftSpecQuery>['removeStaleStatus']
-    >(useStoreName(entityType, localScope), (state) => state.removeStaleStatus);
-};
-
 export const useEditorStore_draftInitializationError = (
     params?: SelectorParams | undefined
 ) => {

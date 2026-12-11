@@ -16,7 +16,6 @@ import { rankWith, uiTypeIs } from '@jsonforms/core';
 import { MaterialLayoutRenderer } from '@jsonforms/material-renderers';
 
 import { NavArrowDown, Xmark } from 'iconoir-react';
-import { useIntl } from 'react-intl';
 
 import { defaultOutline, jsonFormsGroupHeaders } from 'src/context/Theme';
 import SshEndpointInfo from 'src/forms/renderers/Informational/SshEndpoint';
@@ -44,7 +43,6 @@ const CollapsibleGroupRenderer = ({
     renderers,
     clearSettings,
 }: any) => {
-    const intl = useIntl();
     const theme = useTheme();
 
     const layoutProps = {
@@ -119,14 +117,7 @@ const CollapsibleGroupRenderer = ({
                                     maxWidth: '75%',
                                 }}
                             >
-                                {intl.formatMessage(
-                                    {
-                                        id: 'jsonForms.clearGroup',
-                                    },
-                                    {
-                                        label: uischema.label,
-                                    }
-                                )}
+                                Clear {uischema.label}
                             </Button>
                         </Tooltip>
                     </Box>

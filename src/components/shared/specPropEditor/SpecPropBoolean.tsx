@@ -4,21 +4,16 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { FormControl, FormControlLabel, Stack, Switch } from '@mui/material';
 
-import { useIntl } from 'react-intl';
-
 import SpecPropInvalidSetting from 'src/components/shared/specPropEditor/SpecPropInvalidSetting';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
 
 export default function SpecPropBoolean({
     currentSetting,
-    inputLabelId,
-    invalidSettingsMessageId = 'specPropUpdater.error.message',
+    inputLabel,
     scope,
     setErrorExists,
     updateDraftedSetting,
 }: SpecPropInputProps) {
-    const intl = useIntl();
-
     const [invalidSetting, setInvalidSetting] = useState(false);
 
     const formActive = useFormStateStore_isActive();
@@ -57,7 +52,6 @@ export default function SpecPropBoolean({
             {invalidSetting ? (
                 <SpecPropInvalidSetting
                     currentSetting={currentSetting}
-                    invalidSettingsMessageId={invalidSettingsMessageId}
                     updateDraftedSetting={updateDraftedSetting}
                 />
             ) : null}
@@ -76,9 +70,7 @@ export default function SpecPropBoolean({
                                 }}
                             />
                         }
-                        label={intl.formatMessage({
-                            id: inputLabelId,
-                        })}
+                        label={inputLabel}
                     />
                 </FormControl>
             </Stack>

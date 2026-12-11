@@ -14,8 +14,6 @@ export const Materializations: Record<string, string> = {
     'materializationCreate.details.heading': `1. Materialization Details`,
     'materializationCreate.collections.heading': `3. Source Collections`,
     'materializationCreate.finalReview.instructions': `The following ${CommonMessages.spec} was generated from the details you provided. To make changes, you can enter new values in the form above and click "${CTAs['cta.generateCatalog.materialization']}" again. You can also edit the specification file directly. Click "${CTAs['cta.saveEntity']}," to proceed.`,
-    'materializationCreate.instructions': `Provide a unique name and specify a destination system for your materialization. Fill in the required details and click "${CTAs['cta.generateCatalog.materialization']}".`,
-    'materializationCreate.missingConnectors': `No connectors installed. A materialization connector must be installed before a materialization can be created.`,
     'materializationCreate.save.failure.errorTitle': `Materialization Save Failed`,
 
     'materializationCreate.generate.failure.errorTitle': `Materialization Preparation Failed`,
@@ -36,8 +34,6 @@ export const Materializations: Record<string, string> = {
     'materializationEdit.details.heading': `1. Materialization Details`,
     'materializationEdit.collections.heading': `3. Source Collections`,
     'materializationEdit.finalReview.instructions': `The following ${CommonMessages.spec} was generated from the details you provided. To make changes, you can enter new values in the form above or edit the JSON file directly. Click "${CTAs['cta.saveEntity']}" to proceed.`,
-    'materializationEdit.instructions': `The name and destination of your existing materialization.`,
-    'materializationEdit.missingConnectors': `No connectors installed. A materialization connector must be installed before a materialization can be edited.`,
     'materializationEdit.save.failure.errorTitle': `Materialization Save Failed`,
     'materializationEdit.save.failedErrorTitle': `Materialization Save Failed`,
     'materializationEdit.save.waitMessage': `Please wait while we test, save, and publish your materialization.`,

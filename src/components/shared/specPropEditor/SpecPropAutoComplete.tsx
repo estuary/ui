@@ -4,17 +4,15 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { Autocomplete, Stack, TextField } from '@mui/material';
 
-import { useIntl } from 'react-intl';
-
 import { autoCompleteDefaultProps } from 'src/components/incompatibleSchemaChange/shared';
-import SpecPropInvalidSetting from 'src/components/shared/specPropEditor/SpecPropInvalidSetting';
-import { stringifyJSON } from 'src/services/stringify';
+import SpecPropInvalidSetting, {
+    getInvalidSettingMessage,
+} from 'src/components/shared/specPropEditor/SpecPropInvalidSetting';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
 
 export default function SpecPropAutoComplete({
     currentSetting,
-    inputLabelId,
-    invalidSettingsMessageId = 'specPropUpdater.error.message',
+    inputLabel,
     options,
     renderOption,
     scope,
@@ -23,8 +21,6 @@ export default function SpecPropAutoComplete({
     isOptionEqualToValue,
     sx,
 }: SpecPropAutoCompleteProps) {
-    const intl = useIntl();
-
     const [inputValue, setInputValue] = useState('');
     const [invalidSetting, setInvalidSetting] = useState(false);
 
@@ -74,7 +70,6 @@ export default function SpecPropAutoComplete({
             {invalidSetting ? (
                 <SpecPropInvalidSetting
                     currentSetting={currentSetting}
-                    invalidSettingsMessageId={invalidSettingsMessageId}
                     updateDraftedSetting={updateDraftedSetting}
                 />
             ) : null}
@@ -124,29 +119,10 @@ export default function SpecPropAutoComplete({
                             error={invalidSetting}
                             helperText={
                                 invalidSetting
-                                    ? intl.formatMessage(
-                                          {
-                                              id: invalidSettingsMessageId,
-                                          },
-                                          {
-                                              currentSetting:
-                                                  typeof currentSetting ===
-                                                  'string'
-                                                      ? currentSetting
-                                                      : stringifyJSON(
-                                                            currentSetting
-                                                        ),
-                                          }
-                                      )
+                                    ? getInvalidSettingMessage(currentSetting)
                                     : undefined
                             }
-                            label={
-                                inputLabelId
-                                    ? intl.formatMessage({
-                                          id: inputLabelId,
-                                      })
-                                    : undefined
-                            }
+                            label={inputLabel}
                             variant="standard"
                         />
                     );
