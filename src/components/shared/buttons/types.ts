@@ -17,6 +17,7 @@ export interface OutlinedToggleButtonProps extends ToggleButtonProps {
 }
 
 export interface ButtonWithPopperProps extends BaseComponentProps {
+    semanticLabel?: string;
     buttonProps: Partial<ButtonProps>;
     popper: ReactNode;
     popperProps?: Partial<PopperProps>;

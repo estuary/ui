@@ -6,6 +6,7 @@ import { useRef } from 'react';
 import { TextField } from '@mui/material';
 
 import { debounce } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 import { useUnmount } from 'react-use';
 
 import { TablePrefixes } from 'src/stores/Tables/hooks';
@@ -15,6 +16,8 @@ const TableFilter = ({
     searchQuery,
     setSearchQuery,
 }: TableFilterProps) => {
+    const { ref: actionRef } = useLeaf('Search Alert Subscriptions');
+
     const filterTable = useRef(
         debounce(
             (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -32,6 +35,7 @@ const TableFilter = ({
 
     return (
         <TextField
+            ref={actionRef}
             defaultValue={searchQuery}
             disabled={disabled}
             label="Filter by Prefix or Email"

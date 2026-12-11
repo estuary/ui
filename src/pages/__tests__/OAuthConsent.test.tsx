@@ -1,13 +1,24 @@
+import type { ReactElement } from 'react';
+
 import {
     act,
     cleanup,
     fireEvent,
-    render,
     screen,
+    render as testingRender,
 } from '@testing-library/react';
+import { SemanticConfig } from 'react-semantic-tree';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OAuthConsent } from 'src/pages/OAuthConsent';
+
+function render(ui: ReactElement) {
+    return testingRender(ui, {
+        wrapper: ({ children }) => (
+            <SemanticConfig adapter={() => {}}>{children}</SemanticConfig>
+        ),
+    });
+}
 
 const state = vi.hoisted(() => ({
     query: 'request=ticket',

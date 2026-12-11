@@ -22,25 +22,25 @@ const AppProviders = ({ children }: BaseComponentProps) => {
                 <PHProvider>
                     <ThemeProvider>
                         <IconoirProvider>
-                            <ErrorBoundryWrapper>
-                                <NotificationProvider>
-                                    <SwrConfigProvider>
-                                        <UrqlConfigProvider>
-                                            <UserStoreProvider>
-                                                <GlobalProviders>
-                                                    <SidePanelDocsProvider>
-                                                        <TableSettingsProvider>
-                                                            <SemanticTreeProvider>
+                            <SemanticTreeProvider>
+                                <ErrorBoundryWrapper>
+                                    <NotificationProvider>
+                                        <SwrConfigProvider>
+                                            <UrqlConfigProvider>
+                                                <UserStoreProvider>
+                                                    <GlobalProviders>
+                                                        <SidePanelDocsProvider>
+                                                            <TableSettingsProvider>
                                                                 {children}
-                                                            </SemanticTreeProvider>
-                                                        </TableSettingsProvider>
-                                                    </SidePanelDocsProvider>
-                                                </GlobalProviders>
-                                            </UserStoreProvider>
-                                        </UrqlConfigProvider>
-                                    </SwrConfigProvider>
-                                </NotificationProvider>
-                            </ErrorBoundryWrapper>
+                                                            </TableSettingsProvider>
+                                                        </SidePanelDocsProvider>
+                                                    </GlobalProviders>
+                                                </UserStoreProvider>
+                                            </UrqlConfigProvider>
+                                        </SwrConfigProvider>
+                                    </NotificationProvider>
+                                </ErrorBoundryWrapper>
+                            </SemanticTreeProvider>
                         </IconoirProvider>
                     </ThemeProvider>
                 </PHProvider>

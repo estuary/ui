@@ -7,6 +7,7 @@ import {
 } from '@mui/material';
 
 import { Xmark } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import SidePanelIframe from 'src/components/sidePanelDocs/Iframe';
 import { useShowSidePanelDocs } from 'src/context/SidePanelDocs';
@@ -18,6 +19,8 @@ interface Props {
 }
 
 function DocsSidePanel({ show }: Props) {
+    const { ref: actionRef } = useLeaf('Close Connector Help');
+
     const { setShowDocs } = useShowSidePanelDocs();
 
     return (
@@ -48,6 +51,7 @@ function DocsSidePanel({ show }: Props) {
                 </Typography>
 
                 <IconButton
+                    ref={actionRef}
                     size="small"
                     onClick={() => {
                         logRocketEvent(CustomEvents.HELP_DOCS, {

@@ -4,6 +4,7 @@ import type { RHFProgressiveValidationFieldProps } from 'src/components/shared/R
 import { TextField } from '@mui/material';
 
 import { Controller, useFormContext } from 'react-hook-form';
+import { useLeaf } from 'react-semantic-tree';
 
 import { useProgressiveValidation } from 'src/components/shared/RHFFields/useProgressiveValidation';
 
@@ -26,6 +27,8 @@ export function RHFTextField<
     progressiveRules,
     onBlurTransform,
 }: RHFTextFieldProps<TFieldValues, TName>) {
+    const { ref: actionRef } = useLeaf('Edit Form Field', { field: name });
+
     const { control } = useFormContext<TFieldValues>();
     const { rules, onBlur, onChange } = useProgressiveValidation(
         name,
@@ -39,6 +42,7 @@ export function RHFTextField<
             rules={rules}
             render={({ field, fieldState: { error } }) => (
                 <TextField
+                    ref={actionRef}
                     value={field.value ?? ''}
                     onChange={(e) => {
                         onChange(

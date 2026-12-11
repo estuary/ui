@@ -1,6 +1,7 @@
 import { Menu } from '@mui/material';
 
 import ExternalLinkMenuItem from 'src/components/shared/ExternalLinkMenuItem';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 
 interface HelpMenuProps {
     anchorEl: HTMLElement | null;
@@ -10,6 +11,7 @@ interface HelpMenuProps {
 export function HelpMenu({ anchorEl, onClose }: HelpMenuProps) {
     return (
         <Menu
+            slots={{ paper: SemanticMenuSurface }}
             anchorEl={anchorEl}
             open={Boolean(anchorEl)}
             onClose={onClose}

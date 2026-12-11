@@ -2,11 +2,18 @@ import type { ProviderButtonProps } from 'src/components/login/Providers/types';
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { defaulticonSize } from 'src/components/login/Providers/buttons/shared';
 
 const AzureButton = ({ login, isRegister, ...props }: ProviderButtonProps) => {
+    const { ref: actionRef } = useLeaf(isRegister ? 'Register' : 'Sign In', {
+        provider: 'azure',
+    });
+
     return (
         <Button
+            ref={actionRef}
             {...props}
             onClick={login}
             startIcon={

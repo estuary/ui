@@ -4,12 +4,17 @@ import type { LoginProps } from 'src/components/login/Providers/types';
 import { Button, Typography, useTheme } from '@mui/material';
 
 import { Lock, OpenNewWindow } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { unauthenticatedRoutes } from 'src/app/routes';
 import { loginButtonStyling } from 'src/context/Theme';
 import useLinkWithGrantToken from 'src/hooks/login/useLinkWithGrantToken';
 
 function SSOButton({ isRegister }: LoginProps) {
+    const { ref: actionRef } = useLeaf(
+        isRegister ? 'Contact Sales For SSO' : 'Open SSO Sign In'
+    );
+
     const theme = useTheme();
 
     let href: string = useLinkWithGrantToken(
@@ -33,6 +38,7 @@ function SSOButton({ isRegister }: LoginProps) {
 
     return (
         <Button
+            ref={actionRef}
             endIcon={endIcon}
             fullWidth
             href={href}

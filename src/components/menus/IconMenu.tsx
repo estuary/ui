@@ -11,6 +11,9 @@ import React from 'react';
 
 import { avatarClasses, Box, IconButton, Menu, Tooltip } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import {
     defaultOutline,
     outlinedIconButtonStyling,
@@ -48,6 +51,8 @@ const IconMenu = ({
     hideArrow,
     outlinedButton,
 }: Props) => {
+    const { ref: actionRef } = useLeaf(ariaLabel);
+
     const [anchorEl, setAnchorEl] =
         React.useState<PopoverProps['anchorEl']>(null);
 
@@ -98,6 +103,7 @@ const IconMenu = ({
                     }}
                 >
                     <IconButton
+                        ref={actionRef}
                         aria-label={ariaLabel}
                         id={id}
                         aria-controls={controls}
@@ -120,6 +126,7 @@ const IconMenu = ({
             </Tooltip>
 
             <Menu
+                slots={{ paper: SemanticMenuSurface }}
                 id={controls}
                 aria-labelledby={id}
                 anchorEl={anchorEl}

@@ -5,6 +5,8 @@ import { useMemo } from 'react';
 
 import { Box, styled, Tooltip } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import LinkWrapper from 'src/components/shared/LinkWrapper';
 import { underlineTextSx } from 'src/context/Theme';
 import { OutlinedChip } from 'src/styledComponents/chips/OutlinedChip';
@@ -22,6 +24,7 @@ function ChipWrapper({
     title,
     val,
 }: ChipWrapperProps) {
+    const { ref: chipRef } = useLeaf('Open Chip Details');
     const displayValue = stripPath
         ? `.../${stripPathing(val.display)}`
         : val.display;
@@ -63,6 +66,7 @@ function ChipWrapper({
 
         return (
             <OutlinedChip
+                ref={onClick ? chipRef : undefined}
                 component="span"
                 diminishedText={val?.diminishedText}
                 disabled={disabled}
@@ -81,7 +85,14 @@ function ChipWrapper({
                 variant="outlined"
             />
         );
-    }, [disabled, displayValue, onClick, val?.diminishedText, val?.link]);
+    }, [
+        chipRef,
+        disabled,
+        displayValue,
+        onClick,
+        val?.diminishedText,
+        val?.link,
+    ]);
 
     const wrappedChip = useMemo(() => {
         if (val.link) {

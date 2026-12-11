@@ -11,11 +11,15 @@ import {
     Typography,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 function GroupedProgressDialog({
     selectedEntities,
     finished,
     renderComponent,
 }: GroupedProgressDialogProps) {
+    const { ref: actionRef } = useLeaf('Close Bulk Action Progress');
+
     const [done, setDone] = useState(false);
     const [finishedCount, setFinishedCount] = useState(0);
 
@@ -55,7 +59,7 @@ function GroupedProgressDialog({
             </DialogContent>
 
             <DialogActions sx={{ p: 3 }}>
-                <Button onClick={onClose} disabled={!done}>
+                <Button ref={actionRef} onClick={onClose} disabled={!done}>
                     Close
                 </Button>
             </DialogActions>

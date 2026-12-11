@@ -2,14 +2,21 @@ import type { ProviderButtonProps } from 'src/components/login/Providers/types';
 
 import { Button, useTheme } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { defaulticonSize } from 'src/components/login/Providers/buttons/shared';
 import { sample_grey } from 'src/context/Theme';
 
 const GithubButton = ({ login, isRegister, ...props }: ProviderButtonProps) => {
+    const { ref: actionRef } = useLeaf(isRegister ? 'Register' : 'Sign In', {
+        provider: 'github',
+    });
+
     const theme = useTheme();
 
     return (
         <Button
+            ref={actionRef}
             {...props}
             onClick={login}
             startIcon={

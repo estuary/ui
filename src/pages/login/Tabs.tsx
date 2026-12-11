@@ -1,4 +1,6 @@
-import { Box, Tab, Tabs } from '@mui/material';
+import { Box, Tabs } from '@mui/material';
+
+import { SemanticTab as Tab } from 'src/components/shared/Semantic/Tab';
 
 interface Props {
     handleChange: any;

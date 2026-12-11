@@ -5,15 +5,20 @@ import { useState } from 'react';
 
 import { IconButton } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import PopperWrapper from 'src/components/shared/PopperWrapper';
 
 const IconButtonWithPopper = ({
     buttonProps,
+    semanticLabel = 'Open Details',
     children,
     popper,
     popperProps,
     trigger = 'click',
 }: ButtonWithPopperProps) => {
+    const { ref: actionRef } = useLeaf(semanticLabel);
+
     const [open, setOpen] = useState<boolean>(false);
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
@@ -27,6 +32,7 @@ const IconButtonWithPopper = ({
     return (
         <>
             <IconButton
+                ref={actionRef}
                 {...buttonProps}
                 onClick={
                     trigger === 'click' || trigger === undefined

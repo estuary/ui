@@ -1,43 +1,43 @@
 import type { ButtonProps } from '@mui/material';
-import type { MouseEventHandler } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 
 import { Button, Typography } from '@mui/material';
 
-import { FormattedMessage } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 interface Props {
-    messageId: string;
+    before: ReactNode;
+    after: ReactNode;
+    label: string;
+    semanticLabel: string;
     clickHandler: MouseEventHandler<HTMLButtonElement>;
     buttonVariant?: ButtonProps['variant'];
     disabled?: boolean;
-    messageValues?: { [key: string]: any };
 }
 
 function MessageWithButton({
-    messageId,
+    before,
+    after,
+    label,
+    semanticLabel,
     clickHandler,
     buttonVariant = 'text',
     disabled,
-    messageValues,
 }: Props) {
+    const { ref } = useLeaf(semanticLabel);
     return (
         <Typography>
-            <FormattedMessage
-                id={messageId}
-                values={{
-                    button: (
-                        <Button
-                            variant={buttonVariant}
-                            size="small"
-                            disabled={disabled}
-                            onClick={clickHandler}
-                        >
-                            <FormattedMessage id={`${messageId}.button`} />
-                        </Button>
-                    ),
-                    ...messageValues,
-                }}
-            />
+            {before}
+            <Button
+                ref={ref}
+                variant={buttonVariant}
+                size="small"
+                disabled={disabled}
+                onClick={clickHandler}
+            >
+                {label}
+            </Button>
+            {after}
         </Typography>
     );
 }

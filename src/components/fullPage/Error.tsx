@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 
 import { Button, Divider, Stack, Typography } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
 import { useMount } from 'react-use';
 
 import FullPageWrapper from 'src/app/FullPageWrapper';
@@ -26,6 +27,10 @@ function FullPageError({
     message,
     title,
 }: Props) {
+    const { ref: actionRef } = useLeaf('Reload After Error');
+
+    const { ref: alternativeActionRef } = useLeaf('Sign Out After Error');
+
     useMount(() => {
         logRocketEvent(CustomEvents.FULL_PAGE_ERROR_DISPLAYED);
     });
@@ -59,6 +64,7 @@ function FullPageError({
                     justifyContent="space-between"
                 >
                     <Button
+                        ref={actionRef}
                         variant="contained"
                         onClick={() => {
                             window.location.reload();
@@ -68,6 +74,7 @@ function FullPageError({
                     </Button>
 
                     <Button
+                        ref={alternativeActionRef}
                         variant="outlined"
                         onClick={() => {
                             void supabaseClient.auth.signOut();

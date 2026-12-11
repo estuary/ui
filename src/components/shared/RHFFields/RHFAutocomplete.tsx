@@ -7,6 +7,10 @@ import type {
 import { Autocomplete, TextField } from '@mui/material';
 
 import { Controller, useFormContext } from 'react-hook-form';
+import { useLeaf } from 'react-semantic-tree';
+
+import { SemanticOption } from 'src/components/shared/Semantic/Controls';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 
 interface RHFAutocompleteProps<
     TFieldValues extends FieldValues,
@@ -37,6 +41,8 @@ export function RHFAutocomplete<
     rules,
     onUserSelect,
 }: RHFAutocompleteProps<TFieldValues, TName>) {
+    const { ref: actionRef } = useLeaf('Open Form Options', { field: name });
+
     const { control } = useFormContext<TFieldValues>();
 
     return (
@@ -46,10 +52,24 @@ export function RHFAutocomplete<
             rules={rules}
             render={({ field, fieldState: { error } }) => (
                 <Autocomplete
+                    ref={actionRef}
                     fullWidth
                     size="small"
                     disabled={disabled}
                     options={options}
+                    slots={{ paper: SemanticMenuSurface }}
+                    renderOption={({ key, ...props }, option) => (
+                        <SemanticOption
+                            {...props}
+                            key={key}
+                            semantic={{
+                                label: 'Select Form Option',
+                                metadata: { field: name },
+                            }}
+                        >
+                            {option.label}
+                        </SemanticOption>
+                    )}
                     getOptionLabel={(option) =>
                         typeof option === 'string'
                             ? (options.find((o) => o.value === option)?.label ??

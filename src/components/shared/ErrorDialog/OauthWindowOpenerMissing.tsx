@@ -1,10 +1,14 @@
 import { Button, Stack, Typography } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import ErrorDialog from 'src/components/shared/ErrorDialog/index';
 
 const ARIA_NAME = 'OauthWindowOpenerMissing';
 
 function OauthWindowOpenerMissing() {
+    const { ref: actionRef } = useLeaf('Close OAuth Error');
+
     return (
         <ErrorDialog
             body={
@@ -21,6 +25,7 @@ function OauthWindowOpenerMissing() {
             bodyTitle={<>Cannot reach parent window</>}
             cta={
                 <Button
+                    ref={actionRef}
                     onClick={() => {
                         window.close();
                     }}
