@@ -110,12 +110,6 @@ export const CommonMessages: Record<string, string> = {
 
     'support.email': `mailto:support@estuary.dev`,
 
-    // Confirmation Dialog
-    'confirm.title': `Are you sure?`,
-    'confirm.loseData': `You have unsaved work. If you continue, you will lose your changes.`,
-
-    'confirm.doNotShowAgain': `Do not show again`,
-
     // TODO (entity-status): Reassess once a decision is made regarding the language
     //   used to contextualize entity status.
     // Status

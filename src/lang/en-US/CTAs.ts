@@ -1,6 +1,4 @@
 export const CTAs: Record<string, string> = {
-    'cta.cancel': `Cancel`,
-
     'cta.continue': `Continue`,
     'cta.next': `Next`,
     'cta.delete': `Delete`,

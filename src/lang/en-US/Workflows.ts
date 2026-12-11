@@ -128,10 +128,6 @@ export const Workflows: Record<string, string> = {
     // Destination Layout dialog (new targetNaming model)
 
     'destinationLayout.dialog.alert': `Set your default naming strategy to continue`,
-    'destinationLayout.dialog.title': `Destination Layout`,
-
-    'destinationLayout.dialog.cta.addBindings': `Add Collections`,
-    'destinationLayout.dialog.cta.sourceCapture': `Set Source Capture`,
 
     // Schema Mode
 
