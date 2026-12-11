@@ -4,6 +4,7 @@ import { Box, Button, Toolbar } from '@mui/material';
 
 import { Plus } from 'iconoir-react';
 import { NavLink } from 'react-router-dom';
+import { Branch, useLeaf } from 'react-semantic-tree';
 
 import { authenticatedRoutes } from 'src/app/routes';
 import MaterializationsTable from 'src/components/tables/Materializations';
@@ -21,8 +22,10 @@ const Materializations = () => {
         headerLink: 'https://docs.estuary.dev/concepts/#materializations',
     });
 
+    const { ref } = useLeaf('New Materialization');
+
     return (
-        <>
+        <Branch label="Materializations">
             <Toolbar
                 disableGutters
                 sx={{
@@ -42,6 +45,7 @@ const Materializations = () => {
                     to={authenticatedRoutes.materializations.create.fullPath}
                 >
                     <Button
+                        ref={ref}
                         size="large"
                         startIcon={<Plus style={{ fontSize: 14 }} />}
                     >
@@ -53,7 +57,7 @@ const Materializations = () => {
             <Box sx={boxStyling}>
                 <MaterializationsTable />
             </Box>
-        </>
+        </Branch>
     );
 };
 

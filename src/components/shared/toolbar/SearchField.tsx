@@ -1,5 +1,7 @@
 import { inputBaseClasses, TextField } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 interface Props {
     label: string;
     changeHandler: React.ChangeEventHandler<
@@ -10,8 +12,10 @@ interface Props {
 }
 
 function SearchField({ label, changeHandler, id, autoFocus }: Props) {
+    const { ref } = useLeaf('Search', undefined, { focus: true });
     return (
         <TextField
+            inputRef={ref}
             id={id}
             autoFocus={autoFocus}
             label={label}

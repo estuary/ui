@@ -4,6 +4,8 @@ import { useState } from 'react';
 
 import { Grid, useMediaQuery, useTheme } from '@mui/material';
 
+import { Branch } from 'react-semantic-tree';
+
 import ConnectorCards from 'src/components/connectors/Grid/ConnectorCards';
 import ConnectorToolbar from 'src/components/connectors/Grid/ConnectorToolbar';
 import {
@@ -22,26 +24,31 @@ function ConnectorGrid({ protocolPreset }: ConnectorGridProps) {
     const [searchQuery, setSearchQuery] = useState<string | null>(null);
 
     return (
-        <Grid
-            container
-            spacing={CONNECTOR_GRID_SPACING}
-            columns={CONNECTOR_GRID_COLUMNS}
-            paddingRight={2}
-            margin="auto"
+        <Branch
+            label="Connector Selection"
+            metadata={{ protocol: protocolPreset ?? 'all' }}
         >
-            <Grid size={{ xs: 12 }}>
-                <ConnectorToolbar
-                    belowMd={belowMd}
-                    gridSpacing={2}
-                    setSearchQuery={setSearchQuery}
+            <Grid
+                container
+                spacing={CONNECTOR_GRID_SPACING}
+                columns={CONNECTOR_GRID_COLUMNS}
+                paddingRight={2}
+                margin="auto"
+            >
+                <Grid size={{ xs: 12 }}>
+                    <ConnectorToolbar
+                        belowMd={belowMd}
+                        gridSpacing={2}
+                        setSearchQuery={setSearchQuery}
+                    />
+                </Grid>
+
+                <ConnectorCards
+                    protocol={protocolPreset ?? null}
+                    searchQuery={searchQuery}
                 />
             </Grid>
-
-            <ConnectorCards
-                protocol={protocolPreset ?? null}
-                searchQuery={searchQuery}
-            />
-        </Grid>
+        </Branch>
     );
 }
 

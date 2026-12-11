@@ -4,6 +4,7 @@ import type { SelectableTableStore } from 'src/stores/Tables/Store';
 import { Button } from '@mui/material';
 
 import { useNavigate } from 'react-router';
+import { useLeaf } from 'react-semantic-tree';
 
 import { authenticatedRoutes } from 'src/app/routes';
 import { useZustandStore } from 'src/context/Zustand/provider';
@@ -30,6 +31,9 @@ function Materialize({ selectableTableStoreName }: Props) {
         SelectableTableStore['selected']
     >(selectableTableStoreName, selectableTableStoreSelectors.selected.get);
 
+    const { ref } = useLeaf('Materialize', {
+        selectedCount: selectedRows.size,
+    });
     const hasSelections = selectedRows.size > 0;
 
     const handlers = {
@@ -56,6 +60,7 @@ function Materialize({ selectableTableStoreName }: Props) {
 
     return (
         <Button
+            ref={ref}
             variant="outlined"
             disabled={!hasSelections}
             onClick={handlers.materialize}

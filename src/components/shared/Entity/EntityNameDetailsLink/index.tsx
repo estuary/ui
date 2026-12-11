@@ -12,6 +12,8 @@ function EntityNameDetailsLink({
 }: ViewDetailsProps) {
     const link = (
         <LinkWrapper
+            semanticLabel="View Details"
+            catalogName={name}
             newWindow={newWindow}
             ariaLabel={`View details of ${name}`}
             link={path}

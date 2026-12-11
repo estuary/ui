@@ -2,18 +2,24 @@ import type { ServerErrorDialogProps } from 'src/components/shared/Entity/Detail
 
 import { useState } from 'react';
 
-import { Box, Button, Dialog, DialogContent, useTheme } from '@mui/material';
+import { Box, Button, DialogContent, useTheme } from '@mui/material';
 
 import { Expand } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import ServerErrorDetail from 'src/components/shared/Alerts/ServerErrorDetails';
 import DialogTitleWithClose from 'src/components/shared/Dialog/TitleWithClose';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import { defaultOutline } from 'src/context/Theme';
 
 function ServerErrorDialog({
     datum,
     detail: { dataVal },
 }: ServerErrorDialogProps) {
+    const { ref } = useLeaf('Expand Alert Details', {
+        alertType: datum.alertType,
+    });
+
     const theme = useTheme();
 
     const [open, setOpen] = useState(false);
@@ -30,6 +36,7 @@ function ServerErrorDialog({
     return (
         <>
             <Button
+                ref={ref}
                 onClick={() => setOpen(true)}
                 variant="contained"
                 sx={{
@@ -41,7 +48,13 @@ function ServerErrorDialog({
             >
                 <Expand />
             </Button>
-            <Dialog open={open} fullWidth maxWidth="lg" onClose={closeDialog}>
+            <Dialog
+                semantic={{ label: 'Alert Details' }}
+                open={open}
+                fullWidth
+                maxWidth="lg"
+                onClose={closeDialog}
+            >
                 <DialogTitleWithClose
                     id={`alert-details-${datum.firedAt}_${datum.alertType}`}
                     onClose={closeDialog}

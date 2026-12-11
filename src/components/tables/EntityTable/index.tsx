@@ -19,6 +19,7 @@ import {
 
 import { debounce } from 'lodash';
 import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 import { useEffectOnce, useUnmount } from 'react-use';
 
 import EntityTableBody from 'src/components/tables/EntityTable/TableBody';
@@ -63,7 +64,13 @@ function EntityTable({
     tableAriaLabelKey,
 }: EntityTableProps) {
     const isFiltering = useRef(Boolean(searchQuery));
-    const searchTextField = useRef<HTMLInputElement>(null);
+    const searchTextField = useRef<HTMLInputElement | null>(null);
+
+    const { ref } = useLeaf(
+        'Search',
+        { hasQuery: Boolean(searchQuery) },
+        { focus: true }
+    );
 
     const intl = useIntl();
 
@@ -268,7 +275,12 @@ function EntityTable({
                             ) : null}
                             {hideFilter ? null : (
                                 <TextField
-                                    inputRef={searchTextField}
+                                    inputRef={(
+                                        element: HTMLInputElement | null
+                                    ) => {
+                                        searchTextField.current = element;
+                                        ref(element);
+                                    }}
                                     // TODO (table filtering)
                                     // Should leverage TablePrefixes setting in the search hook here
                                     //  could handle by somehow tying the search to the actual input
