@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { Button, Stack, Typography } from '@mui/material';
 
 import { Refresh } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import HydrationError from 'src/components/collection/DataPreview/HydrationError';
 import ListView from 'src/components/collection/DataPreview/ListView';
@@ -37,6 +38,8 @@ interface Props {
 // }
 
 export function DataPreview({ collectionName }: Props) {
+    const { ref } = useLeaf('Refresh Data Preview');
+
     const isDerivation = useIsCollectionDerivation();
 
     const { error: tenantHidesError, hide } =
@@ -92,6 +95,7 @@ export function DataPreview({ collectionName }: Props) {
                     <Typography component="span">Data Preview</Typography>
 
                     <Button
+                        ref={ref}
                         variant="text"
                         startIcon={<Refresh style={{ fontSize: 12 }} />}
                         onClick={() => journalData.refresh()}

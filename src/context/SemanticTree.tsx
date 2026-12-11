@@ -87,9 +87,9 @@ const adapter = (
 const events = {
     click: true,
     mount: false,
-    hover: true,
+    hover: false,
     focus: false,
-    visible: true,
+    visible: false,
 };
 
 export function PageViewTracker() {

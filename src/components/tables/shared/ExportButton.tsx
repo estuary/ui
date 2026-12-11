@@ -3,6 +3,7 @@ import type { Columns } from 'react-csv-downloader/dist/esm/lib/csv';
 import { Button } from '@mui/material';
 
 import CsvDownload from 'react-csv-downloader';
+import { useLeaf } from 'react-semantic-tree';
 
 import {
     generateFileName,
@@ -17,6 +18,7 @@ interface Props {
 }
 
 function ExportButton({ columns, disabled, generateExport, fileName }: Props) {
+    const { ref } = useLeaf('Download CSV');
     return (
         <CsvDownload
             columns={columns}
@@ -26,6 +28,7 @@ function ExportButton({ columns, disabled, generateExport, fileName }: Props) {
             filename={generateFileName(fileName)}
         >
             <Button
+                ref={ref}
                 disabled={disabled}
                 variant="outlined"
                 sx={{ whiteSpace: 'nowrap' }}

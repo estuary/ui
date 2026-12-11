@@ -1,4 +1,6 @@
+import type { ChipProps } from '@mui/material';
 import type { ChangeEvent } from 'react';
+import type { JsonObject } from 'react-semantic-tree';
 import type {
     BindingCounts,
     BindingsFilterState,
@@ -20,6 +22,7 @@ import {
 
 import { Search, Xmark } from 'iconoir-react';
 import { debounce } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 import { useUnmount } from 'react-use';
 
 import { diminishedTextColor } from 'src/context/Theme';
@@ -55,12 +58,26 @@ interface Props {
     ) => void;
 }
 
+function SemanticChip({
+    semantic,
+    ...props
+}: ChipProps & {
+    semantic: { label: string; metadata?: JsonObject };
+}) {
+    const { ref } = useLeaf(semantic.label, semantic.metadata);
+    return <Chip {...props} ref={ref} />;
+}
+
 export function BindingsToolbar({
     counts,
     filter,
     searchLabel,
     setFilter,
 }: Props) {
+    const { ref: filterBindingsRef } = useLeaf('Filter Bindings');
+
+    const { ref: clearBindingFilterRef } = useLeaf('Clear Binding Filter');
+
     const theme = useTheme();
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -122,6 +139,7 @@ export function BindingsToolbar({
             }}
         >
             <TextField
+                ref={filterBindingsRef}
                 defaultValue={filter.query}
                 id="bindings-table-search"
                 inputRef={inputRef}
@@ -148,6 +166,7 @@ export function BindingsToolbar({
                         endAdornment: hasQuery ? (
                             <InputAdornment position="end">
                                 <IconButton
+                                    ref={clearBindingFilterRef}
                                     aria-label="Clear search"
                                     edge="end"
                                     onClick={handleClear}
@@ -176,7 +195,11 @@ export function BindingsToolbar({
             />
 
             {FILTERS.map(({ value, label }) => (
-                <Chip
+                <SemanticChip
+                    semantic={{
+                        label: 'Filter Binding Status',
+                        metadata: { status: value },
+                    }}
                     key={value}
                     color={filter.status === value ? 'primary' : 'default'}
                     label={`${label}  ${counts[value === 'all' ? 'all' : value]}`}

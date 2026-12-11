@@ -4,9 +4,12 @@ import { Link, useMediaQuery, useTheme } from '@mui/material';
 
 import { OpenNewWindow } from 'iconoir-react';
 import { Link as ReactRouterLink } from 'react-router-dom';
+import { useLeaf } from 'react-semantic-tree';
 
 interface Props extends BaseComponentProps {
     link: string;
+    semanticLabel?: string;
+    catalogName?: string;
     ariaLabel?: string;
     newWindow?: boolean;
     // An anchor without Link's colour and underline, for when a larger element
@@ -14,12 +17,24 @@ interface Props extends BaseComponentProps {
     plain?: boolean;
 }
 
-function LinkWrapper({ ariaLabel, children, link, newWindow, plain }: Props) {
+function LinkWrapper({
+    ariaLabel,
+    children,
+    link,
+    newWindow,
+    plain,
+    semanticLabel = 'Open Link',
+    catalogName,
+}: Props) {
+    const { ref } = useLeaf(semanticLabel, {
+        catalogName: catalogName ?? null,
+    });
     const theme = useTheme();
     const belowMd = useMediaQuery(theme.breakpoints.down('md'));
 
     return (
         <Link
+            ref={ref}
             reloadDocument={false}
             component={ReactRouterLink}
             target={newWindow ? '_blank' : undefined}

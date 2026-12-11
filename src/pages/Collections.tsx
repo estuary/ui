@@ -4,6 +4,7 @@ import { Box, Button, Toolbar } from '@mui/material';
 
 import { Plus } from 'iconoir-react';
 import { NavLink } from 'react-router-dom';
+import { Branch, useLeaf } from 'react-semantic-tree';
 
 import { authenticatedRoutes } from 'src/app/routes';
 import CollectionsTable from 'src/components/tables/Collections';
@@ -21,8 +22,10 @@ const Collections = () => {
         headerLink: 'https://docs.estuary.dev/concepts/#collections',
     });
 
+    const { ref } = useLeaf('New Transformation');
+
     return (
-        <>
+        <Branch label="Collections" metadata={{ entityType: 'collection' }}>
             <Toolbar
                 disableGutters
                 sx={{
@@ -42,6 +45,7 @@ const Collections = () => {
                     to={authenticatedRoutes.collections.create.new.fullPath}
                 >
                     <Button
+                        ref={ref}
                         size="large"
                         startIcon={<Plus style={{ fontSize: 14 }} />}
                     >
@@ -52,7 +56,7 @@ const Collections = () => {
             <Box sx={boxStyling}>
                 <CollectionsTable />
             </Box>
-        </>
+        </Branch>
     );
 };
 

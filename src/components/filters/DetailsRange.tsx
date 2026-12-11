@@ -7,6 +7,7 @@ import { Button, Menu, MenuItem, Stack, Typography } from '@mui/material';
 import { useShallow } from 'zustand/react/shallow';
 
 import { Calendar } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { DataGrains } from 'src/components/graphs/types';
 import { cardHeaderSx, linkButtonSx } from 'src/context/Theme';
@@ -29,6 +30,8 @@ const rangeOptions: (DataByHourRange & { label: string })[] = [
 ];
 
 function DetailsRange() {
+    const { ref: openUsageRangeRef } = useLeaf('Open Usage Range');
+
     const [range, setRange] = useDetailsUsageStore(
         useShallow((store) => [store.range, store.setRange])
     );
@@ -57,6 +60,7 @@ function DetailsRange() {
             </Typography>
 
             <Button
+                ref={openUsageRangeRef}
                 id="hourly-usage-filter-selector-button"
                 aria-controls={
                     open ? 'hourly-usage-filter-selector-menu' : undefined

@@ -1,3 +1,5 @@
+import type { ListItemButtonProps } from '@mui/material';
+
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -10,6 +12,7 @@ import {
 } from '@mui/material';
 
 import { findIndex } from 'lodash';
+import { Branch, useLeaf } from 'react-semantic-tree';
 
 import { DataGridRowSkeleton } from 'src/components/collection/CollectionSkeletons';
 import { formatDate } from 'src/components/shared/Entity/Details/History/shared';
@@ -19,6 +22,11 @@ import { useHistoryDiffQueries } from 'src/hooks/useHistoryDiffQueries';
 import useScrollIntoView from 'src/hooks/useScrollIntoView';
 import { BASE_ERROR } from 'src/services/supabase';
 import { hasLength } from 'src/utils/misc-utils';
+
+function PublicationButton(props: ListItemButtonProps<'li'>) {
+    const { ref } = useLeaf('Select Publication');
+    return <ListItemButton {...props} component="li" ref={ref} />;
+}
 
 function PublicationList() {
     const theme = useTheme();
@@ -127,56 +135,61 @@ function PublicationList() {
                             selectedPublication === publication.pub_id;
 
                         return (
-                            <ListItemButton
-                                component="li"
+                            <Branch
                                 key={`history-timeline-${publication.pub_id}`}
-                                onClick={() => {
-                                    setSelectedPublication(publication.pub_id);
-                                }}
-                                selected={selected}
+                                metadata={{ publicationId: publication.pub_id }}
                             >
-                                <ListItemText
-                                    ref={
-                                        selected &&
-                                        !stopScrollingIntoView.current
-                                            ? scrollToTarget
-                                            : undefined
-                                    }
+                                <PublicationButton
+                                    onClick={() => {
+                                        setSelectedPublication(
+                                            publication.pub_id
+                                        );
+                                    }}
+                                    selected={selected}
                                 >
-                                    <Stack component="span">
-                                        <Typography
-                                            component="span"
-                                            variant={
-                                                selected
-                                                    ? 'subtitle2'
-                                                    : undefined
-                                            }
-                                        >
-                                            {formatDate(
-                                                publication.published_at
-                                            )}
-                                        </Typography>
-                                        <Typography
-                                            component="span"
-                                            variant="caption"
-                                        >
-                                            {publication.detail}
-                                        </Typography>
-                                        <Typography
-                                            component="span"
-                                            variant="caption"
-                                        >
-                                            {publication.user_email}
-                                        </Typography>
-                                        <Typography
-                                            component="span"
-                                            variant="caption"
-                                        >
-                                            {publication.pub_id}
-                                        </Typography>
-                                    </Stack>
-                                </ListItemText>
-                            </ListItemButton>
+                                    <ListItemText
+                                        ref={
+                                            selected &&
+                                            !stopScrollingIntoView.current
+                                                ? scrollToTarget
+                                                : undefined
+                                        }
+                                    >
+                                        <Stack component="span">
+                                            <Typography
+                                                component="span"
+                                                variant={
+                                                    selected
+                                                        ? 'subtitle2'
+                                                        : undefined
+                                                }
+                                            >
+                                                {formatDate(
+                                                    publication.published_at
+                                                )}
+                                            </Typography>
+                                            <Typography
+                                                component="span"
+                                                variant="caption"
+                                            >
+                                                {publication.detail}
+                                            </Typography>
+                                            <Typography
+                                                component="span"
+                                                variant="caption"
+                                            >
+                                                {publication.user_email}
+                                            </Typography>
+                                            <Typography
+                                                component="span"
+                                                variant="caption"
+                                            >
+                                                {publication.pub_id}
+                                            </Typography>
+                                        </Stack>
+                                    </ListItemText>
+                                </PublicationButton>
+                            </Branch>
                         );
                     })}
                 </List>

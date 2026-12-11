@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Button, Dialog } from '@mui/material';
 
 import { useIntl } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import GroupedProgressDialog from 'src/components/tables/RowActions/GroupedProgressDialog';
 import { useConfirmationModalContext } from 'src/context/Confirmation';
@@ -47,6 +48,7 @@ function GroupedRowActionButton({
         selectableTableStoreSelectors.actionSettings.reset
     );
 
+    const { ref } = useLeaf(message, { selectedCount: selectedRows.size });
     const hasSelections = selectedRows.size > 0;
 
     const handlers = {
@@ -85,7 +87,9 @@ function GroupedRowActionButton({
 
     return (
         <>
-            <Button onClick={() => handlers.action()}>{message}</Button>
+            <Button ref={ref} onClick={() => handlers.action()}>
+                {message}
+            </Button>
 
             <Dialog open={showProgress} maxWidth="md">
                 {targets.length > 0 ? (

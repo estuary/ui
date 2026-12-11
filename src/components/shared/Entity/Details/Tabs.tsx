@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
 import { useSearchParams } from 'react-router-dom';
+import { useLeaf } from 'react-semantic-tree';
 
 import AlertsAreActiveBadge from 'src/components/shared/AlertsAreActiveBadge';
 import NavigationTabs from 'src/components/shared/NavigationTabs';
@@ -10,6 +11,11 @@ import useGlobalSearchParams, {
 } from 'src/hooks/searchParams/useGlobalSearchParams';
 
 function DetailTabs() {
+    const { ref: overviewRef } = useLeaf('Overview');
+    const { ref: alertsRef } = useLeaf('Alerts');
+    const { ref: specRef } = useLeaf('Spec');
+    const { ref: historyRef } = useLeaf('History');
+    const { ref: opsRef } = useLeaf('Ops');
     const catalogName = useGlobalSearchParams(GlobalSearchParams.CATALOG_NAME);
 
     const shouldShowLogs = useEntityShouldShowLogs();
@@ -31,6 +37,7 @@ function DetailTabs() {
             {
                 label: 'Overview',
                 path: 'overview',
+                ref: overviewRef,
             },
             {
                 Wrapper: AlertsAreActiveBadge,
@@ -39,14 +46,17 @@ function DetailTabs() {
                 },
                 label: 'Alerts',
                 path: 'alerts',
+                ref: alertsRef,
             },
             {
                 label: 'Spec',
                 path: 'spec',
+                ref: specRef,
             },
             {
                 label: 'History',
                 path: 'history',
+                ref: historyRef,
             },
         ];
 
@@ -54,11 +64,20 @@ function DetailTabs() {
             response.push({
                 label: 'Logs',
                 path: 'ops',
+                ref: opsRef,
             });
         }
 
         return response;
-    }, [catalogName, shouldShowLogs]);
+    }, [
+        catalogName,
+        shouldShowLogs,
+        overviewRef,
+        alertsRef,
+        specRef,
+        historyRef,
+        opsRef,
+    ]);
 
     return <NavigationTabs tabs={tabProps} getPath={getPath} />;
 }

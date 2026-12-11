@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 
 import { Calendar } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import {
     DateFilterOption,
@@ -29,6 +30,8 @@ interface Props {
 }
 
 function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
+    const { ref } = useLeaf('Open Stats Range');
+
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
 
@@ -70,6 +73,7 @@ function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
             </Typography>
 
             <Button
+                ref={ref}
                 id="stat-filter-selector-button"
                 aria-controls={open ? 'stat-filter-selector-menu' : undefined}
                 aria-haspopup="true"

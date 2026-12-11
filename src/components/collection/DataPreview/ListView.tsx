@@ -1,3 +1,4 @@
+import type { ListItemButtonProps } from '@mui/material';
 import type { JournalRecord } from 'src/hooks/journals/types';
 import type { useJournalData } from 'src/hooks/journals/useJournalData';
 import type { LiveSpecsQuery_details } from 'src/hooks/useLiveSpecs';
@@ -18,6 +19,7 @@ import { globalStateClasses } from '@mui/utils';
 import { Editor } from '@monaco-editor/react';
 import { JsonPointer } from 'json-ptr';
 import { isEmpty } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import { EditorResizeWrapper } from 'src/components/editor/EditorResizeWrapper';
 import ListAndDetails from 'src/components/editor/ListAndDetails';
@@ -34,6 +36,12 @@ const LIST_VIEW_HEIGHT = 425;
 interface PreviewJsonModeProps {
     spec: LiveSpecsQuery_details;
     journalData: ReturnType<typeof useJournalData>;
+}
+
+// wrapping the ListItemButton because we can't call useLeaf inside rows.map() below
+function PreviewDocumentButton(props: ListItemButtonProps<'li'>) {
+    const { ref } = useLeaf('Select Preview Document');
+    return <ListItemButton {...props} component="li" ref={ref} />;
 }
 
 function ListView({
@@ -127,8 +135,7 @@ function ListView({
                                     const selected = selectedKey === row.key;
 
                                     return (
-                                        <ListItemButton
-                                            component="li"
+                                        <PreviewDocumentButton
                                             key={`data-preview-${row.key}`}
                                             selected={selected}
                                             onClick={() => {
@@ -140,7 +147,7 @@ function ListView({
                                                     {row.key}
                                                 </Typography>
                                             </ListItemText>
-                                        </ListItemButton>
+                                        </PreviewDocumentButton>
                                     );
                                 })}
                             </List>
