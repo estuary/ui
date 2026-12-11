@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { TableCell } from '@mui/material';
 
 import OutlinedToggleButtonGroup from 'src/components/shared/OutlinedToggleButtonGroup';
-import FieldActionButton from 'src/components/tables/cells/fieldSelection/FieldActionButton';
+import { FieldActionButton } from 'src/components/tables/cells/fieldSelection/FieldActionButton';
 import { TOGGLE_BUTTON_CLASS } from 'src/components/tables/cells/fieldSelection/shared';
 import { useBindingStore } from 'src/stores/Binding/Store';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
@@ -38,7 +38,7 @@ function FieldActions({ bindingUUID, field, outcome }: FieldActionsProps) {
                     bindingUUID={bindingUUID}
                     color="primary"
                     field={field}
-                    labelId="fieldSelection.table.cta.requireField"
+                    label="Require"
                     outcome={outcome}
                     selection={selection}
                     value="require"
@@ -48,7 +48,7 @@ function FieldActions({ bindingUUID, field, outcome }: FieldActionsProps) {
                     bindingUUID={bindingUUID}
                     color="primary"
                     field={field}
-                    labelId="fieldSelection.table.cta.excludeField"
+                    label="Exclude"
                     outcome={outcome}
                     selection={selection}
                     tooltipProps={{ placement: 'bottom-end' }}

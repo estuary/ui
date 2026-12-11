@@ -2,8 +2,6 @@ import type { FieldActionButtonProps } from 'src/components/tables/cells/types';
 
 import { Tooltip } from '@mui/material';
 
-import { useIntl } from 'react-intl';
-
 import OutlinedToggleButton from 'src/components/shared/buttons/OutlinedToggleButton';
 import {
     fieldOutcomeMessages,
@@ -12,7 +10,7 @@ import {
 import useOnFieldActionClick from 'src/hooks/fieldSelection/useOnFieldActionClick';
 import { useFormStateStore_isIdle } from 'src/stores/FormState/hooks';
 
-function FieldActionButton({
+export function FieldActionButton({
     bindingUUID,
     disabled,
     field,
@@ -21,7 +19,7 @@ function FieldActionButton({
     selection,
     tooltipProps,
     ...props
-}: Omit<FieldActionButtonProps, 'labelId'> & { label: string }) {
+}: FieldActionButtonProps) {
     const formIdle = useFormStateStore_isIdle();
 
     const updateSingleSelection = useOnFieldActionClick(bindingUUID, field);
@@ -68,20 +66,5 @@ function FieldActionButton({
         >
             {label}
         </OutlinedToggleButton>
-    );
-}
-
-/** @deprecated Prefer the named `FieldActionButton` export */
-export default function FieldActionButtonWrapper({
-    labelId,
-    ...props
-}: FieldActionButtonProps) {
-    const intl = useIntl();
-
-    return (
-        <FieldActionButton
-            {...props}
-            label={intl.formatMessage({ id: labelId })}
-        />
     );
 }

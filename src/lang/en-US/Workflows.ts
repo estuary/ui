@@ -55,8 +55,6 @@ export const Workflows: Record<string, string> = {
 
     'fieldSelection.error.serverUpdateFailed': `Field selection update failed`,
 
-    'fieldSelection.table.cta.excludeField': `Exclude`,
-    'fieldSelection.table.cta.requireField': `Require`,
     'fieldSelection.table.empty.header': `No information found`,
     'fieldSelection.table.empty.message': `Click "Refresh" to evaluate the fields of the source collection.`,
     'fieldSelection.table.noDraft.message': `Click "Next" at the top of the page to add this binding to the draft.`,
