@@ -1,4 +1,3 @@
-import type { ConnectorCardsProps } from 'src/components/connectors/Grid/types';
 import type {
     ConnectorProto,
     ConnectorsGridQuery,
@@ -13,7 +12,6 @@ import { FormattedMessage } from 'react-intl';
 import { useQuery } from 'urql';
 
 import { CONNECTORS_QUERY } from 'src/api/gql/connectors';
-import Card from 'src/components/connectors/Grid/cards/Card';
 import ConnectorRequestCard from 'src/components/connectors/Grid/cards/ConnectorRequestCard';
 import Detail from 'src/components/connectors/Grid/cards/Detail';
 import LegacyCard from 'src/components/connectors/Grid/cards/LegacyCard';
@@ -61,8 +59,12 @@ const getSortedNodes = (edges: RawConnectorEdges): ConnectorNode[] => {
     return groupRecommendedAlphaSort(nodes);
 };
 
+interface ConnectorCardsProps {
+    protocol: string | null;
+    searchQuery: string | null;
+}
+
 export default function ConnectorCards({
-    condensed,
     protocol,
     searchQuery,
 }: ConnectorCardsProps) {
@@ -102,12 +104,6 @@ export default function ConnectorCards({
         );
     }, [queryData, searchQuery]);
 
-    const RequestCard = condensed ? (
-        <div key="connector-tile-request" />
-    ) : (
-        <ConnectorRequestCard key="connector-tile-request" />
-    );
-
     const primaryCtaClick = (
         entityType: EntityWithCreateWorkflow,
         imagePath: string
@@ -131,7 +127,7 @@ export default function ConnectorCards({
     }, [selectData, fetching, error?.message]);
 
     if (fetching || tableState.status === TableStatuses.LOADING) {
-        return <ConnectorSkeleton condensed={condensed} />;
+        return <ConnectorSkeleton />;
     }
 
     if (!hasLength(selectData)) {
@@ -172,7 +168,6 @@ export default function ConnectorCards({
             {selectData
                 .map((node) => {
                     const { defaultSpec } = node;
-                    const ConnectorCard = condensed ? Card : LegacyCard;
                     const entityType = defaultSpec.protocol;
 
                     // TODO (GQL:connector) how to better handle with typing?
@@ -181,7 +176,7 @@ export default function ConnectorCards({
                     }
 
                     return (
-                        <ConnectorCard
+                        <LegacyCard
                             key={`connector-card-${node.id}`}
                             clickHandler={() =>
                                 primaryCtaClick(
@@ -196,22 +191,12 @@ export default function ConnectorCards({
                             entityType={entityType}
                             recommended={node.recommended}
                             Detail={<Detail content={node.detail ?? ''} />}
-                            Logo={
-                                <Logo
-                                    imageSrc={node.logoUrl ?? ''}
-                                    maxHeight={condensed ? '100%' : undefined}
-                                />
-                            }
-                            Title={
-                                <Title
-                                    content={node.title ?? ''}
-                                    marginBottom={condensed ? '4px' : undefined}
-                                />
-                            }
+                            Logo={<Logo imageSrc={node.logoUrl ?? ''} />}
+                            Title={<Title content={node.title ?? ''} />}
                         />
                     );
                 })
-                .concat(RequestCard)}
+                .concat(<ConnectorRequestCard key="connector-tile-request" />)}
         </>
     );
 }

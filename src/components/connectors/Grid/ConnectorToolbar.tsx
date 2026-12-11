@@ -1,8 +1,10 @@
-import type { ChangeEvent, SyntheticEvent } from 'react';
 import type {
-    ConnectorToolbarProps,
-    ProtocolOption,
-} from 'src/components/connectors/Grid/types';
+    ChangeEvent,
+    Dispatch,
+    SetStateAction,
+    SyntheticEvent,
+} from 'react';
+import type { Entity } from 'src/types';
 
 import { useRef } from 'react';
 import useConstant from 'use-constant';
@@ -16,6 +18,19 @@ import { useUnmount } from 'react-use';
 import AutocompletedField from 'src/components/shared/toolbar/AutocompletedField';
 import SearchField from 'src/components/shared/toolbar/SearchField';
 import { fireGtmEvent } from 'src/services/gtm';
+
+interface ConnectorToolbarProps {
+    belowMd: boolean;
+    gridSpacing: number;
+    hideProtocol?: boolean;
+    setProtocol: Dispatch<SetStateAction<string | null>>;
+    setSearchQuery: Dispatch<SetStateAction<string | null>>;
+}
+
+interface ProtocolOption {
+    protocol: Entity | null;
+    message: string;
+}
 
 function ConnectorToolbar({
     belowMd,
