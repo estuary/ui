@@ -1,14 +1,11 @@
 import type {
-    PublicationSpecsExt_PubIds,
-    PublicationSpecsExt_Spec,
-} from 'src/api/publicationSpecsExt';
-import type {
-    usePublicationSpecsExt_DiffViewer,
-    usePublicationSpecsExt_History,
-} from 'src/hooks/usePublicationSpecsExt';
+    PublicationHistoryItem,
+    usePublicationHistory,
+    usePublicationSpecs,
+} from 'src/api/gql/publicationHistory';
 
 type UseHistoryDiffFindFunction = (
-    publication: PublicationSpecsExt_Spec | PublicationSpecsExt_PubIds
+    publication: PublicationHistoryItem
 ) => boolean;
 
 export interface UseHistoryDiffFindResponse {
@@ -16,8 +13,8 @@ export interface UseHistoryDiffFindResponse {
     originalPubId: string | null;
     modifiedPubId: string | null;
 
-    pubSpecs: ReturnType<typeof usePublicationSpecsExt_DiffViewer>;
-    pubHistory: ReturnType<typeof usePublicationSpecsExt_History>;
+    pubSpecs: ReturnType<typeof usePublicationSpecs>;
+    pubHistory: ReturnType<typeof usePublicationHistory>;
 
     findModifiedPublication: UseHistoryDiffFindFunction;
     findOriginalPublication: UseHistoryDiffFindFunction;

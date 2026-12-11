@@ -138,6 +138,9 @@ export function UrqlConfigProvider({ children }: BaseComponentProps) {
                         FieldProvenance: (_data) => null,
                         InviteLink: (_data) => null,
                         LiveSpecRef: (_data) => null,
+                        // Has no catalog name, and one publication can
+                        // change several specs
+                        SpecPublicationHistoryItem: (_data) => null,
                         PrefixRef: (_data) => null,
                         Secret: (_data) => null,
                         RefreshTokenInfo: (_data) => null,

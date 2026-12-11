@@ -1,18 +1,11 @@
 import { useCallback, useMemo } from 'react';
 
-import { usePostHog } from '@posthog/react';
-import { useSnackbar } from 'notistack';
 import { useNavigate } from 'react-router-dom';
 
-import { getLiveSpecIdByPublication } from 'src/api/publicationSpecsExt';
 import { authenticatedRoutes } from 'src/app/routes';
-import {
-    useEditorStore_catalogName,
-    useEditorStore_pubId,
-} from 'src/components/editor/Store/hooks';
+import { useEditorStore_catalogName } from 'src/components/editor/Store/hooks';
 import useBaseEntityStoreReset from 'src/components/shared/Entity/hooks/useBaseEntityStoreReset';
 import { useEntityType } from 'src/context/EntityContext';
-import { GlobalSearchParams } from 'src/hooks/searchParams/useGlobalSearchParams';
 import useDetailsNavigator from 'src/hooks/useDetailsNavigator';
 import { logRocketConsole, logRocketEvent } from 'src/services/shared';
 import {
@@ -21,14 +14,11 @@ import {
 } from 'src/stores/FormState/hooks';
 import { FormStatus } from 'src/stores/FormState/types';
 import { useWorkflowStore } from 'src/stores/Workflow/Store';
-import { getPathWithParams, hasLength } from 'src/utils/misc-utils';
-import { snackbarSettings } from 'src/utils/notification-utils';
+import { hasLength } from 'src/utils/misc-utils';
 
 type RouteHandler = (customRoute?: string) => void;
 
 function useEntityWorkflowHelpers() {
-    const postHog = usePostHog();
-    const { enqueueSnackbar } = useSnackbar();
     const navigate = useNavigate();
     const entityType = useEntityType();
 
@@ -36,7 +26,6 @@ function useEntityWorkflowHelpers() {
     const baseEntityStoreReset = useBaseEntityStoreReset();
 
     // Draft Editor Store
-    const pubId = useEditorStore_pubId();
     const catalogName = useEditorStore_catalogName();
 
     // Form State Store
@@ -114,35 +103,7 @@ function useEntityWorkflowHelpers() {
         [exit, setFormState, exitWhenLogsClose]
     );
 
-    const materializeCollections = useCallback(async () => {
-        // Go fetch the live spec that we want to materialize
-        const liveSpecResponse = await getLiveSpecIdByPublication(
-            pubId,
-            catalogName
-        );
-
-        const liveSpecId = liveSpecResponse.data?.[0]?.live_spec_id;
-
-        if (!liveSpecId) {
-            enqueueSnackbar(
-                'Unable to fetch the proper details to materialize. Try again.',
-                { ...snackbarSettings, variant: 'error' }
-            );
-            logRocketEvent('Capture_Materialize', { status: 'failure' });
-            postHog.capture('Capture_Materialize', { status: 'failure' });
-        } else {
-            logRocketEvent('Capture_Materialize', { status: 'success' });
-            postHog.capture('Capture_Materialize', { status: 'success' });
-            exit(
-                getPathWithParams(
-                    authenticatedRoutes.materializations.create.fullPath,
-                    { [GlobalSearchParams.PREFILL_LIVE_SPEC_ID]: liveSpecId }
-                )
-            );
-        }
-    }, [catalogName, enqueueSnackbar, exit, postHog, pubId]);
-
-    return { callFailed, closeLogs, exit, materializeCollections, resetState };
+    return { callFailed, closeLogs, exit, resetState };
 }
 
 export default useEntityWorkflowHelpers;
