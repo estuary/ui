@@ -2,7 +2,7 @@ import type { Transform_Shuffle } from 'src/types';
 
 type DerivationLanguage = 'sql' | 'typescript';
 
-export type DerivationAttribute = 'transform' | 'migration';
+type DerivationAttribute = 'transform' | 'migration';
 
 export interface TransformConfig {
     filename: string;

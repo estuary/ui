@@ -41,26 +41,6 @@ export const useTransformationCreate_sourceCollections = () => {
     );
 };
 
-export const useTransformationCreate_setSourceCollections = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['setSourceCollections']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.setSourceCollections
-    );
-};
-
-export const useTransformationCreate_transformCount = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['transformCount']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.transformCount
-    );
-};
-
 export const useTransformationCreate_transformConfigs = () => {
     return useZustandStore<
         TransformCreateState,
@@ -71,161 +51,11 @@ export const useTransformationCreate_transformConfigs = () => {
     );
 };
 
-export const useTransformationCreate_addTransformConfigs = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['addTransformConfigs']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.addTransformConfigs
-    );
-};
-
-export const useTransformationCreate_updateTransformConfigs = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['updateTransformConfigs']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.updateTransformConfigs
-    );
-};
-
 export const useTransformationCreate_migrations = () => {
     return useZustandStore<
         TransformCreateState,
         TransformCreateState['migrations']
     >(TransformCreateStoreNames.TRANSFORM_CREATE, (state) => state.migrations);
-};
-
-export const useTransformationCreate_addMigrations = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['addMigrations']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.addMigrations
-    );
-};
-
-export const useTransformationCreate_shuffleKeyErrorsExist = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['shuffleKeyErrorsExist']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.shuffleKeyErrorsExist
-    );
-};
-
-export const useTransformationCreate_selectedAttribute = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['selectedAttribute']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.selectedAttribute
-    );
-};
-
-export const useTransformationCreate_setSelectedAttribute = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['setSelectedAttribute']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.setSelectedAttribute
-    );
-};
-
-export const useTransformationCreate_patchSelectedAttribute = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['patchSelectedAttribute']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.patchSelectedAttribute
-    );
-};
-
-export const useTransformationCreate_removeAttribute = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['removeAttribute']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.removeAttribute
-    );
-};
-
-export const useTransformationCreate_attributeType = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['attributeType']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.attributeType
-    );
-};
-
-export const useTransformationCreate_setAttributeType = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['setAttributeType']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.setAttributeType
-    );
-};
-
-export const useTransformationCreate_emptySQLExists = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['emptySQLExists']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.emptySQLExists
-    );
-};
-
-export const useTransformationCreate_schemaUnedited = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['schemaUnedited']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.schemaUnedited
-    );
-};
-
-export const useTransformationCreate_setSchemaUnedited = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['setSchemaUnedited']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.setSchemaUnedited
-    );
-};
-
-export const useTransformationCreate_catalogUpdating = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['catalogUpdating']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.catalogUpdating
-    );
-};
-
-export const useTransformationCreate_setCatalogUpdating = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['setCatalogUpdating']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.setCatalogUpdating
-    );
 };
 
 export const useTransformationCreate_catalogName = () => {
