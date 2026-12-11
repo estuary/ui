@@ -22,8 +22,10 @@ type SecretStorage = 'sops' | 'secrets';
 /**
  * Where the task's secrets are stored: sealed in its config with `sops`, or
  * as catalog secrets named in its `secrets` stanza. Dekaf and OAuth tasks,
- * tasks with secrets in arrays, and tasks already on sops, stay on sops. A task that already has a stanza
- * keeps it. Otherwise, secrets are used only when the flow is enabled.
+ * tasks with secrets in arrays, and tasks pinned to sops (see the endpoint
+ * config hydrator), stay on sops. A task that already has a stanza keeps it.
+ * Otherwise, secrets are used only when the flow is enabled, including for a
+ * task on sops, whose secrets move to the stanza once its config is edited.
  */
 export function useSecretStorage(): SecretStorage {
     const dekaf = useDetailsFormStore((state) =>
