@@ -15,7 +15,6 @@ export interface CardProps {
 
 export interface LogoProps {
     imageSrc: string | null | undefined;
-    maxHeight?: string | number;
     padding?: string | number;
     unknownConnectorIconConfig?: {
         width: string | number;
@@ -25,5 +24,4 @@ export interface LogoProps {
 
 export interface MessageComponentProps {
     content: string;
-    marginBottom?: string | number;
 }

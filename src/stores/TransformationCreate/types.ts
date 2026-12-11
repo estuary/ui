@@ -2,8 +2,6 @@ import type { Transform_Shuffle } from 'src/types';
 
 type DerivationLanguage = 'sql' | 'typescript';
 
-type DerivationAttribute = 'transform' | 'migration';
-
 export interface TransformConfig {
     filename: string;
     name: string;
@@ -13,11 +11,11 @@ export interface TransformConfig {
     shuffle: Transform_Shuffle;
 }
 
-export interface TransformConfigDictionary {
+interface TransformConfigDictionary {
     [transformationId: string]: TransformConfig;
 }
 
-export interface MigrationDictionary {
+interface MigrationDictionary {
     [migrationId: string]: string;
 }
 
@@ -35,45 +33,10 @@ export interface TransformCreateState {
 
     // Transformation Config
     sourceCollections: string[];
-    setSourceCollections: (
-        value: TransformCreateState['sourceCollections']
-    ) => void;
-
-    transformCount: number;
-
     transformConfigs: TransformConfigDictionary;
-    addTransformConfigs: (configs: TransformConfig[]) => void;
-    updateTransformConfigs: (value: TransformConfigDictionary) => void;
 
     // Migration Config
     migrations: MigrationDictionary;
-    addMigrations: (configs: string[]) => void;
-
-    // Shuffle Keys
-    shuffleKeyErrorsExist: boolean;
-
-    // Misc.
-    selectedAttribute: string;
-    setSelectedAttribute: (value: string) => void;
-    patchSelectedAttribute: (value: string) => void;
-
-    removeAttribute: (value: string) => void;
-
-    attributeType: DerivationAttribute;
-    setAttributeType: (value: TransformCreateState['attributeType']) => void;
-
-    emptySQLExists: boolean;
-
-    schemaUnedited: boolean;
-    setSchemaUnedited: (value: TransformCreateState['schemaUnedited']) => void;
-
-    previewActive: boolean;
-    setPreviewActive: (value: TransformCreateState['previewActive']) => void;
-
-    catalogUpdating: boolean;
-    setCatalogUpdating: (
-        value: TransformCreateState['catalogUpdating']
-    ) => void;
 
     resetState: () => void;
 }
