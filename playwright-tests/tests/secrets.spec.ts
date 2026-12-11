@@ -120,6 +120,22 @@ const clearSecret = async (page: Page, field: Locator) =>
             .click({ timeout: 2000 });
     }).toPass({ timeout: 30000 });
 
+const expectSops = (config: any, spec: any) => {
+    expect(config.sops).toBeDefined();
+    expect(spec.secrets).toBeUndefined();
+};
+
+// A capture's draft is written before its discover, which may then fail
+const draftedCapture = async (name: string) => {
+    await expect
+        .poll(async () => (await getDraftedCapture(name))?.spec, {
+            timeout: 60000,
+        })
+        .toBeTruthy();
+
+    return (await getDraftedCapture(name))!.spec;
+};
+
 // PostgreSQL's credentials union has a `discriminator` (auth_type)
 test.describe.serial('Secrets: union with a discriminator', () => {
     test.setTimeout(240000);
@@ -631,22 +647,6 @@ test.describe.serial('Secrets: tasks that stay on sops', () => {
     // The secret field's note in the secrets flow
     const secretFieldNote = () => page.getByText(/never appears in the/);
 
-    const expectSops = (config: any, spec: any) => {
-        expect(config.sops).toBeDefined();
-        expect(spec.secrets).toBeUndefined();
-    };
-
-    // A capture's draft is written before its discover, which may then fail
-    const draftedCapture = async (name: string) => {
-        await expect
-            .poll(async () => (await getDraftedCapture(name))?.spec, {
-                timeout: 60000,
-            })
-            .toBeTruthy();
-
-        return (await getDraftedCapture(name))!.spec;
-    };
-
     test.beforeAll(async ({ browser }) => {
         ({ page, email, tenant } = await setUpPage(browser));
     });
@@ -691,8 +691,75 @@ test.describe.serial('Secrets: tasks that stay on sops', () => {
         expectSops(spec.endpoint.dekaf.config, spec);
     });
 
-    test('a task already on sops', async () => {
-        const name = `${uuid}-ingest`;
+    test('a task pinned to runtime v1', async () => {
+        const name = `${uuid}-v1`;
+        await startHelloWorldCapture(page, name);
+        await clickNext(page);
+        await publishCapture(page, `/${name}/`);
+
+        // Hello World has no secrets, so its config was written as plaintext
+        const live = (await getLiveCapture(`/${name}/`))!;
+        expect(live.spec.endpoint.connector.config.sops).toBeUndefined();
+        await publishDraftSpecs(
+            email,
+            [
+                {
+                    catalogName: `${tenant}/${name}/source-hello-world`,
+                    spec: {
+                        ...live.spec,
+                        shards: {
+                            ...live.spec.shards,
+                            flags: {
+                                ...live.spec.shards?.flags,
+                                'enable-runtime-v2': 'false',
+                            },
+                        },
+                    },
+                    specType: 'capture',
+                    expectPubId: live.lastPubId,
+                },
+            ],
+            'playwright runtime v1 capture'
+        );
+
+        await editLiveCapture(page, (await getLiveCapture(`/${name}/`))!);
+        await page
+            .getByRole('button', { name: /Endpoint Config Expand to edit/ })
+            .click();
+        await fillMessageRate(page, '7');
+        await waitForCommit(page);
+        await clickNext(page);
+
+        const spec = await draftedCapture(`/${name}/`);
+        expectSops(spec.endpoint.connector.config, spec);
+    });
+});
+
+// Editing a sops task's endpoint config means entering its secrets again, so
+// the edit stores them as catalog secrets in a `secrets` stanza instead of
+// sealing them with sops again. An unedited task keeps its sops config.
+test.describe.serial('Secrets: editing a task on sops', () => {
+    test.setTimeout(240000);
+
+    const uuid = crypto.randomUUID().split('-')[0];
+    const name = `${uuid}-ingest`;
+
+    let page: Page;
+    let email: string;
+    let tenant: string;
+
+    const token = () => textbox(page, /^Authentication token/);
+
+    const editTask = async () => {
+        await editLiveCapture(page, (await getLiveCapture(`/${name}/`))!);
+        await page
+            .getByRole('button', { name: /Endpoint Config Expand to edit/ })
+            .click();
+    };
+
+    test.beforeAll(async ({ browser }) => {
+        ({ page, email, tenant } = await setUpPage(browser));
+
         const collection = `${tenant}/${name}/webhook-data`;
         // Encrypted with the local stack's test age key
         const config = JSON.parse(
@@ -741,7 +808,12 @@ test.describe.serial('Secrets: tasks that stay on sops', () => {
                         },
                         bindings: [
                             {
-                                resource: { path: '/webhook-data' },
+                                // With `stream`, discovery matches this
+                                // binding instead of adding it again disabled
+                                resource: {
+                                    path: '/webhook-data',
+                                    stream: '/webhook-data',
+                                },
                                 target: collection,
                             },
                         ],
@@ -752,12 +824,14 @@ test.describe.serial('Secrets: tasks that stay on sops', () => {
             ],
             'playwright sops capture'
         );
+    });
 
-        await editLiveCapture(page, (await getLiveCapture(`/${name}/`))!);
-        await page
-            .getByRole('button', { name: /Endpoint Config Expand to edit/ })
-            .click();
-        await expect(secretFieldNote()).toHaveCount(0);
+    test.afterAll(async () => {
+        await deleteLiveSpecs(email, `${tenant}/${uuid}`);
+    });
+
+    test('an unedited task keeps its sops config', async () => {
+        await editTask();
 
         // Refresh writes the capture to the draft before discovering
         await page.getByRole('button', { name: 'Refresh' }).click();
@@ -766,46 +840,177 @@ test.describe.serial('Secrets: tasks that stay on sops', () => {
         expectSops(spec.endpoint.connector.config, spec);
     });
 
-    test('a task pinned to runtime v1', async () => {
-        const name = `${uuid}-v1`;
-        await startHelloWorldCapture(page, name);
-        await clickNext(page);
-        await publishCapture(page, `/${name}/`);
-
-        // Hello World has no secrets, so its config was written as plaintext
-        const live = (await getLiveCapture(`/${name}/`))!;
-        expect(live.spec.endpoint.connector.config.sops).toBeUndefined();
-        await publishDraftSpecs(
-            email,
-            [
-                {
-                    catalogName: `${tenant}/${name}/source-hello-world`,
-                    spec: {
-                        ...live.spec,
-                        shards: {
-                            ...live.spec.shards,
-                            flags: {
-                                ...live.spec.shards?.flags,
-                                'enable-runtime-v2': 'false',
-                            },
-                        },
-                    },
-                    specType: 'capture',
-                    expectPubId: live.lastPubId,
-                },
-            ],
-            'playwright runtime v1 capture'
-        );
-
-        await editLiveCapture(page, (await getLiveCapture(`/${name}/`))!);
-        await page
-            .getByRole('button', { name: /Endpoint Config Expand to edit/ })
-            .click();
-        await fillMessageRate(page, '7');
+    test('an edit stores its secrets in the stanza', async () => {
+        await expandEndpointConfig(page);
+        await token().fill('token-one');
         await waitForCommit(page);
         await clickNext(page);
 
         const spec = await draftedCapture(`/${name}/`);
+        const config = spec.endpoint.connector.config;
+        expect(config.sops).toBeUndefined();
+        expect(config.requireAuthToken).toBeUndefined();
+        expect(config.paths).toEqual(['/webhook-data']);
+        expect(Object.values(spec.secrets)).toEqual(['/requireAuthToken']);
+    });
+
+    test('once published, it loads the stored secret', async () => {
+        await publishCapture(page, `/${name}/`);
+        // The task was already live, so wait for this publication
+        await expect
+            .poll(
+                async () => (await getLiveCapture(`/${name}/`))?.spec.secrets,
+                {
+                    timeout: 120000,
+                }
+            )
+            .toBeTruthy();
+        await editTask();
+
+        await expect(token()).toHaveValue('');
+        await expect(token()).toHaveAttribute('placeholder', SECRET_IS_SET);
+        await expect(
+            page.getByRole('button', { name: 'Next', exact: true })
+        ).toBeHidden();
+    });
+});
+
+// A materialization only moves off sops when it's already on runtime v2, as
+// the stanza needs v2 and an edit shouldn't switch a live task's runtime.
+// Writes to the database configured by the postgres_* variables in .env.
+test.describe.serial('Secrets: editing a materialization on sops', () => {
+    test.skip(
+        !process.env.postgres_path,
+        'Set the postgres_* variables in .env to run'
+    );
+    test.setTimeout(240000);
+
+    const uuid = crypto.randomUUID().split('-')[0];
+
+    let page: Page;
+    let email: string;
+    let tenant: string;
+    let catalogName: string;
+
+    const password = () => textbox(page, /^Password/);
+
+    const editAndRetypePassword = async () => {
+        const live = (await getLiveTask(catalogName))!;
+        await page.goto(
+            `http://localhost:3000/materializations/edit?liveSpecId=${live.id}&lastPubId=${live.lastPubId}`
+        );
+        await page
+            .getByRole('button', { name: /Endpoint Config Expand to edit/ })
+            .click();
+        await password().fill(process.env.postgres_pass!);
+        await waitForCommit(page);
+        await clickNext(page);
+    };
+
+    // Publishes the live task with the flag set to `value`, or without it
+    const setRuntimeV2Flag = async (value: string | undefined) => {
+        // Read as text, as jsonb reorders keys, which breaks the sops MAC
+        const [row] = await query<{ spec: string; lastPubId: string }>(
+            `select spec::text as spec, last_pub_id::text as "lastPubId"
+            from live_specs where catalog_name = $1`,
+            [catalogName]
+        );
+        const live = { spec: JSON.parse(row.spec), lastPubId: row.lastPubId };
+        const { 'enable-runtime-v2': _, ...flags } =
+            live.spec.shards?.flags ?? {};
+        await publishDraftSpecs(
+            email,
+            [
+                {
+                    catalogName,
+                    spec: {
+                        ...live.spec,
+                        shards: {
+                            ...live.spec.shards,
+                            flags: value
+                                ? { ...flags, 'enable-runtime-v2': value }
+                                : flags,
+                        },
+                    },
+                    specType: 'materialization',
+                    expectPubId: live.lastPubId,
+                },
+            ],
+            'playwright runtime v2 flag'
+        );
+    };
+
+    test.beforeAll(async ({ browser }) => {
+        ({ page, email, tenant } = await setUpPage(browser));
+        catalogName = `${tenant}/${uuid}/materialize-postgres`;
+    });
+
+    test.afterAll(async () => {
+        await deleteLiveSpecs(email, `${tenant}/${uuid}`);
+    });
+
+    test('publishes on sops with the flow off', async () => {
+        const collection = await ensureSourceCollection(page, tenant);
+
+        // The flag is remembered until the next page load, which turns it on
+        await page.goto(
+            'http://localhost:3000/materializations/create?secrets=false'
+        );
+        await page
+            .getByRole('button', { name: /PostgreSQL/ })
+            .first()
+            .click();
+        await page
+            .getByRole('textbox', { name: 'Name', exact: true })
+            .fill(uuid);
+        // Waits for each field to commit, as filling them back to back left
+        // one empty by Next
+        const fields: [string, string][] = [
+            ['Address', process.env.postgres_path!],
+            ['User', process.env.postgres_user!],
+            ['Database', process.env.postgres_db!],
+            ['Password', process.env.postgres_pass!],
+        ];
+        for (const [label, value] of fields) {
+            await page
+                .getByRole('textbox', { name: label, exact: true })
+                .fill(value);
+            await waitForCommit(page);
+        }
+        await addCollection(page, collection);
+        await confirmDestinationLayout(page);
+        await page
+            .getByRole('textbox', { name: 'Table', exact: true })
+            .fill(`events_${uuid}`);
+        await waitForCommit(page);
+        await clickNext(page);
+        await publish(page, catalogName);
+
+        const { spec } = (await getLiveTask(catalogName))!;
         expectSops(spec.endpoint.connector.config, spec);
+    });
+
+    test('an edit stores its secrets in the stanza when on runtime v2', async () => {
+        await setRuntimeV2Flag('true');
+        await editAndRetypePassword();
+
+        const spec = await getDraftedSpec(uuid);
+        expect(spec.endpoint.connector.config.sops).toBeUndefined();
+        expect(spec.endpoint.connector.config.credentials).toEqual({
+            auth_type: 'UserPassword',
+        });
+        expect(Object.values(spec.secrets)).toEqual(['/credentials/password']);
+    });
+
+    test('an edit keeps it on sops when not on runtime v2', async () => {
+        await setRuntimeV2Flag(undefined);
+        const { spec: live } = (await getLiveTask(catalogName))!;
+        expect(live.shards?.flags?.['enable-runtime-v2']).toBeUndefined();
+
+        await editAndRetypePassword();
+
+        const spec = await getDraftedSpec(uuid);
+        expectSops(spec.endpoint.connector.config, spec);
+        expect(spec.shards?.flags?.['enable-runtime-v2']).toBeUndefined();
     });
 });
