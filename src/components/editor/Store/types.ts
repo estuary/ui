@@ -35,9 +35,6 @@ export interface EditorStoreState<T> {
         newVal: EditorStoreState<T>['discoveredDraftId']
     ) => void;
 
-    pubId: string | null;
-    setPubId: (newVal: EditorStoreState<T>['pubId']) => void;
-
     catalogName: string;
     setCatalogName: (newVal: EditorStoreState<T>['catalogName']) => void;
 

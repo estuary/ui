@@ -26,7 +26,7 @@ function PublicationList() {
     const {
         modifiedPubId,
         updateSelections,
-        pubHistory: { publications, isValidating, error },
+        pubHistory: { publications, loading, error },
     } = useHistoryDiffQueries();
 
     const stopScrollingIntoView = useRef(false);
@@ -54,14 +54,14 @@ function PublicationList() {
         ) {
             // If there is nothing in the URL then go ahead and
             //  default to the newest publication we got back
-            setSelectedPublication(publications[0].pub_id);
+            setSelectedPublication(publications[0].publicationId);
         }
     }, [publications, selectedPublication]);
 
     useEffect(() => {
         if (publications) {
             const currIndex = findIndex(publications, {
-                pub_id: selectedPublication,
+                publicationId: selectedPublication,
             });
 
             if (currIndex > -1) {
@@ -69,7 +69,7 @@ function PublicationList() {
                 //  most recent publication (Q2 2025)
                 updateSelections({
                     modifiedPubId: selectedPublication,
-                    originalPubId: publications[currIndex + 1]?.pub_id,
+                    originalPubId: publications[currIndex + 1]?.publicationId,
                 });
             }
         }
@@ -88,7 +88,7 @@ function PublicationList() {
                 Changes
             </Typography>
 
-            {isValidating ? (
+            {loading ? (
                 <List>
                     <DataGridRowSkeleton opacity={0.75} showBorder />
 
@@ -124,14 +124,16 @@ function PublicationList() {
                 >
                     {publications?.map((publication, index) => {
                         const selected =
-                            selectedPublication === publication.pub_id;
+                            selectedPublication === publication.publicationId;
 
                         return (
                             <ListItemButton
                                 component="li"
-                                key={`history-timeline-${publication.pub_id}`}
+                                key={`history-timeline-${publication.publicationId}`}
                                 onClick={() => {
-                                    setSelectedPublication(publication.pub_id);
+                                    setSelectedPublication(
+                                        publication.publicationId
+                                    );
                                 }}
                                 selected={selected}
                             >
@@ -153,7 +155,7 @@ function PublicationList() {
                                             }
                                         >
                                             {formatDate(
-                                                publication.published_at
+                                                publication.publishedAt
                                             )}
                                         </Typography>
                                         <Typography
@@ -166,13 +168,13 @@ function PublicationList() {
                                             component="span"
                                             variant="caption"
                                         >
-                                            {publication.user_email}
+                                            {publication.userEmail}
                                         </Typography>
                                         <Typography
                                             component="span"
                                             variant="caption"
                                         >
-                                            {publication.pub_id}
+                                            {publication.publicationId}
                                         </Typography>
                                     </Stack>
                                 </ListItemText>
