@@ -20,6 +20,7 @@ import {
     DateFilterOption,
     statsFilterLabels,
 } from 'src/components/filters/Date/FilterOption';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import { useZustandStore } from 'src/context/Zustand/provider';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
 
@@ -90,6 +91,7 @@ function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
             </Button>
 
             <Menu
+                slotProps={{ paper: { component: SemanticMenuSurface } }}
                 id="stat-filter-selector-menu"
                 anchorEl={anchorEl}
                 open={open}

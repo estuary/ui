@@ -24,7 +24,10 @@ function ConnectorGrid({ protocolPreset }: ConnectorGridProps) {
     const [searchQuery, setSearchQuery] = useState<string | null>(null);
 
     return (
-        <Branch label="Connector Selection">
+        <Branch
+            label="Connector Selection"
+            metadata={{ protocol: protocolPreset ?? 'all' }}
+        >
             <Grid
                 container
                 spacing={CONNECTOR_GRID_SPACING}

@@ -10,6 +10,7 @@ import { Calendar } from 'iconoir-react';
 import { useLeaf } from 'react-semantic-tree';
 
 import { DataGrains } from 'src/components/graphs/types';
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import { cardHeaderSx, linkButtonSx } from 'src/context/Theme';
 import { getRangeLabel } from 'src/services/luxon';
 import { useDetailsUsageStore } from 'src/stores/DetailsUsage/useDetailsUsageStore';
@@ -31,6 +32,39 @@ const rangeOptions: (DataByHourRange & { label: string })[] = [
 
 function DetailsRange() {
     const { ref: openUsageRangeRef } = useLeaf('Open Usage Range');
+
+    const { ref: selectUsageRangeRef } = useLeaf('Select Usage Range', {
+        hours: 6,
+    });
+
+    const { ref: selectUsageRange2Ref } = useLeaf('Select Usage Range', {
+        hours: 12,
+    });
+
+    const { ref: selectUsageRange3Ref } = useLeaf('Select Usage Range', {
+        hours: 24,
+    });
+
+    const { ref: selectUsageRange4Ref } = useLeaf('Select Usage Range', {
+        hours: 48,
+    });
+
+    const { ref: selectUsageRange5Ref } = useLeaf('Select Usage Range', {
+        days: 30,
+    });
+
+    const { ref: selectUsageRange6Ref } = useLeaf('Select Usage Range', {
+        months: 13,
+    });
+
+    const rangeRefs: Record<string, typeof selectUsageRangeRef> = {
+        [`${DataGrains.hourly}-6`]: selectUsageRangeRef,
+        [`${DataGrains.hourly}-12`]: selectUsageRange2Ref,
+        [`${DataGrains.hourly}-24`]: selectUsageRange3Ref,
+        [`${DataGrains.hourly}-48`]: selectUsageRange4Ref,
+        [`${DataGrains.daily}-30`]: selectUsageRange5Ref,
+        [`${DataGrains.monthly}-13`]: selectUsageRange6Ref,
+    };
 
     const [range, setRange] = useDetailsUsageStore(
         useShallow((store) => [store.range, store.setRange])
@@ -78,6 +112,7 @@ function DetailsRange() {
             </Button>
 
             <Menu
+                slotProps={{ paper: { component: SemanticMenuSurface } }}
                 id="hourly-usage-filter-selector-menu"
                 anchorEl={anchorEl}
                 open={open}
@@ -90,6 +125,7 @@ function DetailsRange() {
                 {rangeOptions.map(({ label, amount, grain }) => (
                     <MenuItem
                         key={`${grain}-${amount}`}
+                        ref={rangeRefs[`${grain}-${amount}`]}
                         onClick={() => handlers.setFilter({ amount, grain })}
                     >
                         {label}

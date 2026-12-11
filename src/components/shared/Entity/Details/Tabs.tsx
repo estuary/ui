@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
 import { useSearchParams } from 'react-router-dom';
-import { useLeaf } from 'react-semantic-tree';
 
 import AlertsAreActiveBadge from 'src/components/shared/AlertsAreActiveBadge';
 import NavigationTabs from 'src/components/shared/NavigationTabs';
@@ -11,11 +10,6 @@ import useGlobalSearchParams, {
 } from 'src/hooks/searchParams/useGlobalSearchParams';
 
 function DetailTabs() {
-    const { ref: overviewRef } = useLeaf('Overview');
-    const { ref: alertsRef } = useLeaf('Alerts');
-    const { ref: specRef } = useLeaf('Spec');
-    const { ref: historyRef } = useLeaf('History');
-    const { ref: opsRef } = useLeaf('Ops');
     const catalogName = useGlobalSearchParams(GlobalSearchParams.CATALOG_NAME);
 
     const shouldShowLogs = useEntityShouldShowLogs();
@@ -37,7 +31,7 @@ function DetailTabs() {
             {
                 label: 'Overview',
                 path: 'overview',
-                ref: overviewRef,
+                semanticLabel: 'Overview',
             },
             {
                 Wrapper: AlertsAreActiveBadge,
@@ -46,17 +40,17 @@ function DetailTabs() {
                 },
                 label: 'Alerts',
                 path: 'alerts',
-                ref: alertsRef,
+                semanticLabel: 'Alerts',
             },
             {
                 label: 'Spec',
                 path: 'spec',
-                ref: specRef,
+                semanticLabel: 'Spec',
             },
             {
                 label: 'History',
                 path: 'history',
-                ref: historyRef,
+                semanticLabel: 'History',
             },
         ];
 
@@ -64,20 +58,12 @@ function DetailTabs() {
             response.push({
                 label: 'Logs',
                 path: 'ops',
-                ref: opsRef,
+                semanticLabel: 'Ops',
             });
         }
 
         return response;
-    }, [
-        catalogName,
-        shouldShowLogs,
-        overviewRef,
-        alertsRef,
-        specRef,
-        historyRef,
-        opsRef,
-    ]);
+    }, [catalogName, shouldShowLogs]);
 
     return <NavigationTabs tabs={tabProps} getPath={getPath} />;
 }

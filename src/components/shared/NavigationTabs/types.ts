@@ -1,8 +1,8 @@
 import type { TabsProps } from '@mui/material';
-import type { ComponentType, Ref } from 'react';
+import type { ComponentType } from 'react';
 
 export interface NavigationTabProps<T = any> {
-    ref?: Ref<HTMLAnchorElement>;
+    semanticLabel: string;
     label: string;
     path: string;
     Wrapper?: ComponentType<React.PropsWithChildren<T>>;

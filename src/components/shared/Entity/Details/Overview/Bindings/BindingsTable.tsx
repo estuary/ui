@@ -33,7 +33,7 @@ import {
 } from '@mui/material';
 
 import { ArrowDown, EmptyPage, Search } from 'iconoir-react';
-import { Branch, useLeaf } from 'react-semantic-tree';
+import { useLeaf } from 'react-semantic-tree';
 
 import { LagCell } from 'src/components/shared/Entity/Details/Overview/Bindings/LagCell';
 import { LastDataCell } from 'src/components/shared/Entity/Details/Overview/Bindings/LastDataCell';
@@ -55,8 +55,14 @@ import {
 import useDetailsNavigator from 'src/hooks/useDetailsNavigator';
 import { BINDING_TERMS, ENTITY_SETTINGS } from 'src/settings/entity';
 
-function SemanticSortLabel(props: TableSortLabelProps) {
-    const { ref } = useLeaf('Sort');
+function SemanticSortLabel({
+    column,
+    ...props
+}: TableSortLabelProps & { column: BindingSortKey }) {
+    const { ref } = useLeaf('Sort', {
+        column,
+        direction: props.active && props.direction === 'asc' ? 'desc' : 'asc',
+    });
 
     return <TableSortLabel {...props} ref={ref} />;
 }
@@ -67,10 +73,7 @@ function SemanticTableRow({
 }: TableRowProps & {
     semantic: { label: string; metadata?: JsonObject };
 }) {
-    const { ref } = useLeaf(semantic.label, semantic.metadata, {
-        hover: false,
-        visible: false,
-    });
+    const { ref } = useLeaf(semantic.label, semantic.metadata);
     return <TableRow {...props} ref={ref} />;
 }
 
@@ -354,37 +357,24 @@ export function BindingsTable({
                                     }}
                                 >
                                     {column.sortKey ? (
-                                        <Branch
-                                            metadata={{
-                                                column: column.sortKey,
-                                                direction:
-                                                    column.sortKey ===
-                                                        sortKey &&
-                                                    sortDirection === 'asc'
-                                                        ? 'desc'
-                                                        : 'asc',
+                                        <SemanticSortLabel
+                                            column={column.sortKey}
+                                            IconComponent={ArrowDown}
+                                            active={column.sortKey === sortKey}
+                                            direction={
+                                                column.sortKey === sortKey
+                                                    ? sortDirection
+                                                    : 'asc'
+                                            }
+                                            onClick={() => {
+                                                onSortChange(
+                                                    column.sortKey as BindingSortKey
+                                                );
                                             }}
+                                            sx={sortLabelSx}
                                         >
-                                            <SemanticSortLabel
-                                                IconComponent={ArrowDown}
-                                                active={
-                                                    column.sortKey === sortKey
-                                                }
-                                                direction={
-                                                    column.sortKey === sortKey
-                                                        ? sortDirection
-                                                        : 'asc'
-                                                }
-                                                onClick={() => {
-                                                    onSortChange(
-                                                        column.sortKey as BindingSortKey
-                                                    );
-                                                }}
-                                                sx={sortLabelSx}
-                                            >
-                                                {column.header}
-                                            </SemanticSortLabel>
-                                        </Branch>
+                                            {column.header}
+                                        </SemanticSortLabel>
                                     ) : (
                                         column.header
                                     )}

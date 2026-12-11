@@ -12,7 +12,7 @@ import {
 
 import { ArrowDown } from 'iconoir-react';
 import { FormattedMessage } from 'react-intl';
-import { Branch, useLeaf } from 'react-semantic-tree';
+import { useLeaf } from 'react-semantic-tree';
 
 import { TABLE_HEADER_CELL_CLASS_PREFIX } from 'src/components/tables/EntityTable/shared';
 import {
@@ -23,8 +23,14 @@ import {
 import { QUERY_PARAM_CONNECTOR_TITLE } from 'src/services/supabase';
 import { getTableComponents } from 'src/utils/table-utils';
 
-function SemanticSortLabel(props: TableSortLabelProps) {
-    const { ref } = useLeaf('Sort');
+function SemanticSortLabel({
+    column,
+    ...props
+}: TableSortLabelProps & { column: string }) {
+    const { ref } = useLeaf('Sort', {
+        column: column === QUERY_PARAM_CONNECTOR_TITLE ? 'connector' : column,
+        direction: props.active && props.direction === 'asc' ? 'desc' : 'asc',
+    });
 
     return <TableSortLabel {...props} ref={ref} />;
 }
@@ -141,50 +147,34 @@ function EntityTableHeader({
                             {column.renderInlineHeader && !hide ? (
                                 column.renderInlineHeader(index)
                             ) : selectData && column.field && !hide ? (
-                                <Branch
-                                    metadata={{
-                                        column:
-                                            column.field ===
-                                            QUERY_PARAM_CONNECTOR_TITLE
-                                                ? 'connector'
-                                                : column.field,
-                                        direction:
-                                            enableSort &&
-                                            columnToSort === column.field &&
-                                            sortDirection === 'asc'
-                                                ? 'desc'
-                                                : 'asc',
+                                <SemanticSortLabel
+                                    column={column.field}
+                                    IconComponent={ArrowDown}
+                                    active={columnToSort === column.field}
+                                    direction={
+                                        enableSort
+                                            ? columnToSort === column.field
+                                                ? sortDirection
+                                                : 'asc'
+                                            : undefined
+                                    }
+                                    onClick={
+                                        headerClick
+                                            ? headerClick(column.field)
+                                            : undefined
+                                    }
+                                    sx={{
+                                        [`& .${tableSortLabelClasses.icon}`]: {
+                                            fontSize: 10,
+                                        },
                                     }}
                                 >
-                                    <SemanticSortLabel
-                                        IconComponent={ArrowDown}
-                                        active={columnToSort === column.field}
-                                        direction={
-                                            enableSort
-                                                ? columnToSort === column.field
-                                                    ? sortDirection
-                                                    : 'asc'
-                                                : undefined
-                                        }
-                                        onClick={
-                                            headerClick
-                                                ? headerClick(column.field)
-                                                : undefined
-                                        }
-                                        sx={{
-                                            [`& .${tableSortLabelClasses.icon}`]:
-                                                {
-                                                    fontSize: 10,
-                                                },
-                                        }}
-                                    >
-                                        {column.headerIntlKey ? (
-                                            <FormattedMessage
-                                                id={column.headerIntlKey}
-                                            />
-                                        ) : null}
-                                    </SemanticSortLabel>
-                                </Branch>
+                                    {column.headerIntlKey ? (
+                                        <FormattedMessage
+                                            id={column.headerIntlKey}
+                                        />
+                                    ) : null}
+                                </SemanticSortLabel>
                             ) : column.headerIntlKey ? (
                                 <FormattedMessage id={column.headerIntlKey} />
                             ) : null}
