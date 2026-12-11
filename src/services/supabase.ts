@@ -68,7 +68,6 @@ export enum TABLES {
     // LIVE_SPECS = 'live_specs',
     LIVE_SPECS_EXT = 'live_specs_ext',
     // PUBLICATION_SPECS = 'publication_specs',
-    PUBLICATION_SPECS_EXT = 'publication_specs_ext',
     PUBLICATIONS = 'publications',
     ROLE_GRANTS = 'role_grants',
     STORAGE_MAPPINGS = 'storage_mappings',

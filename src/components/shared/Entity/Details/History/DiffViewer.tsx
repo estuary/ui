@@ -174,23 +174,20 @@ function DiffViewer() {
     const [modifiedPublishedAt, originalPublishedAt] = useMemo(
         () => [
             pubHistory.publications?.find(findModifiedPublication)
-                ?.published_at ?? null,
+                ?.publishedAt ?? null,
             pubHistory.publications?.find(findOriginalPublication)
-                ?.published_at ?? null,
+                ?.publishedAt ?? null,
         ],
         [findModifiedPublication, findOriginalPublication, pubHistory]
     );
 
-    const originalSpec = pubSpecs.publications
-        ? getSpecAsString(
-              pubSpecs.publications.find(findOriginalPublication)?.spec ?? null
-          )
-        : undefined;
-    const modifiedSpec = pubSpecs.publications
-        ? getSpecAsString(
-              pubSpecs.publications.find(findModifiedPublication)?.spec ?? null
-          )
-        : undefined;
+    // Undefined while loading, so the editor keeps its text until then
+    const originalSpec = pubSpecs.fetching
+        ? undefined
+        : getSpecAsString(pubSpecs.original);
+    const modifiedSpec = pubSpecs.fetching
+        ? undefined
+        : getSpecAsString(pubSpecs.modified);
 
     // setValue resets selection and recomputes the diff, so only update changed text.
     useEffect(() => {
