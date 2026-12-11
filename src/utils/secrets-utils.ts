@@ -47,7 +47,7 @@ const findSecretLocations = (
     });
 
 // A secret is a sibling of the task that uses it, e.g. `acmeCo/task`'s
-// `/credentials/password` is `acmeCo/secret-task.credentials.password.<random>`.
+// `/credentials/password` is `acmeCo/secret.task.credentials.password.<random>`.
 // Dots are replaced within the task and field names, so they only separate
 // the parts. The random part is set once, so a task recreated under the same
 // name gets new secrets.
