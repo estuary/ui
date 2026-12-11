@@ -1,12 +1,4 @@
 export const JsonForms: Record<string, string> = {
-    // Custom Renderers
-    'dateTimePicker.button.ariaLabel': `Open date time picker for {label}`,
-    'datePicker.button.ariaLabel': `Open date picker for {label}`,
-
-    'timePicker.button.ariaLabel': `Open time picker for {label}`,
-
-    // Multi-line Secret
-
     // File Upload Dialog
     'fileUpload.input.title': `Upload file`,
     'fileUpload.dropzone.instruction': `Drag and drop a file here, or click to browse`,

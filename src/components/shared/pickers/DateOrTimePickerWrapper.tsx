@@ -7,41 +7,32 @@ import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 
 import { bindFocus, bindPopover } from 'material-ui-popup-state/hooks';
-import { useIntl } from 'react-intl';
 
 import {
     DEFAULT_ANCHOR_ORIGIN,
     DEFAULT_TRANSFORM_ORIGIN,
 } from 'src/components/shared/pickers/shared';
 
-interface Props extends PickerProps, BaseComponentProps {
+interface Props
+    extends Pick<PickerProps, 'buttonRef' | 'enabled' | 'state'>,
+        BaseComponentProps {
     icon: ReactNode;
-    iconAriaId: string;
+    iconAriaLabel: string;
 }
 
 function DateOrTimePickerWrapper({
     children,
     enabled,
-    label,
     buttonRef,
     state,
     icon,
-    iconAriaId,
+    iconAriaLabel,
 }: Props) {
-    const intl = useIntl();
-
     return (
         <>
             <Box sx={{ paddingTop: 2 }}>
                 <IconButton
-                    aria-label={intl.formatMessage(
-                        {
-                            id: iconAriaId,
-                        },
-                        {
-                            label,
-                        }
-                    )}
+                    aria-label={iconAriaLabel}
                     disabled={!enabled}
                     ref={buttonRef}
                     {...bindFocus(state)}
