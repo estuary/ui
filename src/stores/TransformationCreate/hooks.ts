@@ -31,33 +31,6 @@ export const useTransformationCreate_setName = () => {
     >(TransformCreateStoreNames.TRANSFORM_CREATE, (state) => state.setName);
 };
 
-export const useTransformationCreate_sourceCollections = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['sourceCollections']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.sourceCollections
-    );
-};
-
-export const useTransformationCreate_transformConfigs = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['transformConfigs']
-    >(
-        TransformCreateStoreNames.TRANSFORM_CREATE,
-        (state) => state.transformConfigs
-    );
-};
-
-export const useTransformationCreate_migrations = () => {
-    return useZustandStore<
-        TransformCreateState,
-        TransformCreateState['migrations']
-    >(TransformCreateStoreNames.TRANSFORM_CREATE, (state) => state.migrations);
-};
-
 export const useTransformationCreate_catalogName = () => {
     return useZustandStore<
         TransformCreateState,

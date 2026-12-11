@@ -11,19 +11,11 @@ import { devtoolsOptions } from 'src/utils/store-utils';
 
 const getInitialStateData = (): Pick<
     TransformCreateState,
-    | 'catalogName'
-    | 'language'
-    | 'migrations'
-    | 'name'
-    | 'sourceCollections'
-    | 'transformConfigs'
+    'catalogName' | 'language' | 'name'
 > => ({
     catalogName: '',
     language: 'sql',
-    migrations: {},
     name: '',
-    sourceCollections: [],
-    transformConfigs: {},
 });
 
 const getInitialState = (

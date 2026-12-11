@@ -1,9 +1,4 @@
-import type { TransformConfig } from 'src/stores/TransformationCreate/types';
-import type {
-    DerivationLanguage,
-    Transform,
-    Transform_Shuffle,
-} from 'src/types';
+import type { DerivationLanguage, Transform } from 'src/types';
 
 import { isArray } from 'lodash';
 
@@ -18,34 +13,21 @@ const schema = {
 };
 
 interface TemplateOptions {
-    existingTransforms?: TransformConfig[];
-    existingMigrations?: string[];
     templateFiles?: boolean;
 }
 
 const formatSqlTransforms = (
     source: string,
     entityName: string,
-    templateFiles?: boolean,
-    lambda?: string,
-    shuffle?: Transform_Shuffle,
-    name?: string
+    templateFiles?: boolean
 ): Transform => {
     const tableName = stripPathing(source);
 
-    let evaluatedLambda = '';
-
-    if (lambda) {
-        evaluatedLambda = lambda;
-    } else if (templateFiles) {
-        evaluatedLambda = `${entityName}.lambda.${tableName}.sql`;
-    }
-
     return {
-        name: name ?? tableName,
+        name: tableName,
         source,
-        lambda: evaluatedLambda,
-        shuffle: shuffle ?? 'any',
+        lambda: templateFiles ? `${entityName}.lambda.${tableName}.sql` : '',
+        shuffle: 'any',
     };
 };
 
@@ -54,42 +36,15 @@ const generateSqlTemplate = (
     sourceCollections: Set<string> | string[],
     options?: TemplateOptions
 ) => {
-    const existingTransforms = options?.existingTransforms;
-
-    const existingMigrations = options?.existingMigrations;
     const templateFiles = options?.templateFiles;
 
-    let transforms: Transform[] = [];
+    const transforms = Array.from(sourceCollections).map((source) =>
+        formatSqlTransforms(source, entityName, templateFiles)
+    );
 
-    if (existingTransforms && existingTransforms.length > 0) {
-        transforms = existingTransforms.map(
-            ({ collection, lambda, shuffle, name }) =>
-                formatSqlTransforms(
-                    collection,
-                    entityName,
-                    templateFiles,
-                    lambda,
-                    shuffle,
-                    name
-                )
-        );
-    } else if (isArray(sourceCollections)) {
-        transforms = sourceCollections.map((source) =>
-            formatSqlTransforms(source, entityName, templateFiles)
-        );
-    } else {
-        transforms = Array.from(sourceCollections).map((source) =>
-            formatSqlTransforms(source, entityName, templateFiles)
-        );
-    }
-
-    let sqlite: { migrations?: string[] } = {};
-
-    if (existingMigrations && existingMigrations.length > 0) {
-        sqlite = { migrations: existingMigrations };
-    } else if (templateFiles) {
-        sqlite = { migrations: [`${entityName}.migration.0.sql`] };
-    }
+    const sqlite = templateFiles
+        ? { migrations: [`${entityName}.migration.0.sql`] }
+        : {};
 
     return {
         schema,
