@@ -6,7 +6,8 @@ import { useCallback, useRef, useState } from 'react';
 import { Button } from '@mui/material';
 
 import { useStore } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
+
+import { useLeaf } from 'react-semantic-tree';
 
 import { TargetNamingFormContent } from 'src/components/materialization/targetNaming/FormContent';
 import { useConfirmationModalContext } from 'src/context/Confirmation';
@@ -22,6 +23,8 @@ import { useBindingStore } from 'src/stores/Binding/Store';
 import { useSourceCaptureStore } from 'src/stores/SourceCapture/Store';
 
 function AddSourceCaptureToSpecButton({ toggle }: AddCollectionDialogCTAProps) {
+    const { ref: applySourceCaptureRef } = useLeaf('Apply Source Capture');
+
     const [updating, setUpdating] = useState(false);
 
     const selected = useStore(
@@ -40,15 +43,12 @@ function AddSourceCaptureToSpecButton({ toggle }: AddCollectionDialogCTAProps) {
         sourceCaptureTargetSchemaSupported,
     } = useBinding_sourceCaptureFlags();
 
-    const [sourceCapture, setSourceCapture, deltaUpdates, targetSchema] =
-        useSourceCaptureStore(
-            useShallow((state) => [
-                state.sourceCapture,
-                state.setSourceCapture,
-                state.deltaUpdates,
-                state.targetSchema,
-            ])
-        );
+    const sourceCapture = useSourceCaptureStore((state) => state.sourceCapture);
+    const setSourceCapture = useSourceCaptureStore(
+        (state) => state.setSourceCapture
+    );
+    const deltaUpdates = useSourceCaptureStore((state) => state.deltaUpdates);
+    const targetSchema = useSourceCaptureStore((state) => state.targetSchema);
 
     const confirmationContext = useConfirmationModalContext();
 
@@ -186,6 +186,7 @@ function AddSourceCaptureToSpecButton({ toggle }: AddCollectionDialogCTAProps) {
 
     return (
         <Button
+            ref={applySourceCaptureRef}
             variant="contained"
             onClick={handleContinue}
             disabled={updating}

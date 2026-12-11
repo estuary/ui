@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { Box, IconButton } from '@mui/material';
 
 import { Xmark } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { deleteDraftSpecsByCatalogName } from 'src/api/draftSpecs';
 import { useEntityWorkflow } from 'src/context/Workflow';
@@ -25,6 +26,11 @@ interface Props {
 }
 
 function BindingsSelectorRemove({ binding, draftId, task }: Props) {
+    const { ref: removeBindingRef } = useLeaf('Remove Binding', {
+        bindingUUID: binding.uuid,
+        catalogName: binding.collection,
+    });
+
     const [removing, setRemoving] = useState(false);
 
     const workflow = useEntityWorkflow();
@@ -95,6 +101,7 @@ function BindingsSelectorRemove({ binding, draftId, task }: Props) {
         // This has a box around is so the button doesn't get all stretched out in the table cell
         <Box>
             <IconButton
+                ref={removeBindingRef}
                 disabled={removing || formActive}
                 size="small"
                 onClick={handlers.removeBinding}

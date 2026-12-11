@@ -2,7 +2,6 @@ import type { AddDialogProps } from 'src/components/shared/Entity/AddDialog/type
 
 import {
     Box,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -11,6 +10,7 @@ import {
 
 import BindingSelectorTable from 'src/components/collection/Selector/Table';
 import DefaultCancelButton from 'src/components/shared/Entity/AddDialog/DefaultCancelButton';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import StepWrapper from 'src/components/transformation/create/Wrapper';
 
 function AddDialog({
@@ -27,7 +27,13 @@ function AddDialog({
     const CancelButton = SecondaryCTA ?? DefaultCancelButton;
 
     return (
-        <Dialog id={id} open={open} fullWidth maxWidth="xl">
+        <Dialog
+            semantic={{ label: 'Collection Selection' }}
+            id={id}
+            open={open}
+            fullWidth
+            maxWidth="xl"
+        >
             <DialogTitle>{title}</DialogTitle>
 
             <DialogContent>

@@ -1,5 +1,7 @@
 import { Box } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import ConnectorName from 'src/components/connectors/ConnectorName';
 
 interface Props {
@@ -8,10 +10,15 @@ interface Props {
 }
 
 function ConnectorOption({ renderOptionProps, option }: Props) {
+    const { ref: actionRef } = useLeaf('Select Connector', {
+        connectorId: option.value.id,
+        connectorTitle: option.label,
+    });
+
     const { value, label } = option;
 
     return (
-        <Box component="li" {...renderOptionProps}>
+        <Box ref={actionRef} component="li" {...renderOptionProps}>
             <ConnectorName
                 iconPath={value.iconPath}
                 title={label}

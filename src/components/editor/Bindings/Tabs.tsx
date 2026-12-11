@@ -4,7 +4,9 @@ import type { MuiTabProps } from 'src/types';
 
 import { useMemo } from 'react';
 
-import { Box, Tab, Tabs } from '@mui/material';
+import { Box, Tabs } from '@mui/material';
+
+import { SemanticTab as Tab } from 'src/components/shared/Semantic/Tab';
 
 interface BindingTabsProps {
     selectedTab: number;

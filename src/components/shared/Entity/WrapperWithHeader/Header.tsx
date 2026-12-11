@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 
 import { NavArrowDown } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 interface Props extends BaseComponentProps {
     expanded: boolean;
@@ -17,10 +18,15 @@ interface Props extends BaseComponentProps {
 }
 
 function Header({ children, disableClose, expanded, readOnly }: Props) {
+    const { ref: actionRef } = useLeaf('Toggle Configuration Section', {
+        expanded,
+    });
+
     const theme = useTheme();
 
     return (
         <AccordionSummary
+            ref={actionRef}
             expandIcon={
                 !disableClose ? (
                     <NavArrowDown

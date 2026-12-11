@@ -2,6 +2,8 @@ import type { EntityCreateSaveButtonProps } from 'src/components/shared/Entity/A
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { PreSaveConfirmation } from 'src/components/editor/Bindings/Backfill/PreSaveConfirmation';
 import {
     useEditorStore_id,
@@ -24,6 +26,8 @@ function EntityCreateSave({
     logEvent,
     onFailure,
 }: EntityCreateSaveButtonProps) {
+    const { ref: actionRef } = useLeaf(dryRun ? 'Test' : 'Save and Publish');
+
     const entityWorkFlow = useEntityWorkflow();
 
     const save = useSave(logEvent, onFailure, dryRun);
@@ -42,6 +46,7 @@ function EntityCreateSave({
 
     return (
         <Button
+            ref={actionRef}
             disabled={disabled || isSaving || formActive}
             sx={entityHeaderButtonSx}
             onClick={() => {

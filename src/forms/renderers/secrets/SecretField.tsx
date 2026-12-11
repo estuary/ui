@@ -19,6 +19,7 @@ import { and, rankWith, schemaMatches, uiTypeIs } from '@jsonforms/core';
 import { withJsonFormsControlProps } from '@jsonforms/react';
 
 import { format } from 'date-fns';
+import { useLeaf } from 'react-semantic-tree';
 
 import { SecretValueInput } from 'src/components/secrets/SecretValueInput';
 import AlertBox from 'src/components/shared/AlertBox';
@@ -72,6 +73,10 @@ const SecretFieldRenderer = ({
     schema,
     visible,
 }: ControlProps) => {
+    const { ref: actionRef } = useLeaf('Copy Secret Name');
+
+    const { ref: alternativeActionRef } = useLeaf('Upload Secret File');
+
     const theme = useTheme();
 
     const entityType = useEntityType();
@@ -154,6 +159,7 @@ const SecretFieldRenderer = ({
                                             placement="top"
                                         >
                                             <Link
+                                                ref={actionRef}
                                                 component="button"
                                                 type="button"
                                                 underline="hover"
@@ -227,6 +233,7 @@ const SecretFieldRenderer = ({
                 {multiline ? (
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                         <Button
+                            ref={alternativeActionRef}
                             size="small"
                             disabled={!enabled}
                             onClick={() => setUploadOpen(true)}

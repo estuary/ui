@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Box, Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
 import { useUnmount } from 'react-use';
 
 import {
@@ -14,6 +15,8 @@ import { CustomEvents } from 'src/services/types';
 import { useBinding_currentCollection } from 'src/stores/Binding/hooks';
 
 function UpdateSchemaButton() {
+    const { ref: synchronizeSchemaRef } = useLeaf('Synchronize Schema');
+
     const currentCollection = useBinding_currentCollection();
 
     const updateSchema = useBindingsEditorStore_updateSchema();
@@ -44,6 +47,7 @@ function UpdateSchemaButton() {
     return (
         <Box sx={{ mt: 5, display: 'flex', justifyContent: 'flex-end' }}>
             <Button
+                ref={synchronizeSchemaRef}
                 variant="outlined"
                 onClick={updateCollectionSchema}
                 disabled={schemaUpdating}

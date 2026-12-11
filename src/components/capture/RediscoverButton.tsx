@@ -1,6 +1,7 @@
 import { Box, IconButton, Tooltip, useTheme } from '@mui/material';
 
 import { RefreshDouble } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { useSubmitCaptureForm } from 'src/components/capture/useSubmitCaptureForm';
 import { useEditorStore_isSaving } from 'src/components/editor/Store/hooks';
@@ -8,6 +9,8 @@ import { disabledButtonText } from 'src/context/Theme';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
 
 function RediscoverButton() {
+    const { ref: rediscoverRef } = useLeaf('Rediscover');
+
     const submitForm = useSubmitCaptureForm({
         initiateRediscovery: true,
     });
@@ -24,6 +27,7 @@ function RediscoverButton() {
         >
             <Box>
                 <IconButton
+                    ref={rediscoverRef}
                     disabled={disable}
                     onClick={() => void submitForm()}
                     sx={{ borderRadius: 0 }}

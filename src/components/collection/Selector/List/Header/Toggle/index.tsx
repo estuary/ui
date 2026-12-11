@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 
 import { Box, Button, Switch, Tooltip } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { dataGridEntireCellButtonStyling } from 'src/context/Theme';
 
 function CollectionSelectorHeaderToggle({
@@ -12,6 +14,8 @@ function CollectionSelectorHeaderToggle({
     onClick,
     defaultValue,
 }: CollectionSelectorHeaderToggleProps) {
+    const { ref: toggleAllBindingsRef } = useLeaf('Toggle All Bindings');
+
     const [enabled, setEnabled] = useState(defaultValue);
 
     const tooltipTitle = `${enabled ? 'Enable' : 'Disable'} all ${itemType} in the list below`;
@@ -28,6 +32,7 @@ function CollectionSelectorHeaderToggle({
         >
             <Tooltip title={tooltipTitle} placement="top">
                 <Button
+                    ref={toggleAllBindingsRef}
                     aria-label={tooltipTitle}
                     disabled={disabled}
                     sx={dataGridEntireCellButtonStyling}

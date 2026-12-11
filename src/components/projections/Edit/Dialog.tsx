@@ -8,16 +8,18 @@ import { useState } from 'react';
 import {
     Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
     Typography,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import FieldEditor from 'src/components/projections/Edit/FieldEditor';
 import { TITLE_ID } from 'src/components/projections/Edit/shared';
 import Error from 'src/components/shared/Error';
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import { useUpdateDraftedProjection } from 'src/hooks/projections/useUpdateDraftedProjection';
 import { logRocketConsole, logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
@@ -30,6 +32,10 @@ function EditProjectionDialog({
     pointer,
     setOpen,
 }: BaseDialogProps & BaseProjectionProps) {
+    const { ref: actionRef } = useLeaf('Cancel Field Rename');
+
+    const { ref: alternativeActionRef } = useLeaf('Apply Field Rename');
+
     const { setSingleProjection } = useUpdateDraftedProjection();
 
     const currentCollection = useBinding_currentCollection();
@@ -45,6 +51,7 @@ function EditProjectionDialog({
 
     return (
         <Dialog
+            semantic={{ label: 'Rename Projection' }}
             aria-labelledby={TITLE_ID}
             maxWidth="md"
             open={open}
@@ -78,6 +85,7 @@ function EditProjectionDialog({
 
             <DialogActions>
                 <Button
+                    ref={actionRef}
                     onClick={() => {
                         setFieldInput('');
                         setServerError(null);
@@ -89,6 +97,7 @@ function EditProjectionDialog({
                 </Button>
 
                 <Button
+                    ref={alternativeActionRef}
                     disabled={
                         fieldInput.trim().length === 0 ||
                         fieldInputInvalid ||

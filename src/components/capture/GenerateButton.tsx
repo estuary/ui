@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { useSubmitCaptureForm } from 'src/components/capture/useSubmitCaptureForm';
 import { useEditorStore_isSaving } from 'src/components/editor/Store/hooks';
 import { entityHeaderButtonSx } from 'src/context/Theme';
@@ -23,6 +25,8 @@ interface Props {
 }
 
 function CaptureGenerateButton({ createWorkflowMetadata }: Props) {
+    const { ref: discoverRef } = useLeaf('Discover');
+
     // Details Form Store
     const selectedConnectorId = useDetailsFormStore(
         (state) => state.details.data.connectorImage.connectorId
@@ -65,6 +69,7 @@ function CaptureGenerateButton({ createWorkflowMetadata }: Props) {
 
     return (
         <Button
+            ref={discoverRef}
             onClick={(event) => {
                 event.preventDefault();
 

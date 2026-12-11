@@ -7,6 +7,8 @@ import { Button } from '@mui/material';
 
 import { useStore } from 'zustand';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { TargetNamingFormContent } from 'src/components/materialization/targetNaming/FormContent';
 import { useConfirmationModalContext } from 'src/context/Confirmation';
 import invariableStores from 'src/context/Zustand/invariableStores';
@@ -14,6 +16,10 @@ import useApplyCollectionSelections from 'src/hooks/materialization/useApplyColl
 import useTargetNaming from 'src/hooks/materialization/useTargetNaming';
 
 function UpdateResourceConfigButton({ toggle }: AddCollectionDialogCTAProps) {
+    const { ref: applyResourceConfigurationRef } = useLeaf(
+        'Apply Resource Configuration'
+    );
+
     const [updating, setUpdating] = useState(false);
 
     const confirmationContext = useConfirmationModalContext();
@@ -90,6 +96,7 @@ function UpdateResourceConfigButton({ toggle }: AddCollectionDialogCTAProps) {
 
     return (
         <Button
+            ref={applyResourceConfigurationRef}
             variant="contained"
             disabled={selected.size < 1 || updating}
             onClick={handleContinue}

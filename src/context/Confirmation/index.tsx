@@ -9,7 +9,6 @@ import { createContext, useContext, useRef, useState } from 'react';
 import {
     Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -18,6 +17,9 @@ import {
     Switch,
 } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
+import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
 import { logRocketEvent } from 'src/services/shared';
 
 const LABEL_ID = 'alert-dialog-title';
@@ -38,6 +40,10 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
     const [continueAllowed, setContinueAllowed] = useState<boolean>(true);
     const [disableClick, setDisableClick] = useState<boolean>(false);
     const [doNotShowAgain, setDoNotShowAgain] = useState<boolean>(false);
+
+    const { ref: confirmRef } = useLeaf('Confirm');
+    const { ref: cancelRef } = useLeaf('Cancel');
+    const { ref: skipRef } = useLeaf('Do Not Show Again');
 
     const handlers = {
         confirm: () => {
@@ -102,6 +108,7 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
             {children}
 
             <Dialog
+                semantic={settings.semantic ?? { label: 'Confirmation' }}
                 open={showConfirmationModal}
                 onClose={handlers.dismiss}
                 aria-labelledby={LABEL_ID}
@@ -128,6 +135,7 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
                         <FormControlLabel
                             control={
                                 <Switch
+                                    ref={skipRef}
                                     size="small"
                                     checked={doNotShowAgain}
                                     onChange={(_event, checked) => {
@@ -154,11 +162,16 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
                             flexGrow: 1,
                         }}
                     >
-                        <Button variant="text" onClick={handlers.dismiss}>
+                        <Button
+                            ref={cancelRef}
+                            variant="text"
+                            onClick={handlers.dismiss}
+                        >
                             {settings.cancelText ?? 'Cancel'}
                         </Button>
 
                         <Button
+                            ref={confirmRef}
                             variant="outlined"
                             onClick={handlers.confirm}
                             autoFocus

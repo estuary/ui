@@ -2,6 +2,8 @@ import { useCallback, useEffect } from 'react';
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import {
     useBindingsEditorStore_editModeEnabled,
     useBindingsEditorStore_setEditModeEnabled,
@@ -12,6 +14,8 @@ import { CustomEvents } from 'src/services/types';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
 
 function SchemaEditToggle() {
+    const { ref: toggleSchemaEditorRef } = useLeaf('Toggle Schema Editor');
+
     const formActive = useFormStateStore_isActive();
     const editModeEnabled = useBindingsEditorStore_editModeEnabled();
     const setEditModeEnabled = useBindingsEditorStore_setEditModeEnabled();
@@ -38,6 +42,7 @@ function SchemaEditToggle() {
 
     return (
         <Button
+            ref={toggleSchemaEditorRef}
             onClick={() => {
                 toggleEditMode();
             }}

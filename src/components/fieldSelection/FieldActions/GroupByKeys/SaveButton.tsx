@@ -3,6 +3,7 @@ import type { GroupByKeysSaveButtonProps } from 'src/components/fieldSelection/t
 import { Button } from '@mui/material';
 
 import { useSnackbar } from 'notistack';
+import { useLeaf } from 'react-semantic-tree';
 
 import { useBinding_currentCollection } from 'src/stores/Binding/hooks';
 import { useBindingStore } from 'src/stores/Binding/Store';
@@ -16,6 +17,8 @@ const SaveButton = ({
     loading,
     selections,
 }: GroupByKeysSaveButtonProps) => {
+    const { ref: applyGroupByRef } = useLeaf('Apply Group By', { bindingUUID });
+
     const { enqueueSnackbar } = useSnackbar();
 
     const currentCollection = useBinding_currentCollection();
@@ -30,6 +33,7 @@ const SaveButton = ({
 
     return (
         <Button
+            ref={applyGroupByRef}
             disabled={loading || formActive}
             onClick={() => {
                 if (!selections) {

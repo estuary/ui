@@ -5,6 +5,7 @@ import { Box } from '@mui/material';
 import { JsonForms } from '@jsonforms/react';
 
 import { isEmpty } from 'lodash';
+import { useLeaf, withBranch } from 'react-semantic-tree';
 
 import AlertBox from 'src/components/shared/AlertBox';
 import { useSecretStorage } from 'src/components/shared/Entity/hooks/useSecretStorage';
@@ -41,6 +42,7 @@ interface Props {
 }
 
 function EndpointConfigForm({ readOnly }: Props) {
+    const { ref } = useLeaf('Configure Endpoint');
     const entityType = useEntityType();
 
     // Endpoint Config Store
@@ -113,7 +115,7 @@ function EndpointConfigForm({ readOnly }: Props) {
     }
 
     return (
-        <Box id={CONFIG_EDITOR_ID} sx={jsonFormsPadding}>
+        <Box ref={ref} id={CONFIG_EDITOR_ID} sx={jsonFormsPadding}>
             <JsonForms
                 {...jsonFormsDefaults}
                 schema={formSchema}
@@ -134,4 +136,4 @@ function EndpointConfigForm({ readOnly }: Props) {
     );
 }
 
-export default EndpointConfigForm;
+export default withBranch('Endpoint Configuration')(EndpointConfigForm);

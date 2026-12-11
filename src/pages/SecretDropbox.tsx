@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Stack, Typography } from '@mui/material';
 
 import { useSearchParams } from 'react-router-dom';
+import { withBranch } from 'react-semantic-tree';
 
 import { SecretDropboxForm } from 'src/components/secrets/SecretDropboxForm';
 import AlertBox from 'src/components/shared/AlertBox';
@@ -10,7 +11,7 @@ import CardWrapper from 'src/components/shared/CardWrapper';
 import { useUpdateHelmet } from 'src/context/UpdateHelmet';
 import { isValidName } from 'src/utils/names';
 
-export function SecretDropbox() {
+function SecretDropboxPage() {
     const { updateTitle } = useUpdateHelmet();
     const [searchParams] = useSearchParams();
     const name = searchParams.get('name');
@@ -45,3 +46,5 @@ export function SecretDropbox() {
         </Stack>
     );
 }
+
+export const SecretDropbox = withBranch('Secret Dropbox')(SecretDropboxPage);

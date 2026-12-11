@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Box, Button } from '@mui/material';
 
 import { Refresh } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { useEditorStore_persistedDraftId } from 'src/components/editor/Store/hooks';
 import { logRocketEvent } from 'src/services/shared';
@@ -15,6 +16,10 @@ interface Props {
 }
 
 export function RefreshButton({ refresh }: Props) {
+    const { ref: refreshFieldSelectionRef } = useLeaf(
+        'Refresh Field Selection'
+    );
+
     const selectionsHydrating = useBindingStore((state) =>
         Object.values(state.selections).some(({ hydrating }) => hydrating)
     );
@@ -32,6 +37,7 @@ export function RefreshButton({ refresh }: Props) {
     return (
         <Box>
             <Button
+                ref={refreshFieldSelectionRef}
                 disabled={Boolean(
                     selectionsHydrating || formActive || !persistedDraftId
                 )}

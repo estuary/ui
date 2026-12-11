@@ -5,6 +5,8 @@ import { useState } from 'react';
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { useBindingsEditorStore } from 'src/components/editor/Bindings/Store/create';
 import { useEditorStore_queryResponse_mutate } from 'src/components/editor/Store/hooks';
 import { useRedactionAnnotation } from 'src/hooks/projections/useRedactionAnnotation';
@@ -23,6 +25,8 @@ const SaveButton = ({
     setError,
     strategy,
 }: RedactSaveButtonProps) => {
+    const { ref: actionRef } = useLeaf('Apply Redaction', { strategy });
+
     const { updateRedactionAnnotation } = useRedactionAnnotation();
 
     const mutateDraftSpecs = useEditorStore_queryResponse_mutate({
@@ -42,6 +46,7 @@ const SaveButton = ({
 
     return (
         <Button
+            ref={actionRef}
             disabled={formActive || saving}
             onClick={() => {
                 if (previousStrategy === strategy) {

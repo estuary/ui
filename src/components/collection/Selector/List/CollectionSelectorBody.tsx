@@ -1,9 +1,11 @@
+import type { TableCellProps } from '@mui/material';
 import type { CollectionSelectorBodyProps } from 'src/components/collection/Selector/types';
 
 import { useRef } from 'react';
 
 import { Box, TableBody, TableCell, TableRow } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { FixedSizeList } from 'react-window';
 
@@ -89,7 +91,12 @@ function CollectionSelectorBody({
                                     >
                                         {columns.map((column) => {
                                             return (
-                                                <TableCell
+                                                <BindingCell
+                                                    bindingUUID={
+                                                        row[
+                                                            COLLECTION_SELECTOR_UUID_COL
+                                                        ]
+                                                    }
                                                     className={`${TABLE_BODY_CELL_CLASS_PREFIX}${column.field}`}
                                                     align={column.align}
                                                     key={`${column.field}_${
@@ -97,7 +104,6 @@ function CollectionSelectorBody({
                                                             COLLECTION_SELECTOR_UUID_COL
                                                         ]
                                                     }`}
-                                                    component="div"
                                                     onClick={
                                                         Boolean(
                                                             column.preventSelect
@@ -118,7 +124,7 @@ function CollectionSelectorBody({
                                                         },
                                                         filterValue
                                                     )}
-                                                </TableCell>
+                                                </BindingCell>
                                             );
                                         })}
                                     </TableRow>
@@ -133,3 +139,15 @@ function CollectionSelectorBody({
 }
 
 export default CollectionSelectorBody;
+
+function BindingCell({
+    bindingUUID,
+    ...props
+}: TableCellProps & { bindingUUID: string }) {
+    const { ref } = useLeaf(
+        'Select Binding',
+        { bindingUUID },
+        { click: Boolean(props.onClick), hover: false, visible: false }
+    );
+    return <TableCell {...props} component="div" ref={ref} />;
+}

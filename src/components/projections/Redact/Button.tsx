@@ -4,6 +4,8 @@ import { useState } from 'react';
 
 import { Button } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import RedactFieldDialog from 'src/components/projections/Redact/Dialog';
 import { evaluateRedactionEligibility } from 'src/utils/schema-utils';
 
@@ -13,6 +15,8 @@ const RedactFieldButton = ({
     pointer,
     strategy,
 }: BaseRedactFieldProps) => {
+    const { ref: actionRef } = useLeaf('Redact Field');
+
     const [open, setOpen] = useState(false);
 
     const redactionEligibility = evaluateRedactionEligibility(pointer);
@@ -24,6 +28,7 @@ const RedactFieldButton = ({
     return (
         <>
             <Button
+                ref={actionRef}
                 disabled={Boolean(disabled)}
                 onClick={(event: React.MouseEvent<HTMLElement>) => {
                     event.preventDefault();

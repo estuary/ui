@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 
 import { arrayMove } from '@dnd-kit/sortable';
+import { useLeaf } from 'react-semantic-tree';
 
 import SortableTags from 'src/components/schema/KeyAutoComplete/SortableTags';
 import SelectableAutocompleteOption from 'src/components/shared/Dialog/SelectableAutocompleteOption';
@@ -25,6 +26,8 @@ const GroupByKeysForm = ({
     options,
     setLocalValues,
 }: GroupByKeysFormProps) => {
+    const { ref: actionRef } = useLeaf('Select Group By Keys');
+
     const theme = useTheme();
     const belowMd = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -32,6 +35,7 @@ const GroupByKeysForm = ({
 
     return (
         <Autocomplete
+            ref={actionRef}
             disableCloseOnSelect
             filterOptions={(selections) =>
                 selections.filter(({ projection }) =>

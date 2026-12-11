@@ -3,6 +3,7 @@ import type { ChangeEvent } from 'react';
 import { inputBaseClasses, TextField } from '@mui/material';
 
 import { debounce } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 import { useUnmount } from 'react-use';
 
 import {
@@ -16,6 +17,8 @@ interface Props {
 }
 
 export default function FieldFilter({ disabled }: Props) {
+    const { ref: filterFieldsRef } = useLeaf('Filter Fields');
+
     const searchQuery = useBinding_searchQuery();
     const setSearchQuery = useBinding_setSearchQuery();
 
@@ -35,6 +38,7 @@ export default function FieldFilter({ disabled }: Props) {
 
     return (
         <TextField
+            ref={filterFieldsRef}
             defaultValue={searchQuery}
             disabled={disabled}
             label="Filter fields"
