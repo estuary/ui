@@ -58,7 +58,7 @@ const getSecretStem = (taskName: string, pointer: string) => {
     const prefix = getParentPrefix(taskName);
     const task = taskName.slice(prefix.length).replace(NAME_CHARACTERS, '_');
 
-    return `${prefix}secret-${task}.${tokens.join('.')}.`;
+    return `${prefix}secret.${task}.${tokens.join('.')}.`;
 };
 
 const createSecretName = (taskName: string, pointer: string) =>
