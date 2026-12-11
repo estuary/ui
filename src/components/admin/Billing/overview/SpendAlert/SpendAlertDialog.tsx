@@ -20,6 +20,7 @@ import {
     parseAmountCents,
 } from 'src/components/admin/Billing/overview/SpendAlert/shared';
 import { captionColor } from 'src/components/admin/Billing/shared/CardHeader';
+import { formatCents } from 'src/components/admin/Billing/shared/format';
 import AlertBox from 'src/components/shared/AlertBox';
 
 interface SpendAlertDialogProps {
@@ -28,6 +29,7 @@ interface SpendAlertDialogProps {
     amountCents: number | null;
     enabled: boolean;
     chargesCents: number | null;
+    recurringFeeCents: number | null;
     hasRecipients?: boolean;
     onClose: () => void;
     save: (amountCents: number) => Promise<SpendAlertWriteResult>;
@@ -55,6 +57,7 @@ function SpendAlertForm({
     amountCents,
     enabled,
     chargesCents,
+    recurringFeeCents,
     hasRecipients,
     onClose,
     save,
@@ -88,10 +91,11 @@ function SpendAlertForm({
         }
     };
 
+    const cents = parseAmountCents(draft);
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
 
-        const cents = parseAmountCents(draft);
         if (cents === null) {
             setInvalid(true);
             return;
@@ -143,6 +147,16 @@ function SpendAlertForm({
                         autoFocus
                         slotProps={{ htmlInput: { inputMode: 'decimal' } }}
                     />
+
+                    {cents !== null &&
+                    recurringFeeCents !== null &&
+                    cents <= recurringFeeCents ? (
+                        <AlertBox short severity="warning">
+                            Your recurring fee of{' '}
+                            {formatCents(recurringFeeCents)} can trigger this
+                            alert at the start of each month.
+                        </AlertBox>
+                    ) : null}
 
                     {hasRecipients === false ? (
                         <AlertBox short severity="warning">

@@ -34,6 +34,7 @@ interface Props {
     spendAlert: ReturnType<typeof useSpendAlert>;
     // This month's charges so far, or null while they load or if unavailable.
     chargesCents: number | null;
+    recurringFeeCents: number | null;
 }
 
 export function SpendAlertCard({
@@ -41,6 +42,7 @@ export function SpendAlertCard({
     canEdit,
     spendAlert,
     chargesCents,
+    recurringFeeCents,
 }: Props) {
     const theme = useTheme();
     const [editing, setEditing] = useState(false);
@@ -185,6 +187,7 @@ export function SpendAlertCard({
                         amountCents={spendAlert.amountCents}
                         enabled={spendAlert.enabled}
                         chargesCents={chargesCents}
+                        recurringFeeCents={recurringFeeCents}
                         hasRecipients={spendAlert.hasRecipients}
                         onClose={() => setEditing(false)}
                         save={spendAlert.save}

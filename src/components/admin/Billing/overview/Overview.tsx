@@ -76,6 +76,9 @@ export function Overview({
                     canEdit={canEditAlerts}
                     spendAlert={spendAlert}
                     chargesCents={preview.invoice?.subtotal ?? null}
+                    recurringFeeCents={
+                        preview.invoice?.extra?.recurring_fee ?? null
+                    }
                 />
             ) : null}
 

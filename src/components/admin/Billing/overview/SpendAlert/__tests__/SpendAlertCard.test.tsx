@@ -42,6 +42,7 @@ function Card({ canEdit = true }: { canEdit?: boolean }) {
             canEdit={canEdit}
             spendAlert={spendAlert}
             chargesCents={68240}
+            recurringFeeCents={50025}
         />
     );
 }
@@ -80,6 +81,37 @@ test('saving merges the amount into the row and refreshes the card', async () =>
     // The card's read, the read before writing, and the refresh after it.
     expect(reads.config).toBe(3);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+test('an amount at or below the recurring fee warns and can be saved', async () => {
+    const { writes } = handleSpendAlert({ config: {} });
+    render(<Card />, { wrapper });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Set Up' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const amount = dialog.getByLabelText('Amount ($)');
+    const warning = /Your recurring fee of \$500\.25/;
+
+    fireEvent.change(amount, { target: { value: '500.25' } });
+    expect(dialog.queryByText(warning)).not.toBeNull();
+    fireEvent.change(amount, { target: { value: '500.26' } });
+    expect(dialog.queryByText(warning)).toBeNull();
+    fireEvent.change(amount, { target: { value: '500.24' } });
+    expect(dialog.queryByText(warning)).not.toBeNull();
+    fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(writes).toEqual([
+        {
+            catalogPrefixOrName: 'acme/',
+            config: {
+                billingThresholdExceeded: {
+                    enabled: true,
+                    condition: { usdCents: 50024 },
+                },
+            },
+        },
+    ]);
 });
 
 test('disabling keeps the amount and turns the alert off', async () => {
