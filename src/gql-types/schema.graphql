@@ -287,7 +287,8 @@ type AutoDiscoverOutcome {
   errors: [Error!]!
 
   """
-  Bindings that were modified, either to change the schema or the collection key.
+  Collections that were modified, either to change the schema or the collection key.
+  Each is represented by one of its bindings.
   """
   modified: [DiscoverChange!]!
 
@@ -380,7 +381,9 @@ input BoolFilter {
 }
 
 """
-Capability within the Estuary role-based access control (RBAC) authorization system.
+A legacy tier of the original authorization model: none, read, write, or
+admin. A tier conveys the capability bits of its equivalent bundle
+(`Viewer`, `Writer`, or `Admin`). Prefer capability bundles.
 """
 enum Capability {
   admin
@@ -393,6 +396,11 @@ enum Capability {
   write
 }
 
+"""
+A fine-grained capability bit. Each check of the authorization model
+requires one or more bits. Bits are internal: grants and token capability
+masks name capability bundles, which are stable sets of bits.
+"""
 enum CapabilityBit {
   Assume
   CatalogRead
@@ -967,7 +975,7 @@ type DataPlane {
   controller-observed provisioning status. Mutating links (via
   `addDataPlanePrivateLink` and friends) triggers reconvergence by the
   data-plane controller. Returns an empty list to callers that lack the
-  `ViewDataPlanePrivateNetworking` capability on this data plane.
+  `ViewDataPlanePrivateNetworking` capability bit on this data plane.
   """
   privateLinks: [PrivateLink!]!
 
@@ -983,8 +991,11 @@ type DataPlane {
   """Tag (cluster) identifier within the region."""
   tag: String!
 
-  """The current user's capability to this data plane's name prefix."""
-  userCapability: Capability!
+  """
+  The highest legacy tier whose capability bits the current user holds
+  at this data plane's name.
+  """
+  userCapability: Capability! @deprecated(reason: "Use `PrefixRef.capabilityBundles` instead.")
 }
 
 """Cloud provider where the data plane is hosted."""
@@ -1340,6 +1351,9 @@ type FragmentStore {
   """
   endpoint: String
 
+  """Whether this store uses an Estuary trial bucket."""
+  isTrial: Boolean!
+
   """Optional prefix of keys written to the store."""
   prefix: String
 
@@ -1432,8 +1446,11 @@ type InternalPlan {
 
 """An invite link that grants access to a catalog prefix."""
 type InviteLink {
-  """The capability level granted by this invite link."""
-  capability: Capability!
+  """The legacy tier granted by this invite link."""
+  capability: Capability! @deprecated(reason: "Use `InviteLink.capabilityBundles` instead.")
+
+  """Capability bundles granted by this invite link."""
+  capabilityBundles: [CapabilityBundle!]!
 
   """The catalog prefix this invite link grants access to."""
   catalogPrefix: Prefix!
@@ -1581,6 +1598,9 @@ type LiveSpec {
   createdAt: DateTime!
   dataPlaneId: Id!
 
+  """Name of the data-plane of `dataPlaneId`."""
+  dataPlaneName: String
+
   """
   The fully-resolved effective alert config for this task, merging all
   ancestor prefix layers and controller defaults.
@@ -1652,10 +1672,11 @@ type LiveSpecRef {
   status: LiveSpecStatus
 
   """
-  The current user's legacy capability to the referent, retained for compatibility.
-  Authorization is evaluated independently using the CatalogRead capability bit.
+  The highest legacy tier whose capability bits the user holds at the
+  referent, or null if none. Whether the referent is shown depends only
+  on the `CatalogRead` capability bit.
   """
-  userCapability: Capability @deprecated(reason: "Legacy capability reporting does not reflect effective permissions.")
+  userCapability: Capability @deprecated(reason: "Use `PrefixRef.capabilityBundles` instead.")
 }
 
 type LiveSpecRefConnection {
@@ -1782,13 +1803,15 @@ type MutationRoot {
   """
   Add a user_grant to a service account.
   
-  The caller must have CreateGrant on BOTH the account's catalog name and
-  the granted prefix. Adding a grant is grant creation, so the account
-  anchor gates on that same capability, while the per-prefix check
-  prevents a caller from extending an account's access beyond what they
-  could grant anyone. (Human-user grant creation still lives in
-  PostgREST; when it migrates to GraphQL it should gate on this same
-  CreateGrant capability.)
+  The caller must hold the `CreateGrant` capability bit on BOTH the
+  account's catalog name and the granted prefix. Adding a grant is grant
+  creation, so the account anchor gates on that same bit, while the
+  per-prefix check prevents a caller from extending an account's access
+  beyond what they could grant anyone. (Human-user grant creation still
+  lives in PostgREST; when it migrates to GraphQL it should gate on this
+  same bit.) `capability` is the legacy tier of the grant.
+  
+  The account's tenant must be paid.
   """
   addServiceAccountGrant(capability: Capability!, catalogName: Name!, prefix: Prefix!): ServiceAccount!
 
@@ -1808,7 +1831,8 @@ type MutationRoot {
   as an `Authorization: Bearer` credential or exchange it for a 1-hour
   access token via `POST /api/v1/auth/token`.
   
-  The caller must have CreateApiKey on the account's catalog name.
+  The caller must have CreateApiKey on the account's catalog name. The
+  account's tenant must be paid.
   """
   createApiKey(
     catalogName: Name!
@@ -1839,7 +1863,10 @@ type MutationRoot {
   """
   Create an invite link that grants access to a catalog prefix.
   
-  The caller must have ManageInviteLinks capability on the catalog prefix.
+  The caller must hold the `ManageInviteLinks` capability bit on the
+  catalog prefix. `capability` is the legacy tier the link grants.
+  The prefix's tenant must be paid. A self-serve tenant is paid once it
+  has a payment method.
   Share the returned token with the intended recipient out-of-band.
   """
   createInviteLink(capability: Capability!, catalogPrefix: Prefix!, detail: String, singleUse: Boolean! = true): InviteLink!
@@ -1890,7 +1917,9 @@ type MutationRoot {
   account's user_grants, which may span multiple prefixes.
   
   The caller must have CreateServiceAccount on the catalog name AND
-  CreateGrant on each granted prefix. Creates an auth.users row, an
+  CreateGrant on each granted prefix. The catalog name's tenant must be
+  paid. A self-serve tenant is paid once it has a payment method. Creates
+  an auth.users row, an
   internal.service_accounts row, and a user_grants row per requested
   grant.
   """
@@ -1922,7 +1951,8 @@ type MutationRoot {
   """
   Delete an invite link, revoking it so it can no longer be redeemed.
   
-  The caller must have ManageInviteLinks capability on the invite link's catalog prefix.
+  The caller must hold the `ManageInviteLinks` capability bit on the
+  invite link's catalog prefix.
   """
   deleteInviteLink(token: UUID!): Boolean!
 
@@ -1949,8 +1979,10 @@ type MutationRoot {
   legalAccept(tenant: String!, termsId: Id!): LegalTerms!
 
   """
-  Redeem an invite link token, granting the caller access to the associated
-  catalog prefix with the specified capability.
+  Redeem an invite link token, granting the caller the link's legacy tier
+  on its catalog prefix.
+  
+  The invite link's tenant must be paid.
   """
   redeemInviteLink(token: UUID!): RedeemInviteLinkResult!
 
@@ -1958,11 +1990,12 @@ type MutationRoot {
   Remove ALL user_grants from a service account, stripping its access in
   one call and returning the account with `grants: []`.
   
-  The caller must manage the service account (CreateServiceAccount on its
-  catalog name). As with removeServiceAccountGrant, no capability on the
-  grants' prefixes is required: removal only narrows access, so a manager
-  may clear grants to prefixes they don't themselves administer. Clearing
-  an account that already has no grants is an idempotent no-op.
+  The caller must manage the service account (the `CreateServiceAccount`
+  capability bit on its catalog name). As with removeServiceAccountGrant,
+  no capability bit on the grants' prefixes is required: removal only
+  narrows access, so a manager may clear grants to prefixes they don't
+  themselves administer. Clearing an account that already has no grants
+  is an idempotent no-op.
   """
   removeAllServiceAccountGrants(catalogName: Name!): ServiceAccount!
 
@@ -1977,7 +2010,8 @@ type MutationRoot {
   Remove a user_grant from a service account, returning the account in its
   post-removal state.
   
-  The caller must have CreateServiceAccount on the catalog name. Unlike addServiceAccountGrant, no capability on the
+  The caller must hold the `CreateServiceAccount` capability bit on the
+  catalog name. Unlike addServiceAccountGrant, no capability bit on the
   grant's prefix is required: removal only ever narrows the account's
   access, so managers may remove ANY grant — including grants to
   prefixes they don't themselves administer.
@@ -2250,29 +2284,28 @@ input PrefixFilter {
 
 """A prefix to which the user is authorized."""
 type PrefixRef {
-  """
-  Capability bundles that cover the user's capability bits at this prefix.
-  """
-  capabilities: [CapabilityBundle!]!
+  """Capability bundles whose bits the user holds at this prefix."""
+  capabilities: [CapabilityBundle!]! @deprecated(reason: "Use `PrefixRef.capabilityBundles` instead.")
 
-  """Fine-grained capabilities the user has at this prefix."""
-  capabilityBits: [CapabilityBit!]! @deprecated(reason: "Use capabilities instead.")
+  """Capability bits the user holds at this prefix."""
+  capabilityBits: [CapabilityBit!]! @deprecated(reason: "Use `PrefixRef.capabilityBundles` instead.")
+
+  """Capability bundles whose bits the user holds at this prefix."""
+  capabilityBundles: [CapabilityBundle!]!
 
   """The prefix to which the user is authorized."""
   prefix: Prefix!
 
   """
-  The literal legacy `capability` column value of the grant(s) that
-  emitted this prefix (max'd if multiple grants land at the same
-  prefix). Reports `none` for prefixes whose authorization comes
-  entirely from the `bundles` column rather than the legacy column.
+  The highest legacy tier whose capability bits the user holds at this
+  prefix.
   
   Exists solely so the dashboard's read/write/admin prefix-bucket
-  store keeps working until it migrates to consuming `capabilities`
-  directly. Once that migration lands, this field and its derivation
-  can be deleted.
+  store keeps working until it migrates to `capabilityBundles`.
+  Once that migration lands, this field and its derivation can be
+  deleted.
   """
-  userCapability: Capability!
+  userCapability: Capability! @deprecated(reason: "Use `PrefixRef.capabilityBundles` instead.")
 }
 
 type PrefixRefConnection {
@@ -2293,8 +2326,17 @@ type PrefixRefEdge {
 }
 
 input PrefixesBy {
-  """Filter returned prefixes by user capability."""
-  minCapability: Capability!
+  """
+  Returns only prefixes where the user holds the capability bits of
+  every listed bundle.
+  """
+  capabilityBundles: [CapabilityBundle!]! = []
+
+  """
+  Returns only prefixes where the user holds the capability bits of this
+  legacy tier.
+  """
+  minCapability: Capability! = none @deprecated(reason: "Use `PrefixesBy.capabilityBundles` instead.")
 }
 
 """
@@ -2402,6 +2444,9 @@ type PublicDataPlane {
   For example: "us-east-1" (AWS), "us-central1" (GCP), "eastus" (Azure).
   """
   region: String!
+
+  """Tag (cluster) identifier within the region."""
+  tag: String!
 }
 
 type PublicDataPlaneConnection {
@@ -2590,7 +2635,8 @@ type QueryRoot {
   Returns data planes accessible to the current user.
   
   Results are paginated and sorted by data_plane_name.
-  Only data planes the user has at least read capability to are returned.
+  Only data planes where the user holds the capability bits of the
+  `Viewer` bundle are returned.
   
   `filter.closed.eq` restricts results to data planes whose `closed`
   flag matches it; omitting it returns both open and closed planes.
@@ -2612,11 +2658,11 @@ type QueryRoot {
   effectiveAlertConfig(catalogPrefixOrName: String!): EffectiveAlertConfig!
 
   """
-  List invite links the caller has admin access to.
+  List invite links the caller manages.
   
-  Returns invite links under all prefixes where the caller has admin
-  capability, optionally narrowed by a prefix filter — a subtree
-  (`startsWith`) or an exact set (`in`), not both.
+  Returns invite links under all prefixes where the caller holds the
+  `ManageInviteLinks` capability bit, optionally narrowed by a prefix
+  filter — a subtree (`startsWith`) or an exact set (`in`), not both.
   """
   inviteLinks(after: String, filter: InviteLinksFilter, first: Int): InviteLinkConnection!
 
@@ -2631,22 +2677,16 @@ type QueryRoot {
   """
   Returns a paginated list of live specs under the given prefix and
   matching the given type.
-  
-  Note that the `user_capability` that's returned as part of the reference
-  represents the user's capability to the whole prefix, and it is possible
-  that there are more specific grants for a broader capability. In other
-  words, this capability represents the _minimum_ capability that the user
-  has for the given spec.
   """
   liveSpecs(after: String, before: String, by: LiveSpecsBy!, first: Int, last: Int): LiveSpecRefConnection!
-  prefixes(after: String, by: PrefixesBy!, filter: PrefixesFilter, first: Int): PrefixRefConnection!
+  prefixes(after: String, by: PrefixesBy, filter: PrefixesFilter, first: Int): PrefixRefConnection!
 
   """
   Returns all public data planes.
   
-  This query requires no authentication. It exposes only the name, cloud
-  provider, and region of public data planes, so that account-creation
-  flows can offer a data-plane selection before the user has signed up.
+  This query requires no authentication. It exposes only the
+  `PublicDataPlane` fields that account-creation flows need to offer a
+  data-plane selection before the user has signed up.
   Closed planes are always excluded: this query drives new selection,
   which is exactly what closing a plane retires it from.
   
@@ -2686,8 +2726,9 @@ type QueryRoot {
   """
   Returns storage mappings accessible to the current user.
   
-  Returns mappings under every prefix where the caller has catalog-read
-  capability. The optional `filter` narrows those authorized results.
+  Returns mappings under every prefix where the caller holds the
+  `CatalogRead` capability bit. The optional `filter` narrows those
+  authorized results.
   Results are paginated and sorted by catalog_prefix.
   """
   storageMappings(after: String, before: String, by: StorageMappingsBy @deprecated(reason: "Prefer `filter: { catalogPrefix }`: `startsWith` replaces `underPrefix` and `in` replaces `exactPrefixes`. `by` is retained only for existing clients."), filter: StorageMappingsFilter, first: Int, last: Int): StorageMappingConnection!
@@ -2696,8 +2737,11 @@ type QueryRoot {
 
 """Result of redeeming an invite link."""
 type RedeemInviteLinkResult {
-  """The capability level that was granted."""
-  capability: Capability!
+  """The legacy tier that was granted."""
+  capability: Capability! @deprecated(reason: "Use `RedeemInviteLinkResult.capabilityBundles` instead.")
+
+  """Capability bundles that were granted."""
+  capabilityBundles: [CapabilityBundle!]!
 
   """The catalog prefix that was granted."""
   catalogPrefix: Prefix!
@@ -3184,14 +3228,20 @@ type StorageMapping {
   """Optional description of this storage mapping."""
   detail: String
 
-  """Stores for journal fragments under this mapping."""
+  """
+  Stores for journal fragments under this mapping. The first receives new
+  writes; later stores remain available for historical reads.
+  """
   fragmentStores: [FragmentStore!]!
 
   """The storage definition containing stores and data plane assignments."""
   spec: JSON! @deprecated(reason: "Deprecated in favor of `dataPlanes` and `fragmentStores` fields.")
 
-  """The current user's capability to this storage mapping's prefix."""
-  userCapability: Capability!
+  """
+  The highest legacy tier whose capability bits the current user holds
+  at this storage mapping's prefix.
+  """
+  userCapability: Capability! @deprecated(reason: "Use `PrefixRef.capabilityBundles` instead.")
 }
 
 type StorageMappingConnection {
@@ -3317,11 +3367,19 @@ type UsBankAccountPaymentMethodDetails {
 
 """
 A user_grant held by a service account: the prefix it may act on and the
-capability it holds there. An account's access is the union of its grants,
-which may span multiple prefixes independent of its catalog_name anchor.
+capability bundles it holds there. An account's access is the union of its
+grants, which may span multiple prefixes independent of its catalog_name
+anchor.
 """
 type UserGrant {
-  capability: Capability!
+  """The legacy tier of the grant. It omits the grant's other bundles."""
+  capability: Capability! @deprecated(reason: "Use `UserGrant.capabilityBundles` instead.")
+
+  """
+  Capability bundles the grant conveys: the equivalent bundle of its
+  legacy tier, and its other bundles.
+  """
+  capabilityBundles: [CapabilityBundle!]!
   createdAt: DateTime!
   detail: String
   prefix: Prefix!
