@@ -14,8 +14,6 @@ export const Captures: Record<string, string> = {
 
     // Create
     'captureCreate.details.heading': `1. Capture Details`,
-    'captureCreate.instructions': `Provide a unique name and specify a source system for your capture. Fill in the required details and click "${CTAs['cta.generateCatalog.capture']}" to test the connection.`,
-    'captureCreate.missingConnectors': `No connectors are installed. You must install a source connector to create a capture.`,
     'captureCreate.finalReview.instructions': `The following ${CommonMessages.spec} was generated from the details you provided. To make changes, you can enter new values in the form above and click "${CTAs['cta.generateCatalog.capture']}" again. You can also edit the specification file directly below. Click "${CTAs['cta.saveEntity']}" to proceed.`,
 
     'captureCreate.collections.heading': `3. Output Collections`,
@@ -37,8 +35,6 @@ export const Captures: Record<string, string> = {
 
     // Edit
     'captureEdit.details.heading': `1. Capture Details`,
-    'captureEdit.instructions': `The name and destination of your existing capture.`,
-    'captureEdit.missingConnectors': `No connectors are installed. You must install a source connector to edit a capture.`,
     'captureEdit.finalReview.instructions': `The following ${CommonMessages.spec} was generated from the details you provided. To make changes, you can enter new values in the form above or edit the JSON file directly. Click "${CTAs['cta.saveEntity']}" to proceed.`,
 
     'captureEdit.collections.heading': `3. Target Collections`,

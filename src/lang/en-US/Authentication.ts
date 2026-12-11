@@ -26,16 +26,11 @@ export const Authentication: Record<string, string> = {
 
     'login.sso.required.title': `SSO Required`,
 
-    'login.sso.register.message.help': `${CTAs['cta.contactUs']}`,
-    'login.sso.register.message.help.docPath': `${Navigation['helpMenu.contact.link']}`,
-
     'login.sso.message.help': `To enable Single Sign-On on your account {docLink}.`,
     'login.sso.message.help.docLink': `${CTAs['cta.contactUs']}`,
     'login.sso.message.help.docPath': `${Navigation['helpMenu.contact.link']}`,
 
     'login.signinFailed.message.default': `There was an issue finding and using an SSO provider for the domain "{domain}".`,
-
-    'login.magicLink': 'Magic link sent. Please check your email.',
 
     'login.loginFailed.google': 'Failed to sign in with Google',
     'login.loginFailed.github': 'Failed to sign in with GitHub',

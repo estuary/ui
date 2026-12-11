@@ -1,7 +1,4 @@
 export const JsonForms: Record<string, string> = {
-    // Group
-    'jsonForms.clearGroup': `Clear {label}`,
-
     // Custom Renderers
     'dateTimePicker.button.ariaLabel': `Open date time picker for {label}`,
     'datePicker.button.ariaLabel': `Open date picker for {label}`,

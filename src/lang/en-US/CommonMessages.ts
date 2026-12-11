@@ -45,8 +45,6 @@ export const CommonMessages: Record<string, string> = {
     'common.removing': `Removing...`,
     'common.removed': `Removed`,
     'common.default': `Default`,
-    'common.public': `Public`,
-    'common.private': `Private`,
     'common.pending': `Pending`,
     'common.upToDate': `Up-to-date`,
     'common.unknown': `Unknown`,
@@ -107,13 +105,6 @@ export const CommonMessages: Record<string, string> = {
 
     // User in filters for tables
     'filter.time.label': `Stats Range`,
-    'filter.time.today': `Today`,
-    'filter.time.yesterday': `Yesterday`,
-    'filter.time.lastWeek': `Last Week`,
-    'filter.time.thisWeek': `This Week`,
-    'filter.time.lastMonth': `Last Month`,
-    'filter.time.thisMonth': `This Month`,
-    'filter.time.allTime': `All Time`,
 
     'catalogName.limitations': `letters, numbers, periods, underscores, and hyphens`,
 

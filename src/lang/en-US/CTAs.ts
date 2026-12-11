@@ -15,8 +15,6 @@ export const CTAs: Record<string, string> = {
 
     'cta.refresh': `Refresh`,
 
-    'cta.login.sso': `Sign in with SSO`,
-
     'cta.support': `contact support`,
 
     // These are dynamically created in the Save button

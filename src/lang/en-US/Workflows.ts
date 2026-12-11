@@ -23,12 +23,6 @@ export const Workflows: Record<string, string> = {
     'workflows.collectionSelector.error.message.invalidPubId': `This specification may have diverged from the latest, published record of the collection. Your unpublished changes can be found in the editor.`,
     'workflows.collectionSelector.error.message.draftCreationFailed': `The latest, published record of the collection can be found in the editor. It is read-only.`,
 
-    'workflows.collectionSelector.tab.collectionSchema': `Collection`,
-    'workflows.collectionSelector.tab.resourceConfig': `Config`,
-
-    'workflows.collectionSelector.toggle.enable.tooltip': `Enable all {itemType} in the list below`,
-    'workflows.collectionSelector.toggle.disable.tooltip': `Disable all {itemType} in the list below`,
-
     'workflows.collectionSelector.notifications.toggle.enable': `{count} {itemType} enabled`,
     'workflows.collectionSelector.notifications.toggle.disable': `{count} {itemType} disabled`,
 
@@ -58,8 +52,6 @@ export const Workflows: Record<string, string> = {
     'fieldSelection.message': `Determine which fields in your collection get materialized. By default, the connector dynamically selects the fields exported by your materialization. Click "${CTAs['cta.refresh']}" to update the table below. For more details, please {docLink}.`,
     'fieldSelection.message.docLink': `see the docs`,
     'fieldSelection.message.docPath': `https://docs.estuary.dev/guides/customize-materialization-fields/`,
-
-    'fieldSelection.cta.selectAlgorithm': `Field Depth`,
 
     'fieldSelection.error.serverUpdateFailed': `Field selection update failed`,
 
@@ -138,29 +130,13 @@ export const Workflows: Record<string, string> = {
     'destinationLayout.dialog.alert': `Set your default naming strategy to continue`,
     'destinationLayout.dialog.title': `Destination Layout`,
 
-    'destinationLayout.dialog.schema.label': `Schema`,
-    'destinationLayout.dialog.table.label': `Table`,
-
     'destinationLayout.dialog.cta.addBindings': `Add Collections`,
     'destinationLayout.dialog.cta.sourceCapture': `Set Source Capture`,
-
-    // Used dynamically in ui/src/components/materialization/targetNaming/StrategyOption.tsx
-    'destinationLayout.strategy.matchSourceStructure.label': `Match source structure`,
-    'destinationLayout.strategy.matchSourceStructure.description': `Preserve the original table and schema names. Tables keep their original names.`,
-
-    'destinationLayout.strategy.singleSchema.label': `Set a default schema`,
-    'destinationLayout.strategy.singleSchema.description': `Place all your tables in one schema. Only the table name is used.`,
-
-    'destinationLayout.strategy.prefixTableNames.label': `Prefix table names`,
-    'destinationLayout.strategy.prefixTableNames.description': `The schema name is added as a table name prefix.`,
 
     // Schema Mode
 
     'specPropUpdater.error.message': `The current setting "{currentSetting}" does not match a known option. Please update or remove.`,
     'specPropUpdater.error.message.withRemove': `Current setting "{currentSetting}" does not match a known option. Click to reset value.`,
-
-    // Fields Recommended
-    'fieldsRecommended.cta.selectAlgorithm': `Default Field Depth`,
 
     // These keys are dynamically build in - useSupportedOptions
     'schemaMode.example.base': `${CommonMessages['defaults.tenant']}/{tablePrefix}/${CommonMessages['defaults.table']}`,
@@ -247,17 +223,9 @@ export const Workflows: Record<string, string> = {
     'logs.default': `waiting`,
     'logs.paused': `paused`,
 
-    'logs.tooManyEmpty': `Logs for this build may have ended. {restartCTA} to start waiting for new logs again.`,
-    'logs.networkFailure': `We encountered a problem streaming logs. Please check your network connection and {restartCTA} to start waiting for new logs again.`,
-
     // Projections
 
     'projection.error.alert.duplicate': `Field name already in use for "{duplicateLocation}"`,
-
-    'projection.option.block.label': `Block`,
-    'projection.option.sha256.label': `Hash`,
-    'projection.option.block.description': `Prevent this field from being captured into your collection.`,
-    'projection.option.sha256.description': `Hash this field's value before storing it in your collection.`,
 
     'schemaManagement.options.manual.description': `You fully control the schema. You're responsible for changes.`,
 

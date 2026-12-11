@@ -43,8 +43,7 @@ import {
     Typography,
 } from '@mui/material';
 
-import { isArray } from 'lodash';
-import { useIntl } from 'react-intl';
+import { capitalize, isArray } from 'lodash';
 
 import DataPlaneIcon from 'src/components/shared/Entity/DataPlaneIcon';
 import { useDataPlaneOptions } from 'src/components/shared/Entity/DetailsForm/useDataPlaneOptions';
@@ -86,7 +85,6 @@ export const DataPlaneAutoComplete = ({
     getOptionLabel,
     filterOptions,
 }: EnumCellProps & WithClassname & WithOptionLabel) => {
-    const intl = useIntl();
     const scopedOptions = useDataPlaneOptions();
 
     const [inputValue, setInputValue] = React.useState('');
@@ -133,7 +131,7 @@ export const DataPlaneAutoComplete = ({
                                 textTransform: 'capitalize',
                             }}
                         >
-                            {intl.formatMessage({ id: `common.${group}` })}
+                            {capitalize(group)}
                         </Typography>
 
                         <MenuList style={{ padding: 0 }}>{children}</MenuList>

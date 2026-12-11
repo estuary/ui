@@ -39,8 +39,4 @@ export const Details: Record<string, string> = {
     'detailsPanel.shardDetails.id.label': `ID`,
 
     'detailsPanel.recentUsage.title.prefix': `Usage over the past`,
-    'detailsPanel.recentUsage.filter.label.hours': `{range} hours`,
-    'detailsPanel.recentUsage.filter.label.days': `{range} days`,
-    'detailsPanel.recentUsage.filter.label.months': `{range} months`,
-    'detailsPanel.recentUsage.filter.label.year': `Year`,
 };

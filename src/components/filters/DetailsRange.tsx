@@ -7,11 +7,10 @@ import { Button, Menu, MenuItem, Stack, Typography } from '@mui/material';
 import { useShallow } from 'zustand/react/shallow';
 
 import { Calendar } from 'iconoir-react';
-import { useIntl } from 'react-intl';
 
 import { DataGrains } from 'src/components/graphs/types';
 import { cardHeaderSx, linkButtonSx } from 'src/context/Theme';
-import { getRangeLabelDescriptor } from 'src/services/luxon';
+import { getRangeLabel } from 'src/services/luxon';
 import { useDetailsUsageStore } from 'src/stores/DetailsUsage/useDetailsUsageStore';
 
 // TODO (details range) - we should probably not add many more predefined ranges and
@@ -30,12 +29,10 @@ const rangeOptions: (DataByHourRange & { label: string })[] = [
 ];
 
 function DetailsRange() {
-    const intl = useIntl();
-
     const [range, setRange] = useDetailsUsageStore(
         useShallow((store) => [store.range, store.setRange])
     );
-    const selectedLabel = getRangeLabelDescriptor(range);
+    const selectedLabel = getRangeLabel(range);
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
@@ -73,10 +70,7 @@ function DetailsRange() {
                 onClick={handlers.openMenu}
                 sx={{ ...linkButtonSx }}
             >
-                {intl.formatMessage(
-                    { id: selectedLabel.id },
-                    selectedLabel.values
-                )}
+                {selectedLabel}
             </Button>
 
             <Menu

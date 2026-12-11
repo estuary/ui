@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { Button, Divider, Menu, menuClasses } from '@mui/material';
 
 import { NavArrowDown } from 'iconoir-react';
-import { useIntl } from 'react-intl';
 
 import MenuActions from 'src/components/fieldSelection/FieldActions/AlgorithmMenu/MenuActions';
 import MenuOptions from 'src/components/fieldSelection/FieldActions/AlgorithmMenu/MenuOptions';
@@ -25,8 +24,6 @@ const AlgorithmMenu = ({
     handleClick,
     targetFieldsRecommended,
 }: AlgorithmMenuProps) => {
-    const intl = useIntl();
-
     const bindingRecommendedFlag = useBindingStore((state) =>
         bindingUUID ? state.recommendFields?.[bindingUUID] : undefined
     );
@@ -44,9 +41,9 @@ const AlgorithmMenu = ({
         setAnchorEl(null);
     };
 
-    const contentId = targetFieldsRecommended
-        ? 'fieldsRecommended.cta.selectAlgorithm'
-        : 'fieldSelection.cta.selectAlgorithm';
+    const buttonLabel = targetFieldsRecommended
+        ? 'Default Field Depth'
+        : 'Field Depth';
 
     useEffect(() => {
         if (isOpen) {
@@ -81,9 +78,7 @@ const AlgorithmMenu = ({
                 style={{ minWidth: 'fit-content' }}
                 variant="outlined"
             >
-                {intl.formatMessage({
-                    id: contentId,
-                })}
+                {buttonLabel}
             </Button>
 
             <Menu
