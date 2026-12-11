@@ -26,6 +26,7 @@ Read the matching doc before you work in an area:
 - On data-plane errors, check `shouldRefreshToken()` and re-authenticate before retry.
 - Trial collections cannot be deleted; `useTrialCollections()` handles them.
 - Use the correct binding index mapping when you cross-reference client and server errors — see the comments on `ResourceConfig.meta` in `src/stores/Binding/types.ts`.
+- After adding a workflow or changing a `uses:` line, run `gh actions-lock` and commit `.github/workflows/actions.lock` with the change. Install it with `gh extension install github/gh-actions-lock --pin v0.5.1`, the version CI pins. Reference actions by exact release, such as `actions/checkout@v4.4.0`.
 
 ## In-Flight Migrations
 
