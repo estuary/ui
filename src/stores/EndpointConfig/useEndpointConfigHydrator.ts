@@ -94,11 +94,15 @@ const useHydrateEndpointConfigDependentState = () => {
         const { spec } = data[0];
         const flags = spec.shards?.flags ?? {};
 
-        // Stay on sops if the config is already sops encrypted, or the task is
-        // pinned to runtime v1, since a secrets stanza needs v2.
-        const isNotRuntimeV2 = flags[ENABLE_RUNTIME_V2] === 'false';
-        const mustUseSops = isEncryptedConfig(endpointConfig) || isNotRuntimeV2;
-        setSopsPinned(mustUseSops);
+        // A secrets stanza needs runtime v2, so stay on sops if the task is
+        // pinned to v1. A sops materialization also stays unless it's already
+        // on v2, as moving it to secrets would switch its runtime.
+        const isPinnedToV1 = flags[ENABLE_RUNTIME_V2] === 'false';
+        const isSopsMaterializationNotOnV2 =
+            entityType === 'materialization' &&
+            isEncryptedConfig(endpointConfig) &&
+            flags[ENABLE_RUNTIME_V2] !== 'true';
+        setSopsPinned(isPinnedToV1 || isSopsMaterializationNotOnV2);
 
         setPublishedEndpointConfig({ data: endpointConfig });
 
