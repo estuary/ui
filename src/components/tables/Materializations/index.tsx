@@ -8,11 +8,11 @@ import MaterializationExportButton from 'src/components/tables/Materializations/
 import Rows from 'src/components/tables/Materializations/Rows';
 import useMaterializationColumns from 'src/components/tables/Materializations/useMaterializationColumns';
 import RowSelector from 'src/components/tables/RowActions/RowSelector';
+import { TableStatsProvider } from 'src/components/tables/TableStatsContext';
 import { ENTITY_SETTINGS } from 'src/settings/entity';
 import { SelectTableStoreNames } from 'src/stores/names';
 import { useTableState } from 'src/stores/Tables/hooks';
 import TableHydrator from 'src/stores/Tables/Hydrator';
-import StatsHydrator from 'src/stores/Tables/StatsHydrator';
 
 const selectableTableStoreName = SelectTableStoreNames.MATERIALIZATION;
 
@@ -46,7 +46,7 @@ function MaterializationsTable() {
                 query={query}
                 selectableTableStoreName={selectableTableStoreName}
             >
-                <StatsHydrator
+                <TableStatsProvider
                     selectableTableStoreName={selectableTableStoreName}
                 >
                     <EntityTable
@@ -89,7 +89,7 @@ function MaterializationsTable() {
                             />
                         }
                     />
-                </StatsHydrator>
+                </TableStatsProvider>
             </TableHydrator>
         </Box>
     );

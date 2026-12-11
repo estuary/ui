@@ -12,7 +12,6 @@ export enum GlobalSearchParams {
     DIFF_VIEW_MODIFIED = 'diff_m',
     DRAFT_ID = 'draftId',
     FORCED_SHARD_ENABLE = 'forcedEnable',
-    GQL_STATS = 'gqlStats',
     GRANT_TOKEN = 'grantToken',
     HOME_PAGE_ERROR = 'homePageError',
     LAST_PUB_ID = 'lastPubId',
