@@ -1,5 +1,7 @@
 import {
     buildConnectorImagePath,
+    getCustomConnectorKind,
+    getCustomConnectorKindFromSpec,
     parseConnectorImagePath,
 } from 'src/utils/connector-utils';
 
@@ -63,5 +65,57 @@ describe('parseConnectorImagePath', () => {
                 'ghcr.io:5000/estuary/source-postgres:v1.2.3'
             )
         ).toBeNull();
+    });
+});
+
+describe('getCustomConnectorKind', () => {
+    test('returns null for a registered connector', () => {
+        expect(
+            getCustomConnectorKind('0123', 'ghcr.io/estuary/source-postgres')
+        ).toBeNull();
+    });
+
+    test('returns python when there is no connector or image name', () => {
+        expect(getCustomConnectorKind(null, null)).toBe('python');
+    });
+
+    test('returns image for an unregistered image', () => {
+        expect(getCustomConnectorKind(null, 'docker.io/acme/source-foo')).toBe(
+            'image'
+        );
+    });
+});
+
+describe('getCustomConnectorKindFromSpec', () => {
+    test('returns null for a registered connector', () => {
+        expect(
+            getCustomConnectorKindFromSpec(
+                { endpoint: { connector: { image: 'a:b' } } },
+                '0123'
+            )
+        ).toBeNull();
+    });
+
+    test('returns python for python and local endpoints', () => {
+        expect(
+            getCustomConnectorKindFromSpec({ endpoint: { python: {} } }, null)
+        ).toBe('python');
+        expect(
+            getCustomConnectorKindFromSpec({ endpoint: { local: {} } }, null)
+        ).toBe('python');
+    });
+
+    test('returns image for an unregistered connector image', () => {
+        expect(
+            getCustomConnectorKindFromSpec(
+                { endpoint: { connector: { image: 'docker.io/acme/x:v1' } } },
+                null
+            )
+        ).toBe('image');
+    });
+
+    test('returns null when there is no spec', () => {
+        expect(getCustomConnectorKindFromSpec(null, null)).toBeNull();
+        expect(getCustomConnectorKindFromSpec({}, null)).toBeNull();
     });
 });

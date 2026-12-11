@@ -42,9 +42,13 @@ function DraftInitializer({ children }: BaseComponentProps) {
                 </Typography>
 
                 <Typography component="div" align="center">
-                    <MessageWithLink
-                        messageID={draftInitializationError.messageId}
-                    />
+                    {'message' in draftInitializationError ? (
+                        draftInitializationError.message
+                    ) : (
+                        <MessageWithLink
+                            messageID={draftInitializationError.messageId}
+                        />
+                    )}
                 </Typography>
             </>
         );

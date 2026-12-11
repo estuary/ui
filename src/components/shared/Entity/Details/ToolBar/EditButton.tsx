@@ -6,6 +6,10 @@ import EditLink from 'src/components/shared/Entity/EditLink';
 import useGlobalSearchParams, {
     GlobalSearchParams,
 } from 'src/hooks/searchParams/useGlobalSearchParams';
+import {
+    CUSTOM_CONNECTOR_EDIT_DISABLED,
+    getCustomConnectorKindFromSpec,
+} from 'src/utils/connector-utils';
 
 interface Props {
     buttonVariant?: ButtonProps['variant'];
@@ -26,6 +30,14 @@ function EditButton({ buttonVariant }: Props) {
             liveSpecId={spec[0].id}
             name={catalogName}
             variant={buttonVariant ?? 'contained'}
+            disabledReason={
+                getCustomConnectorKindFromSpec(
+                    spec[0].spec,
+                    spec[0].connector_id
+                )
+                    ? CUSTOM_CONNECTOR_EDIT_DISABLED
+                    : undefined
+            }
         />
     );
 }

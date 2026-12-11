@@ -5,9 +5,10 @@ import EditLink from 'src/components/shared/Entity/EditLink';
 interface Props {
     liveSpecId: string;
     name: string;
+    disabledReason?: string;
 }
 
-function EditTask({ liveSpecId, name }: Props) {
+function EditTask({ liveSpecId, name, disabledReason }: Props) {
     return (
         <TableCell
             sx={{
@@ -15,7 +16,11 @@ function EditTask({ liveSpecId, name }: Props) {
                 textAlign: 'right',
             }}
         >
-            <EditLink liveSpecId={liveSpecId} name={name} />
+            <EditLink
+                liveSpecId={liveSpecId}
+                name={name}
+                disabledReason={disabledReason}
+            />
         </TableCell>
     );
 }

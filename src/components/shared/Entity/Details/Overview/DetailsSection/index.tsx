@@ -18,6 +18,7 @@ import { useEntityType } from 'src/context/EntityContext';
 import { useMaterializationBacklog } from 'src/hooks/details/useMaterializationBacklog';
 import useRelatedEntities from 'src/hooks/details/useRelatedEntities';
 import { useShardDetail_runtimeV2 } from 'src/stores/ShardDetail/hooks';
+import { getCustomConnectorKindFromSpec } from 'src/utils/connector-utils';
 import {
     formatDataPlaneName,
     getDataPlaneScope,
@@ -86,7 +87,13 @@ export function DetailsSection({
             return response;
         }
 
-        if (latestLiveSpec.connectorName) {
+        if (
+            latestLiveSpec.connectorName ||
+            getCustomConnectorKindFromSpec(
+                latestLiveSpec.spec,
+                latestLiveSpec.connector_id
+            )
+        ) {
             response.push({
                 title: 'Connector',
                 val: <ConnectorSection latestLiveSpec={latestLiveSpec} />,

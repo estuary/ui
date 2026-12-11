@@ -28,6 +28,10 @@ import { logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
 import { useFormStateStore_setFormState } from 'src/stores/FormState/hooks';
 import { FormStatus } from 'src/stores/FormState/types';
+import {
+    CUSTOM_CONNECTOR_EDIT_DISABLED,
+    getCustomConnectorKindFromSpec,
+} from 'src/utils/connector-utils';
 import { isTaskDisabled } from 'src/utils/entity-utils';
 
 interface SupabaseConfig {
@@ -218,6 +222,20 @@ function useInitializeTaskDraft() {
             setLoading: Dispatch<SetStateAction<boolean>>
         ): Promise<void> => {
             const task = await getTask();
+
+            // The edit form needs a registered connector, so send custom
+            //  connectors to flowctl instead of failing part way through.
+            if (
+                task &&
+                getCustomConnectorKindFromSpec(task.spec, task.connector_id)
+            ) {
+                setDraftInitializationError({
+                    severity: 'error',
+                    message: `${CUSTOM_CONNECTOR_EDIT_DISABLED}.`,
+                });
+                setLoading(false);
+                return;
+            }
 
             if (task) {
                 const { evaluatedDraftId, draftSpecsRequestConfig } =
