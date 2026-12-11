@@ -8,7 +8,6 @@ import { authenticatedRoutes } from 'src/app/routes';
 import NavigationTabs from 'src/components/shared/NavigationTabs';
 import { useUserInfoSummaryStore } from 'src/context/UserInfoSummary/useUserInfoSummaryStore';
 
-const TAB_KEY = 'admin-tabs';
 function AdminTabs() {
     const { ref: accessRef } = useLeaf('Account Access');
     const { ref: settingsRef } = useLeaf('Settings');
@@ -19,12 +18,12 @@ function AdminTabs() {
     const tabProps = useMemo(() => {
         const response: NavigationTabProps[] = [
             {
-                labelMessageId: 'admin.tabs.users',
+                label: 'Account Access',
                 ref: accessRef,
                 path: authenticatedRoutes.admin.accessGrants.fullPath,
             },
             {
-                labelMessageId: 'admin.tabs.settings',
+                label: 'Settings',
                 ref: settingsRef,
                 path: authenticatedRoutes.admin.settings.fullPath,
             },
@@ -32,14 +31,14 @@ function AdminTabs() {
 
         if (hasAnyAccess) {
             response.push({
-                labelMessageId: 'admin.tabs.billing',
+                label: 'Billing',
                 ref: billingRef,
                 path: authenticatedRoutes.admin.billing.fullPath,
             });
         }
 
         response.push({
-            labelMessageId: 'admin.tabs.api',
+            label: 'CLI-API',
             ref: apiRef,
             path: authenticatedRoutes.admin.api.fullPath,
         });
@@ -47,7 +46,7 @@ function AdminTabs() {
         return response;
     }, [hasAnyAccess, accessRef, settingsRef, billingRef, apiRef]);
 
-    return <NavigationTabs keyPrefix={TAB_KEY} tabs={tabProps} />;
+    return <NavigationTabs tabs={tabProps} />;
 }
 
 export default AdminTabs;
