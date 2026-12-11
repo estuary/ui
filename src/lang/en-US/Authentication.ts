@@ -4,9 +4,6 @@ import { CTAs } from 'src/lang/en-US/CTAs';
 import { Navigation } from 'src/lang/en-US/Navigation';
 
 export const Authentication: Record<string, string> = {
-    'login.login.message': `Get started with ${CommonMessages.productName}`,
-    'login.register.message': `Get started with ${CommonMessages.productName}`,
-
     'login.register.perks1.emphasis': `No credit card`,
     'login.register.perks1': `{emphasis} required`,
     'login.register.perks2.emphasis': `free trial`,
@@ -23,8 +20,6 @@ export const Authentication: Record<string, string> = {
     'login.register.alt.xometry': `Xometry`,
     'login.register.alt.recart': `Recart`,
     'login.register.alt.chili': `Chili Piper`,
-
-    'login.sso.required.title': `SSO Required`,
 
     'login.sso.message.help': `To enable Single Sign-On on your account {docLink}.`,
     'login.sso.message.help.docLink': `${CTAs['cta.contactUs']}`,
