@@ -2,37 +2,36 @@ import type { SpecPropInvalidSettingProps } from 'src/components/shared/specProp
 
 import { Button, Typography } from '@mui/material';
 
-import { useIntl } from 'react-intl';
-
 import AlertBox from 'src/components/shared/AlertBox';
 import { logRocketEvent } from 'src/services/shared';
 import { stringifyJSON } from 'src/services/stringify';
 import { useFormStateStore_isActive } from 'src/stores/FormState/hooks';
 
+function formatSetting(value: unknown) {
+    return typeof value === 'string' ? value : stringifyJSON(value);
+}
+
+export function getInvalidSettingMessage(
+    value: unknown,
+    showResetHint = false
+) {
+    const setting = formatSetting(value);
+    return showResetHint
+        ? `Current setting "${setting}" does not match a known option. Click to reset value.`
+        : `The current setting "${setting}" does not match a known option. Please update or remove.`;
+}
+
 function SpecPropInvalidSetting({
     currentSetting,
-    invalidSettingsMessageId,
+    showResetHint = false,
     updateDraftedSetting,
 }: SpecPropInvalidSettingProps) {
-    const intl = useIntl();
     const formActive = useFormStateStore_isActive();
-
-    const safeCurrentSetting =
-        typeof currentSetting === 'string'
-            ? currentSetting
-            : stringifyJSON(currentSetting);
 
     return (
         <AlertBox severity="error" short sx={{ maxWidth: 'fit-content' }}>
             <Typography>
-                {intl.formatMessage(
-                    {
-                        id: invalidSettingsMessageId,
-                    },
-                    {
-                        currentSetting: safeCurrentSetting,
-                    }
-                )}
+                {getInvalidSettingMessage(currentSetting, showResetHint)}
             </Typography>
 
             {updateDraftedSetting ? (
@@ -43,8 +42,8 @@ function SpecPropInvalidSetting({
                     variant="text"
                     onClick={() => {
                         logRocketEvent('ResetInvalidSetting', {
-                            currentSetting: safeCurrentSetting,
-                            messageID: invalidSettingsMessageId,
+                            currentSetting: formatSetting(currentSetting),
+                            showResetHint,
                         });
                         return updateDraftedSetting();
                     }}

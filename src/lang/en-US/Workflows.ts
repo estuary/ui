@@ -104,8 +104,6 @@ export const Workflows: Record<string, string> = {
 
     // Incompatible Schema Change
 
-    'incompatibleSchemaChange.input.label': `Action on rejected schema change`,
-
     'incompatibleSchemaChange.options.abort.label': `Abort`,
     'incompatibleSchemaChange.options.abort.description': `Fail the publication of the incompatible schema change. This prevents any schema change from being applied if it is incompatible with the existing schema, as determined by the connector.`,
 
@@ -117,16 +115,6 @@ export const Workflows: Record<string, string> = {
 
     'incompatibleSchemaChange.options.disableTask.label': `Disable Task`,
     'incompatibleSchemaChange.options.disableTask.description': `Disable the entire task, preventing it from running until it is re-enabled.`,
-
-    // Source Settings
-
-    // Delta Updates
-    'deltaUpdates.input.label': `Default setting for the "Delta Updates" field of newly adding bindings.`,
-
-    // Schema Mode
-
-    'specPropUpdater.error.message': `The current setting "{currentSetting}" does not match a known option. Please update or remove.`,
-    'specPropUpdater.error.message.withRemove': `Current setting "{currentSetting}" does not match a known option. Click to reset value.`,
 
     // These keys are dynamically build in - useSupportedOptions
     'schemaMode.example.base': `${CommonMessages['defaults.tenant']}/{tablePrefix}/${CommonMessages['defaults.table']}`,

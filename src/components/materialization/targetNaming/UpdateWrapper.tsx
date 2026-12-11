@@ -95,7 +95,6 @@ export default function TargetNamingUpdateWrapper() {
             {strategyInvalid ? (
                 <SpecPropInvalidSetting
                     currentSetting={targetNamingStrategy?.strategy}
-                    invalidSettingsMessageId="specPropUpdater.error.message"
                     updateDraftedSetting={() => updateStrategy(null)}
                 />
             ) : null}

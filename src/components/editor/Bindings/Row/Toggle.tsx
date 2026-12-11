@@ -51,7 +51,7 @@ function BindingsSelectorToggle({ bindingUUID }: BindingsSelectorToggleProps) {
                 title={
                     <SpecPropInvalidSetting
                         currentSetting={currentSetting}
-                        invalidSettingsMessageId="specPropUpdater.error.message.withRemove"
+                        showResetHint
                         updateDraftedSetting={() =>
                             updateDraft(bindingUUID, false, true)
                         }
