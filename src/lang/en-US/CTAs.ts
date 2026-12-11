@@ -1,9 +1,7 @@
 export const CTAs: Record<string, string> = {
-    'cta.continue': `Continue`,
     'cta.next': `Next`,
     'cta.delete': `Delete`,
 
-    'cta.save': `Save`,
     'cta.saveEntity': `Save and publish`,
     'cta.enable': `Enable`,
     'cta.disable': `Disable`,

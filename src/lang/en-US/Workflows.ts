@@ -123,10 +123,6 @@ export const Workflows: Record<string, string> = {
     // Delta Updates
     'deltaUpdates.input.label': `Default setting for the "Delta Updates" field of newly adding bindings.`,
 
-    // Destination Layout dialog (new targetNaming model)
-
-    'destinationLayout.dialog.alert': `Set your default naming strategy to continue`,
-
     // Schema Mode
 
     'specPropUpdater.error.message': `The current setting "{currentSetting}" does not match a known option. Please update or remove.`,
