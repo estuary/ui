@@ -8,8 +8,6 @@ import { Box, Stack, Typography } from '@mui/material';
 
 import BackfillCount from 'src/components/editor/Bindings/Backfill/BackfillCount';
 import BackfillNotSupportedAlert from 'src/components/editor/Bindings/Backfill/BackfillNotSupportedAlert';
-import EvolvedAlert from 'src/components/editor/Bindings/Backfill/EvolvedAlert';
-import EvolvedCount from 'src/components/editor/Bindings/Backfill/EvolvedCount';
 import BackfillModeSelector from 'src/components/editor/Bindings/Backfill/ModeSelector';
 import useUpdateBackfillCounter from 'src/components/editor/Bindings/Backfill/useUpdateBackfillCounter';
 import { useEditorStore_queryResponse_draftSpecs } from 'src/components/editor/Store/hooks';
@@ -42,10 +40,6 @@ function BackfillButton({
 
     const workflow = useEntityWorkflow();
     const evaluateTrialCollections = useTrialCollections();
-
-    const evolvedCollections = useBindingStore(
-        (state) => state.evolvedCollections
-    );
 
     // Binding Store
     const currentCollection = useBinding_currentCollection();
@@ -80,17 +74,6 @@ function BackfillButton({
         collectionsCount < 1 ||
         allBindingsDisabled ||
         !backfillSupported;
-
-    const reversioned = useMemo(() => {
-        if (bindingIndex === -1) {
-            return false;
-        }
-
-        return evolvedCollections.some(
-            (evolvedCollection) =>
-                evolvedCollection.new_name === currentCollection
-        );
-    }, [bindingIndex, currentCollection, evolvedCollections]);
 
     const selected = useMemo(() => {
         if (bindingIndex === -1) {
@@ -242,8 +225,8 @@ function BackfillButton({
                 <Stack direction="row" spacing={2}>
                     <BooleanToggleButton
                         size="small"
-                        selected={Boolean(selected || reversioned)}
-                        disabled={disabled || reversioned}
+                        selected={selected}
+                        disabled={disabled}
                         onClick={(event, checked: string) => {
                             event.preventDefault();
                             event.stopPropagation();
@@ -255,14 +238,7 @@ function BackfillButton({
                     </BooleanToggleButton>
 
                     {backfillSupported && bindingIndex === -1 ? (
-                        <>
-                            <BackfillCount disabled={disabled} />
-                            <EvolvedCount />
-                        </>
-                    ) : null}
-
-                    {reversioned && bindingIndex !== -1 ? (
-                        <EvolvedAlert />
+                        <BackfillCount disabled={disabled} />
                     ) : null}
                 </Stack>
 

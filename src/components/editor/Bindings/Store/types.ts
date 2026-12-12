@@ -1,6 +1,5 @@
 import type { AlertColor } from '@mui/material';
 import type { CollectionData } from 'src/components/editor/Bindings/types';
-import type { IncompatibleCollections } from 'src/components/shared/Entity/IncompatibleCollections/types';
 import type { BuiltProjection } from 'src/types/schemaModels';
 import type { CollectionDef } from 'src/types/wasm';
 
@@ -55,14 +54,6 @@ export interface BindingsEditorState {
         entityName: string,
         projections: any
     ) => void;
-
-    // Schema Evolution
-    incompatibleCollections: IncompatibleCollections[];
-    setIncompatibleCollections: (
-        value: BindingsEditorState['incompatibleCollections']
-    ) => void;
-
-    hasIncompatibleCollections: boolean;
 
     // Misc.
     resetState: (skipFullSource?: boolean) => void;

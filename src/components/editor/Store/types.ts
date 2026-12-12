@@ -1,4 +1,3 @@
-import type { AlertColor } from '@mui/material';
 import type { PostgrestError, PostgrestResponse } from '@supabase/postgrest-js';
 import type { DraftSpec, DraftSpecQuery } from 'src/hooks/useDraftSpecs';
 import type { BaseComponentProps, Schema } from 'src/types';
@@ -64,10 +63,10 @@ export interface EditorStoreState<T> {
     invalidEditors: string[];
 
     // Draft Initialization
-    draftInitializationError: null | {
-        severity: AlertColor;
-        messageId: string;
-    };
+    draftInitializationError:
+        | null
+        | { severity: 'error'; messageId: string }
+        | { severity: 'warning'; message: string };
     setDraftInitializationError: (
         value: EditorStoreState<T>['draftInitializationError']
     ) => void;

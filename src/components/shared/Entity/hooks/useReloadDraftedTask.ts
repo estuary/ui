@@ -1,5 +1,4 @@
-import type { PostgrestError } from '@supabase/postgrest-js';
-import type { EntityWithCreateWorkflow, Schema } from 'src/types';
+import type { Schema } from 'src/types';
 import type { Result } from 'src/types/utils';
 
 import { useCallback } from 'react';
@@ -15,16 +14,10 @@ import { useBinding_evaluateDiscoveredBindings } from 'src/stores/Binding/hooks'
 import { useEndpointConfigStore_setSavedEndpointConfig } from 'src/stores/EndpointConfig/hooks';
 import { getEndpointFromSpec } from 'src/utils/connector-utils';
 
-/**
- * Callback hook that reloads the workflow's task from its draft after the
- * backend rewrote it, as a discover or an evolution does. The bindings are
- * rebuilt from the drafted ones, the workflow is pointed at the draft, and
- * its config is saved. Callers report a failure, as each fails its form
- * differently.
- */
+// Discovery rewrites the drafted capture. Reload its bindings and endpoint
+// before marking the form generated.
 export function useReloadDraftedTask() {
     const getCaptureDraftSpec = useGetDraftSpec('capture');
-    const getMaterializationDraftSpec = useGetDraftSpec('materialization');
 
     const evaluateDiscoveredBindings = useBinding_evaluateDiscoveredBindings();
     const setDraftId = useEditorStore_setId();
@@ -33,15 +26,11 @@ export function useReloadDraftedTask() {
         useEndpointConfigStore_setSavedEndpointConfig();
 
     return useCallback(
-        async (
-            draftId: string,
-            entityType: EntityWithCreateWorkflow,
-            catalogName: string
-        ): Promise<Result<null, Error | PostgrestError>> => {
-            const { value: draftSpec, error } =
-                entityType === 'capture'
-                    ? await getCaptureDraftSpec(draftId, catalogName)
-                    : await getMaterializationDraftSpec(draftId);
+        async (draftId: string, catalogName: string): Promise<Result<null>> => {
+            const { value: draftSpec, error } = await getCaptureDraftSpec(
+                draftId,
+                catalogName
+            );
 
             if (error) {
                 return { error };
@@ -72,7 +61,6 @@ export function useReloadDraftedTask() {
         [
             evaluateDiscoveredBindings,
             getCaptureDraftSpec,
-            getMaterializationDraftSpec,
             setDraftId,
             setPersistedDraftId,
             setSavedEndpointConfig,

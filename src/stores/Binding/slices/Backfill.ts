@@ -1,4 +1,3 @@
-import type { EvolvedCollections } from 'src/api/types';
 import type { BooleanString } from 'src/components/shared/buttons/types';
 import type { BindingState } from 'src/stores/Binding/types';
 import type { NamedSet } from 'zustand/middleware';
@@ -14,9 +13,6 @@ export interface StoreWithBackfill {
     // Control if backfill is allowed in the UI for a connector
     backfillSupported: boolean;
     setBackfillSupported: (val: StoreWithBackfill['backfillSupported']) => void;
-
-    evolvedCollections: EvolvedCollections[];
-    setEvolvedCollections: (value: EvolvedCollections[]) => void;
 
     // Controls the list of what bindings need backfilled
     backfilledBindings: string[];
@@ -38,13 +34,11 @@ export const getInitialBackfillData = (): Pick<
     | 'backfillMode'
     | 'backfillSupported'
     | 'backfilledBindings'
-    | 'evolvedCollections'
 > => ({
     backfillAllBindings: false,
     backfillMode: null,
     backfillSupported: true,
     backfilledBindings: [],
-    evolvedCollections: [],
 });
 
 export const getStoreWithBackfillSettings = (
@@ -69,16 +63,6 @@ export const getStoreWithBackfillSettings = (
             },
             false,
             'Backfill supported changed'
-        );
-    },
-
-    setEvolvedCollections: (newVal) => {
-        set(
-            {
-                evolvedCollections: newVal,
-            },
-            false,
-            'Evolved Collections List Set'
         );
     },
 
