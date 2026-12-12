@@ -268,13 +268,13 @@ describe('buildSecretsWrite', () => {
 
             expect(toSecretNames(result.secrets)).toEqual({
                 '/credentials/client_id': newName(
-                    'acmeCo/secret-task.credentials.client_id'
+                    'acmeCo/secret.task.credentials.client_id'
                 ),
                 '/credentials/client_secret': newName(
-                    'acmeCo/secret-task.credentials.client_secret'
+                    'acmeCo/secret.task.credentials.client_secret'
                 ),
                 '/credentials/refresh_token': newName(
-                    'acmeCo/secret-task.credentials.refresh_token'
+                    'acmeCo/secret.task.credentials.refresh_token'
                 ),
             });
             expect(result.values).toHaveLength(3);
@@ -295,7 +295,7 @@ describe('buildSecretsWrite', () => {
                 },
             });
 
-            const name = 'acmeCo/secret-task.credentials.api_secret';
+            const name = 'acmeCo/secret.task.credentials.api_secret';
             expect(toSecretNames(result.secrets)).toEqual({
                 '/credentials/api_secret': newName(name),
             });
@@ -421,7 +421,7 @@ describe('buildSecretsWrite', () => {
             endpoint: 'http://es:9200',
             credentials: { username: 'elastic', password: 'new' },
         };
-        const name = 'acmeCo/secret-task.credentials.password.0123ab';
+        const name = 'acmeCo/secret.task.credentials.password.0123ab';
 
         test.each([
             ['in use', { stored: { '/credentials/password': name } }],
@@ -437,12 +437,12 @@ describe('buildSecretsWrite', () => {
         });
 
         test.each([
-            ['in the same prefix', 'acmeCo/secret-other-task-password'],
+            ['in the same prefix', 'acmeCo/secret.other-task.password'],
             ['in another prefix', 'otherCo/secret'],
             // `acmeCo/task-credentials`'s `/password`
             [
                 'for a task whose task and field names join to the same text',
-                'acmeCo/secret-task-credentials.password.0123ab',
+                'acmeCo/secret.task-credentials.password.0123ab',
             ],
         ])(
             'never overwrites a secret the spec names %s, and takes a new name instead',
@@ -452,7 +452,7 @@ describe('buildSecretsWrite', () => {
                     isEdit: true,
                 });
                 const created = newName(
-                    'acmeCo/secret-task.credentials.password'
+                    'acmeCo/secret.task.credentials.password'
                 );
 
                 expect(result.values).toEqual([[created, 'new']]);
