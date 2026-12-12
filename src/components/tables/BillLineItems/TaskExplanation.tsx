@@ -1,62 +1,23 @@
-import { boxClasses, IconButton, Stack, Typography } from '@mui/material';
+import { IconButton, Tooltip } from '@mui/material';
 
 import { HelpCircle } from 'iconoir-react';
-import { usePopupState } from 'material-ui-popup-state/hooks';
 import { useLeaf } from 'react-semantic-tree';
 
-import PopperWrapper from 'src/components/shared/PopperWrapper';
-
-const POPPER_KEY = '';
-function TaskExplanation() {
-    const { ref: anchorRef, element: anchorElement } =
-        useLeaf('Explain Task Usage');
-
-    const state = usePopupState({
-        variant: 'popper',
-        popupId: POPPER_KEY,
-        disableAutoFocus: true,
-    });
+export function TaskExplanation() {
+    const { ref } = useLeaf('Explain Task Usage');
 
     return (
-        <>
+        <Tooltip
+            describeChild
+            title="Each active connector counts as a task. Task hours measure how long a connector was enabled. A connector enabled for a full 30-day month accrues 720 task hours."
+        >
             <IconButton
-                ref={anchorRef}
-                onFocus={state.open}
-                onMouseOver={state.open}
-                onBlur={state.close}
-                onMouseOut={state.close}
+                ref={ref}
+                aria-label="How task hours are calculated"
+                sx={{ p: 0.5, ml: 0.5 }}
             >
-                <HelpCircle id={POPPER_KEY} style={{ fontSize: 11 }} />
+                <HelpCircle width={14} height={14} />
             </IconButton>
-
-            <PopperWrapper
-                anchorEl={anchorElement}
-                open={state.isOpen}
-                setOpen={(previousValue) => {
-                    state.setOpen(!previousValue);
-                }}
-                popperProps={{
-                    placement: 'right',
-                    sx: {
-                        [`& .${boxClasses.root}`]: {
-                            maxWidth: 375,
-                        },
-                    },
-                }}
-            >
-                <Stack spacing={1}>
-                    <Typography sx={{ fontWeight: 500 }}>
-                        Each active connector counts as a task
-                    </Typography>
-                    <Typography>
-                        {
-                            'A connector (AKA "task") is billed based on the pro-rated portion of a month during which it was enabled, as measured in "task-hours". Approximately 720 task-hours accrue for a connector that is running nonstop for an entire month.'
-                        }
-                    </Typography>
-                </Stack>
-            </PopperWrapper>
-        </>
+        </Tooltip>
     );
 }
-
-export default TaskExplanation;

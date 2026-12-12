@@ -1,149 +1,219 @@
-import type { Invoice } from 'src/api/gql/billing';
-import type { TableColumns } from 'src/types';
-
-import { useMemo } from 'react';
+import type { Invoice, InvoiceLineItem } from 'src/api/gql/billing';
 
 import {
-    Box,
-    Button,
+    alpha,
+    Link,
+    Stack,
     Table,
-    TableContainer,
-    tableRowClasses,
+    TableBody,
+    TableCell,
+    TableRow,
+    Typography,
 } from '@mui/material';
 
-import { CreditCard, Download } from 'iconoir-react';
 import { useLeaf, withBranch } from 'react-semantic-tree';
 
-import { INVOICE_ROW_HEIGHT } from 'src/components/admin/Billing/shared';
-import Rows from 'src/components/tables/BillLineItems/Rows';
-import TotalLines from 'src/components/tables/BillLineItems/TotalLines';
-import EntityTableBody from 'src/components/tables/EntityTable/TableBody';
-import EntityTableHeader from 'src/components/tables/EntityTable/TableHeader';
-import { getTableHeaderWithoutHeaderColor } from 'src/context/Theme';
-import { TableStatuses } from 'src/types';
+import { TaskExplanation } from 'src/components/tables/BillLineItems/TaskExplanation';
+import { formatCents } from 'src/utils/billing-utils';
 
-const columns: TableColumns[] = [
-    {
-        field: 'description',
-        headerIntlKey: 'admin.billing.table.line_items.label.description',
-    },
-    {
-        field: 'count',
-        headerIntlKey: 'admin.billing.table.line_items.label.count',
-    },
-    {
-        field: 'rate',
-        headerIntlKey: 'admin.billing.table.line_items.label.rate',
-        align: 'right',
-    },
-    {
-        field: 'subtotal',
-        headerIntlKey: 'admin.billing.table.line_items.label.subtotal',
-        align: 'right',
-    },
-];
+const units = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 
-interface BillingLineItemsTableProps {
-    selectedInvoice: Invoice | null;
+// Flow sends labels like "Task usage (first 4464 hours at $0.14/hour)".
+// Use tier widths only for display. All amounts come from the invoice.
+const usageTier =
+    /^(Data processing|Task usage) \((?:(first|next) (\d+) (?:GBs|hours) )?at -?\$\d+\.\d{2}\/(?:GB|hour)\)$/;
+
+function displayLines(lines: InvoiceLineItem[]) {
+    const widths = { GB: 0, h: 0 };
+    return lines.map(({ description, subtotal, count, rate }) => {
+        const tier = description?.match(usageTier);
+        const task = tier?.[1] === 'Task usage';
+        let label = description || (subtotal < 0 ? 'Credit' : 'Charge');
+        let quantity;
+
+        if (tier && count != null && rate != null) {
+            const [, name, segment, width] = tier;
+            const unit = task ? 'h' : 'GB';
+            const noun = task ? 'task hours' : 'GB';
+            label = name;
+            if (segment) {
+                widths[unit] += Number(width);
+                label += `, ${segment} ${units.format(Number(width))} ${noun}`;
+            } else if (widths[unit]) {
+                label += `, over ${units.format(widths[unit])} ${noun}`;
+            }
+            quantity = `${units.format(count)} ${unit} × ${formatCents(rate)}/${unit}`;
+        } else if (count != null && count !== 1 && rate != null) {
+            quantity = `${units.format(count)} × ${formatCents(rate)}`;
+        }
+        return { label, task, quantity, subtotal };
+    });
 }
 
-function BillingLineItemsTable({
-    selectedInvoice,
-}: BillingLineItemsTableProps) {
-    const { ref: semanticDownloadInvoiceRef } = useLeaf('Download Invoice');
-    const { ref: semanticOpenInvoicePaymentRef } = useLeaf(
-        'Open Invoice Payment'
-    );
-
-    const dataRows = useMemo(
-        () => <Rows lineItems={selectedInvoice?.lineItems ?? []} />,
-        [selectedInvoice]
-    );
-    const open = selectedInvoice?.status === 'open';
-
+function LineItem({ line }: { line: ReturnType<typeof displayLines>[number] }) {
+    const { label, task, quantity, subtotal } = line;
     return (
-        <>
-            <TableContainer component={Box}>
-                <Table
-                    aria-label="Invoice Details"
-                    size="small"
-                    stickyHeader
+        <TableRow>
+            <TableCell component="th" scope="row">
+                <Stack
+                    direction="row"
                     sx={{
-                        ...getTableHeaderWithoutHeaderColor(),
-                        minWidth: 350,
-                        [`& .${tableRowClasses.root}`]: {
-                            height: INVOICE_ROW_HEIGHT,
+                        'alignItems': 'baseline',
+                        'justifyContent': 'space-between',
+                        'columnGap': 2,
+                        '@container (max-width: 500px)': {
+                            flexDirection: 'column',
                         },
                     }}
                 >
-                    <EntityTableHeader columns={columns} />
-
-                    <EntityTableBody
-                        columns={columns}
-                        noExistingDataContentIds={{
-                            header: 'admin.billing.table.line_items.emptyTableDefault.header',
-                            message:
-                                'admin.billing.table.line_items.emptyTableDefault.message',
-                            disableDoclink: true,
-                        }}
-                        tableState={
-                            selectedInvoice
-                                ? { status: TableStatuses.DATA_FETCHED }
-                                : { status: TableStatuses.NO_EXISTING_DATA }
-                        }
-                        loading={false}
-                        rows={dataRows}
-                    />
-                </Table>
-            </TableContainer>
-            <Box
-                sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    marginTop: 2,
-                    flexGrow: 1,
-                    alignItems: 'end',
-                }}
+                    <span>
+                        {label}
+                        {task ? <TaskExplanation /> : null}
+                    </span>
+                    {quantity ? (
+                        <Typography
+                            component="span"
+                            sx={{
+                                fontSize: 'inherit',
+                                flexShrink: 0,
+                                opacity: 0.78,
+                            }}
+                        >
+                            {quantity}
+                        </Typography>
+                    ) : null}
+                </Stack>
+            </TableCell>
+            <TableCell
+                align="right"
+                sx={{ width: '16%', whiteSpace: 'nowrap' }}
             >
-                {selectedInvoice?.invoiceType !== 'PREVIEW' ? (
-                    <Box>
-                        <Button
-                            ref={semanticDownloadInvoiceRef}
-                            href={selectedInvoice?.invoicePdf ?? undefined}
-                            disabled={!selectedInvoice?.invoicePdf}
-                            startIcon={<Download />}
-                            variant="outlined"
-                            size="small"
-                        >
-                            {'Download invoice PDF'}
-                        </Button>
-                        <Button
-                            ref={semanticOpenInvoicePaymentRef}
-                            href={
-                                open
-                                    ? (selectedInvoice.hostedInvoiceUrl ??
-                                      undefined)
-                                    : undefined
-                            }
-                            disabled={!open}
-                            startIcon={<CreditCard />}
-                            sx={{ marginLeft: 1 }}
-                            variant="outlined"
-                            size="small"
-                        >
-                            {selectedInvoice?.status === 'paid'
-                                ? 'Invoice Paid'
-                                : 'Pay Invoice'}
-                        </Button>
-                    </Box>
-                ) : null}
-                <Box sx={{ flexGrow: 1 }} />
-                {selectedInvoice ? (
-                    <TotalLines invoice={selectedInvoice} />
-                ) : null}
-            </Box>
-        </>
+                {formatCents(subtotal)}
+            </TableCell>
+        </TableRow>
     );
 }
 
-export default withBranch('Invoice Details')(BillingLineItemsTable);
+function InvoiceLinks({ invoice }: { invoice: Invoice }) {
+    const { hostedInvoiceUrl, invoicePdf, status } = invoice;
+    const { ref: view } = useLeaf(
+        status === 'open' ? 'Open Invoice Payment' : 'View Invoice'
+    );
+    const { ref: download } = useLeaf('Download Invoice');
+
+    return (
+        <Stack direction="row" sx={{ columnGap: 2, flexWrap: 'wrap' }}>
+            {hostedInvoiceUrl ? (
+                <Link
+                    ref={view}
+                    href={hostedInvoiceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    View invoice
+                </Link>
+            ) : null}
+            {invoicePdf ? (
+                <Link
+                    ref={download}
+                    href={invoicePdf}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Download PDF
+                </Link>
+            ) : null}
+        </Stack>
+    );
+}
+
+function Details({ invoice, period }: { invoice: Invoice; period: string }) {
+    const { extra, subtotal } = invoice;
+    const lines = Array.isArray(invoice.lineItems)
+        ? displayLines(invoice.lineItems)
+        : [];
+    const gb = extra?.processed_data_gb;
+    const hours = extra?.task_usage_hours;
+    const credits = lines.reduce(
+        (sum, line) => sum + Math.min(line.subtotal, 0),
+        0
+    );
+    const metadata = [
+        period,
+        typeof gb === 'number' ? `${units.format(gb)} GB` : null,
+        typeof hours === 'number'
+            ? `${units.format(hours)} task ${hours === 1 ? 'hour' : 'hours'}`
+            : null,
+        credits < 0 ? `${formatCents(credits)} credits` : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+
+    return (
+        <Stack
+            sx={{
+                'mx': 3,
+                'mb': 2,
+                'px': 2,
+                'py': 0.5,
+                'borderRadius': 3,
+                'bgcolor': (theme) =>
+                    theme.palette.mode === 'dark'
+                        ? alpha(theme.palette.background.default, 0.5)
+                        : 'background.paper',
+                '@container (max-width: 500px)': { mx: 1.5, px: 1.5 },
+            }}
+        >
+            {lines.length ? (
+                <Table
+                    size="small"
+                    aria-label="Invoice details"
+                    sx={{
+                        '& th, & td': {
+                            fontSize: 13,
+                            py: 1.25,
+                            borderColor: 'divider',
+                        },
+                        '& th': { pl: 0, overflowWrap: 'anywhere' },
+                        '& td': { pr: 0 },
+                    }}
+                >
+                    <TableBody>
+                        {lines.map((line, index) => (
+                            <LineItem key={index} line={line} />
+                        ))}
+                    </TableBody>
+                </Table>
+            ) : (
+                <Typography sx={{ py: 1, opacity: 0.78 }}>
+                    No line items available.
+                </Typography>
+            )}
+            <Stack
+                direction="row"
+                sx={{ alignItems: 'baseline', py: 1, gap: 2 }}
+            >
+                <Stack
+                    direction="row"
+                    sx={{
+                        typography: 'caption',
+                        columnGap: 2,
+                        rowGap: 0.5,
+                        flexWrap: 'wrap',
+                    }}
+                >
+                    <span style={{ opacity: 0.78 }}>{metadata}</span>
+                    {invoice.invoiceType !== 'PREVIEW' &&
+                    (invoice.hostedInvoiceUrl || invoice.invoicePdf) ? (
+                        <InvoiceLinks invoice={invoice} />
+                    ) : null}
+                </Stack>
+                <Typography sx={{ ml: 'auto', fontWeight: 600 }}>
+                    {formatCents(subtotal)}
+                </Typography>
+            </Stack>
+        </Stack>
+    );
+}
+
+export const InvoiceDetails = withBranch('Invoice Details')(Details);
