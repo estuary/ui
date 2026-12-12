@@ -17,6 +17,7 @@ Read the matching doc before you work in an area:
 - `docs/TESTING.md` — test scenarios; Vitest unit tests in `src/**/__tests__/`, Playwright E2E in `playwright-tests/`
 - `docs/ENV.md` — env var files and load order
 - `docs/INFINITE_LOOP_PATTERNS.md` — Zustand selector patterns that cause infinite renders
+- `plans/billing.md` — read before billing page work. Update the next step, progress and decisions when they change.
 
 ## Conventions / Gotchas
 
