@@ -46,7 +46,7 @@ interface SummaryProps {
 }
 
 const InvoiceSummary = withBranch('Billing History')(function InvoiceSummary({
-    invoice: { dateStart, dateEnd, invoiceType, status, subtotal },
+    invoice: { dateStart, dateEnd, invoiceType, status, amountDue, subtotal },
     title,
     expanded,
     subtitle,
@@ -120,7 +120,7 @@ const InvoiceSummary = withBranch('Billing History')(function InvoiceSummary({
                     },
                 }}
             >
-                <span>{formatCents(subtotal)}</span>
+                <span>{formatCents(amountDue ?? subtotal)}</span>
                 <Box
                     component="span"
                     sx={{

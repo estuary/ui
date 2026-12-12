@@ -13,7 +13,6 @@ import {
 
 import { useLeaf, withBranch } from 'react-semantic-tree';
 
-import { TaskExplanation } from 'src/components/tables/BillLineItems/TaskExplanation';
 import { formatCents } from 'src/utils/billing-utils';
 
 const units = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
@@ -27,12 +26,12 @@ function displayLines(lines: InvoiceLineItem[]) {
     const widths = { GB: 0, h: 0 };
     return lines.map(({ description, subtotal, count, rate }) => {
         const tier = description?.match(usageTier);
-        const task = tier?.[1] === 'Task usage';
         let label = description || (subtotal < 0 ? 'Credit' : 'Charge');
         let quantity;
 
         if (tier && count != null && rate != null) {
             const [, name, segment, width] = tier;
+            const task = name === 'Task usage';
             const unit = task ? 'h' : 'GB';
             const noun = task ? 'task hours' : 'GB';
             label = name;
@@ -46,12 +45,12 @@ function displayLines(lines: InvoiceLineItem[]) {
         } else if (count != null && count !== 1 && rate != null) {
             quantity = `${units.format(count)} × ${formatCents(rate)}`;
         }
-        return { label, task, quantity, subtotal };
+        return { label, quantity, subtotal };
     });
 }
 
 function LineItem({ line }: { line: ReturnType<typeof displayLines>[number] }) {
-    const { label, task, quantity, subtotal } = line;
+    const { label, quantity, subtotal } = line;
     return (
         <TableRow>
             <TableCell component="th" scope="row">
@@ -66,10 +65,7 @@ function LineItem({ line }: { line: ReturnType<typeof displayLines>[number] }) {
                         },
                     }}
                 >
-                    <span>
-                        {label}
-                        {task ? <TaskExplanation /> : null}
-                    </span>
+                    <span>{label}</span>
                     {quantity ? (
                         <Typography
                             component="span"
@@ -94,7 +90,7 @@ function LineItem({ line }: { line: ReturnType<typeof displayLines>[number] }) {
     );
 }
 
-function InvoiceLinks({ invoice }: { invoice: Invoice }) {
+function InvoiceLinks({ invoice, label }: { invoice: Invoice; label: string }) {
     const { hostedInvoiceUrl, invoicePdf, status } = invoice;
     const { ref: view } = useLeaf(
         status === 'open' ? 'Open Invoice Payment' : 'View Invoice'
@@ -106,6 +102,7 @@ function InvoiceLinks({ invoice }: { invoice: Invoice }) {
             {hostedInvoiceUrl ? (
                 <Link
                     ref={view}
+                    aria-label={`View invoice for ${label}`}
                     href={hostedInvoiceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -116,6 +113,7 @@ function InvoiceLinks({ invoice }: { invoice: Invoice }) {
             {invoicePdf ? (
                 <Link
                     ref={download}
+                    aria-label={`Download PDF for ${label}`}
                     href={invoicePdf}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -129,6 +127,7 @@ function InvoiceLinks({ invoice }: { invoice: Invoice }) {
 
 function Details({ invoice, period }: { invoice: Invoice; period: string }) {
     const { extra, subtotal } = invoice;
+    const label = `${period} (${invoice.invoiceType.toLowerCase()})`;
     const lines = Array.isArray(invoice.lineItems)
         ? displayLines(invoice.lineItems)
         : [];
@@ -167,7 +166,7 @@ function Details({ invoice, period }: { invoice: Invoice; period: string }) {
             {lines.length ? (
                 <Table
                     size="small"
-                    aria-label="Invoice details"
+                    aria-label={`Invoice details for ${label}`}
                     sx={{
                         '& th, & td': {
                             fontSize: 13,
@@ -205,11 +204,13 @@ function Details({ invoice, period }: { invoice: Invoice; period: string }) {
                     <span style={{ opacity: 0.78 }}>{metadata}</span>
                     {invoice.invoiceType !== 'PREVIEW' &&
                     (invoice.hostedInvoiceUrl || invoice.invoicePdf) ? (
-                        <InvoiceLinks invoice={invoice} />
+                        <InvoiceLinks invoice={invoice} label={label} />
                     ) : null}
                 </Stack>
-                <Typography sx={{ ml: 'auto', fontWeight: 600 }}>
-                    {formatCents(subtotal)}
+                <Typography
+                    sx={{ ml: 'auto', fontWeight: 600, textAlign: 'right' }}
+                >
+                    Subtotal {formatCents(subtotal)}
                 </Typography>
             </Stack>
         </Stack>
