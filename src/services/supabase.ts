@@ -62,7 +62,6 @@ export enum TABLES {
     DRAFT_SPECS_EXT = 'draft_specs_ext',
     DRAFTS = 'drafts',
     DRAFTS_EXT = 'drafts_ext',
-    EVOLUTIONS = 'evolutions',
     // INFERRED_SCHEMAS = 'inferred_schemas',
     // LIVE_SPEC_FLOWS = 'live_spec_flows',
     // LIVE_SPECS = 'live_specs',

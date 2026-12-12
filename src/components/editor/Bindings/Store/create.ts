@@ -16,7 +16,6 @@ import { getDraftSpecsByCatalogName } from 'src/api/draftSpecs';
 import { getLiveSpecsByCatalogName } from 'src/api/liveSpecsExt';
 import { logRocketConsole, logRocketEvent } from 'src/services/shared';
 import { BindingsEditorStoreNames } from 'src/stores/names';
-import { hasLength } from 'src/utils/misc-utils';
 import {
     filterSkimProjectionResponse,
     getSchemaForProjectionModel,
@@ -105,8 +104,6 @@ const getInitialMiscData = (): Pick<
     | 'skimProjectionResponseProcessingUpdate'
     | 'skimProjectionResponseEmpty'
     | 'skimProjectionResponse_Keys'
-    | 'incompatibleCollections'
-    | 'hasIncompatibleCollections'
     | 'hasReadAndWriteSchema'
 > => ({
     collectionData: null,
@@ -122,8 +119,6 @@ const getInitialMiscData = (): Pick<
     skimProjectionResponseDoneProcessing: false,
     skimProjectionResponseProcessingUpdate: false,
     skimProjectionResponseEmpty: false,
-    incompatibleCollections: [],
-    hasIncompatibleCollections: false,
     hasReadAndWriteSchema: null,
 });
 
@@ -166,18 +161,6 @@ const getInitialState = (
             (state) => ({ ...state, collectionInitializationDone: value }),
             false,
             'Collection Initialization Done Set'
-        );
-    },
-
-    setIncompatibleCollections: (value) => {
-        set(
-            (state) => ({
-                ...state,
-                incompatibleCollections: value,
-                hasIncompatibleCollections: hasLength(value),
-            }),
-            false,
-            'Incompatible Collections List Set'
         );
     },
 

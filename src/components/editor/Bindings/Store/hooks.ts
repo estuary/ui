@@ -40,18 +40,6 @@ export const useBindingsEditorStore_setSchemaUpdateErrored = () => {
     return useBindingsEditorStore((state) => state.setSchemaUpdateErrored);
 };
 
-export const useBindingsEditorStore_incompatibleCollections = () => {
-    return useBindingsEditorStore((state) => state.incompatibleCollections);
-};
-
-export const useBindingsEditorStore_hasIncompatibleCollections = () => {
-    return useBindingsEditorStore((state) => state.hasIncompatibleCollections);
-};
-
-export const useBindingsEditorStore_setIncompatibleCollections = () => {
-    return useBindingsEditorStore((state) => state.setIncompatibleCollections);
-};
-
 export const useBindingsEditorStore_editModeEnabled = () => {
     return useBindingsEditorStore((state) => state.editModeEnabled);
 };
