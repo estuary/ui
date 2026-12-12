@@ -20,7 +20,6 @@ const formActive = (status: FormStatus) => {
         status === FormStatus.TESTING ||
         status === FormStatus.GENERATING ||
         status === FormStatus.SAVING ||
-        status === FormStatus.SCHEMA_EVOLVING ||
         status === FormStatus.UPDATING ||
         // TODO (workflow stores) need to manage form state better
         //  This is crappy - sorry. But if we have saved we want to disable everything and this is quickest way
@@ -40,7 +39,6 @@ const formIdle = (status: FormStatus) => {
         status === FormStatus.INIT ||
         status === FormStatus.SAVED ||
         status === FormStatus.GENERATED ||
-        status === FormStatus.SCHEMA_EVOLVED ||
         status === FormStatus.UPDATED
     );
 };

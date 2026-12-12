@@ -7,7 +7,6 @@ import { useEffect, useMemo } from 'react';
 import { Box, Collapse } from '@mui/material';
 
 import { closeSnackbar } from 'notistack';
-import { useIntl } from 'react-intl';
 import { useUnmount } from 'react-use';
 
 import CollectionConfig from 'src/components/collection/Config';
@@ -26,7 +25,6 @@ import EntityError from 'src/components/shared/Entity/Error';
 import useEntityWorkflowHelpers from 'src/components/shared/Entity/hooks/useEntityWorkflowHelpers';
 import { useFormHydrationChecker } from 'src/components/shared/Entity/hooks/useFormHydrationChecker';
 import useUnsavedChangesPrompt from 'src/components/shared/Entity/hooks/useUnsavedChangesPrompt';
-import IncompatibleCollections from 'src/components/shared/Entity/IncompatibleCollections';
 import ValidationErrorSummary from 'src/components/shared/Entity/ValidationErrorSummary';
 import Error from 'src/components/shared/Error';
 import ErrorBoundryWrapper from 'src/components/shared/ErrorBoundryWrapper';
@@ -77,8 +75,6 @@ function EntityEdit({
     RediscoverButton,
 }: Props) {
     useBrowserTitle(title);
-
-    const intl = useIntl();
 
     const { resetState } = useEntityWorkflowHelpers();
 
@@ -194,9 +190,7 @@ function EntityEdit({
                         ) : null}
                     </Collapse>
 
-                    <IncompatibleCollections />
-
-                    {draftInitializationError ? (
+                    {draftInitializationError?.severity === 'warning' ? (
                         <AlertBox
                             short={false}
                             severity={draftInitializationError.severity}
@@ -204,9 +198,7 @@ function EntityEdit({
                                 mb: 2,
                             }}
                         >
-                            {intl.formatMessage({
-                                id: draftInitializationError.messageId,
-                            })}
+                            {draftInitializationError.message}
                         </AlertBox>
                     ) : null}
 

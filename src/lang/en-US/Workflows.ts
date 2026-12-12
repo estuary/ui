@@ -18,7 +18,6 @@ export const Workflows: Record<string, string> = {
     'workflows.initTask.alert.message.initFailed': `An issue was encountered initializing the form. Try refreshing the page and if the issue persists {docLink}.`,
     'workflows.initTask.alert.message.initFailed.docLink': `${CTAs['cta.support']}`,
     'workflows.initTask.alert.message.initFailed.docPath': `${CommonMessages['support.email']}`,
-    'workflows.initTask.alert.message.patchedSpec': `An issue was encountered recovering your changes. The latest, published record of the task was used to initialize the form.`,
 
     'workflows.collectionSelector.error.message.invalidPubId': `This specification may have diverged from the latest, published record of the collection. Your unpublished changes can be found in the editor.`,
     'workflows.collectionSelector.error.message.draftCreationFailed': `The latest, published record of the collection can be found in the editor. It is read-only.`,
@@ -205,27 +204,8 @@ export const Workflows: Record<string, string> = {
     'entityCreate.bindingsConfig.noRowsTitle.capture': `Nothing found`,
     'entityCreate.bindingsConfig.noRows.capture': `No bindings were discovered, please check your credentials`,
 
-    'entityCreate.errors.missingDraftId': `Missing Draft ID.`,
-
     'discovery.failed.title': `Generating Specification Failed`,
     'discovery.failed.message': `There was an issue attempting to discover your endpoint. Please review details below.`,
-
-    // Entity Edit
-
-    // Entity Evolution
-    'entityEvolution.failure.errorTitle': `Update Failed`,
-    'entityEvolution.serverUnreachable': `${CommonMessages['common.failedFetch']} while trying to update collections`,
-
-    'entityEvolution.action.resetCollection.help': `This will delete your current collection and re-create it with the same name, performing a full backfill from the source system.`,
-    'entityEvolution.action.fallThrough.help': `The materializations will be updated to increment the ''backfill'' property of the affected binding, which causes it to re-create destination resources (such as tables) and re-materialize the source collection from the beginning. Other bindings in the materialization will not be affected. The source collection will retain all current data.`,
-
-    'entityEvolution.action.reason.keyChange': 'Collection key modified',
-    'entityEvolution.action.reason.partitionChange':
-        'Collection partition modified',
-    'entityEvolution.action.reason.authoritativeSourceSchema':
-        'Collection with same name has already been created and deleted',
-    'entityEvolution.action.reason.fallThrough':
-        'Incompatible with Materialization',
 
     // Entities Hydrator
 
