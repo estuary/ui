@@ -124,9 +124,9 @@ export const DELETE_BILLING_PAYMENT_METHOD = graphql(`
 `);
 
 export interface InvoiceLineItem {
-    description: string;
-    count: number;
-    rate: number;
+    description: string | null;
+    count?: number;
+    rate?: number;
     subtotal: number;
 }
 
