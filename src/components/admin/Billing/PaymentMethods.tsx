@@ -98,7 +98,12 @@ function Methods({ details, managing, onToggle }: Props) {
     };
 
     const { paymentMethods: methods, primaryPaymentMethod: primary } = billing;
-    const hasMethods = methods.length > 0;
+    // Viewers only need to open the list if the summary leaves something out.
+    const showList =
+        methods.length > 0 &&
+        (canEdit ||
+            planPaidByInvoice(details.plan) ||
+            methods.some((method) => method.id !== primary?.id));
     const busy = Boolean(pending);
     const add = details.add ? (
         <Button
@@ -150,7 +155,7 @@ function Methods({ details, managing, onToggle }: Props) {
                             />
                         ))}
                     </Stack>
-                    {!hasMethods ? (
+                    {!methods.length ? (
                         <Typography sx={{ px: 3, py: 2 }}>
                             No payment methods available.
                         </Typography>
@@ -184,11 +189,7 @@ function Methods({ details, managing, onToggle }: Props) {
                 <PaymentSummaryRow
                     label="Payment method"
                     action={
-                        hasMethods &&
-                        (canEdit ||
-                            methods.length > 1 ||
-                            !primary ||
-                            planPaidByInvoice(details.plan)) ? (
+                        showList ? (
                             <Button
                                 ref={changeRef}
                                 variant="text"
