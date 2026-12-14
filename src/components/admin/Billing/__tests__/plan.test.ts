@@ -1,11 +1,7 @@
 import { expect, test } from 'vitest';
 
 import { planSummary, rateRows } from 'src/components/admin/Billing/plan';
-
-const tier = (rateCents: number, quantity: number | null = null) => ({
-    rateCents,
-    quantity,
-});
+import { freeTier, marketplacePlan, tier } from 'src/test/billing';
 
 test('adds successive tier widths and preserves exact boundaries', () => {
     const data = [tier(0, 1024), tier(50, 3976), tier(40, 5000), tier(30)];
@@ -22,43 +18,33 @@ test('adds successive tier widths and preserves exact boundaries', () => {
 
 test('distinguishes marketplace allowances from usage invoiced by Estuary', () => {
     const summary = planSummary({
-        __typename: 'ContractPlan',
+        ...marketplacePlan,
         paymentProvider: 'AWS_MARKETPLACE',
         collectionMethod: 'SEND_INVOICE',
         dataTiers: [tier(0, 1000), tier(0, 24), tier(50, 2000), tier(0)],
-        usageTiers: [tier(0, 1440), tier(14)],
     });
-    expect(summary.badge).toBe('AWS Marketplace');
-    expect(summary.description).toBe(
-        'Your plan includes 1,024 GB of data processing and 1,440 task hours each month.'
-    );
-    expect(summary.billing).toEqual({
-        label: 'Overage billing',
-        method: 'Invoice from Estuary',
+    expect(summary).toEqual({
+        name: 'Contract',
+        badge: 'AWS Marketplace',
+        description:
+            'Your plan includes 1,024 GB of data processing and 1,440 task hours each month.',
+        billing: { label: 'Overage billing', method: 'Invoice from Estuary' },
     });
 });
 
 test('labels collection as usage when only one rate has an allowance', () => {
-    const summary = planSummary({
-        __typename: 'ContractPlan',
-        paymentProvider: 'SNOWFLAKE_MARKETPLACE',
-        collectionMethod: 'CHARGE_DEFAULT_PAYMENT_METHOD',
-        dataTiers: [tier(50)],
-        usageTiers: [tier(0, 1440), tier(14)],
-    });
-    expect(summary.badge).toBe('Snowflake Marketplace');
-    expect(summary.description).toBe(
-        'Your plan includes 1,440 task hours each month.'
-    );
-    expect(summary.billing).toEqual({
-        label: 'Usage billing',
-        method: 'Automatic payment',
+    const summary = planSummary({ ...marketplacePlan, dataTiers: [tier(50)] });
+    expect(summary).toEqual({
+        name: 'Contract',
+        badge: 'Snowflake Marketplace',
+        description: 'Your plan includes 1,440 task hours each month.',
+        billing: { label: 'Usage billing', method: 'Automatic payment' },
     });
 });
 
 test('omits the collection method when all usage is included', () => {
     const summary = planSummary({
-        __typename: 'ContractPlan',
+        ...marketplacePlan,
         paymentProvider: 'GCP_MARKETPLACE',
         collectionMethod: 'SEND_INVOICE',
         dataTiers: [tier(0)],
@@ -69,10 +55,8 @@ test('omits the collection method when all usage is included', () => {
 
 test('does not infer a monthly fee or overages when only the contract is known', () => {
     const summary = planSummary({
-        __typename: 'ContractPlan',
+        ...marketplacePlan,
         paymentProvider: 'STRIPE',
-        collectionMethod: 'CHARGE_DEFAULT_PAYMENT_METHOD',
-        dataTiers: [],
         usageTiers: [],
     });
     expect(summary.description).toBe('See your contract for billing details.');
@@ -82,27 +66,14 @@ test('does not infer a monthly fee or overages when only the contract is known',
 test.each(['CHARGE_DEFAULT_PAYMENT_METHOD', 'SEND_INVOICE'] as const)(
     'makes no collection claims for Cloud with %s',
     (collectionMethod) => {
-        expect(
-            planSummary({
-                __typename: 'SelfServePlan',
-                phase: 'PAID',
-                collectionMethod,
-                dataTiers: [tier(50)],
-                usageTiers: [tier(14)],
-            })
-        ).toEqual({ name: 'Cloud' });
+        const plan = { ...freeTier, collectionMethod, usageTiers: [tier(14)] };
+        const summary = planSummary({ ...plan, phase: 'PAID' });
+        expect(summary).toEqual({ name: 'Cloud' });
     }
 );
 
 test('does not invent an expiration date for a trial without a period', () => {
-    const summary = planSummary({
-        __typename: 'SelfServePlan',
-        phase: 'TRIAL',
-        collectionMethod: 'CHARGE_DEFAULT_PAYMENT_METHOD',
-        dataTiers: [tier(50)],
-        usageTiers: [],
-        trial: null,
-    });
+    const summary = planSummary({ ...freeTier, phase: 'TRIAL' });
     expect(summary.description).toBeUndefined();
     expect(summary.refreshAt).toBeUndefined();
 });

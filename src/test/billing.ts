@@ -1,3 +1,4 @@
+import type { BillingPlan } from 'src/api/gql/billing';
 import type {
     CreateBillingSetupIntentMutation,
     SetBillingContactMutation,
@@ -10,6 +11,29 @@ import { graphql, HttpResponse, server } from 'src/test/server/test-server';
 import { getGqlUrl } from 'src/utils/env-utils';
 
 export const billingGraphql = graphql.link(getGqlUrl());
+
+export const tier = (rateCents: number, quantity: number | null = null) => ({
+    __typename: 'PricingTier' as const,
+    rateCents,
+    quantity,
+});
+
+export const freeTier = {
+    __typename: 'SelfServePlan',
+    phase: 'FREE',
+    collectionMethod: 'CHARGE_DEFAULT_PAYMENT_METHOD',
+    trial: null,
+    dataTiers: [tier(50)],
+    usageTiers: [],
+} satisfies BillingPlan;
+
+export const marketplacePlan = {
+    __typename: 'ContractPlan',
+    paymentProvider: 'SNOWFLAKE_MARKETPLACE',
+    collectionMethod: 'CHARGE_DEFAULT_PAYMENT_METHOD',
+    dataTiers: [],
+    usageTiers: [tier(0, 1440), tier(14)],
+} satisfies BillingPlan;
 
 export const paymentMethod = {
     __typename: 'PaymentMethod' as const,

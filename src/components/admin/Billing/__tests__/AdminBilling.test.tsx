@@ -12,11 +12,12 @@ import {
     render,
     screen,
     waitFor,
+    within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { SemanticConfig } from 'react-semantic-tree';
-import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import AdminBilling from 'src/components/admin/Billing';
 import { ActivePlan } from 'src/components/admin/Billing/ActivePlan';
@@ -29,6 +30,8 @@ import {
     billingGraphql,
     completeContact,
     contactData,
+    freeTier,
+    marketplacePlan,
     paymentMethodsData,
     setupIntent,
 } from 'src/test/billing';
@@ -164,24 +167,19 @@ const grant = (grants: Record<string, CapabilityBundle[]>) =>
         )
     );
 
-const freeTier = {
-    __typename: 'SelfServePlan',
-    phase: 'FREE',
-    collectionMethod: 'CHARGE_DEFAULT_PAYMENT_METHOD',
-    trial: null,
-    dataTiers: [{ __typename: 'PricingTier', rateCents: 50, quantity: null }],
-    usageTiers: [],
-} satisfies BillingPlan;
-
-const planResponse = (plan: BillingPlan) =>
-    HttpResponse.json<{ data: TenantBillingPlanQuery }>({
-        data: {
-            tenant: {
-                __typename: 'Tenant',
-                billing: { __typename: 'TenantBilling', plan },
-            },
-        },
+const planQuery = (
+    getPlan: (tenant: string) => BillingPlan | null | Promise<BillingPlan>
+) =>
+    billingGraphql.query('TenantBillingPlan', async ({ variables }) => {
+        const plan = await getPlan(variables.tenant);
+        const tenant: TenantBillingPlanQuery['tenant'] = plan && {
+            __typename: 'Tenant',
+            billing: { __typename: 'TenantBilling', plan },
+        };
+        return HttpResponse.json({ data: { tenant } });
     });
+
+afterEach(() => vi.useRealTimers());
 
 beforeEach(() => {
     dropFetchSignals();
@@ -200,7 +198,7 @@ beforeEach(() => {
         billingGraphql.query('TenantBillingContact', () =>
             HttpResponse.json({ data: contactData(completeContact) })
         ),
-        billingGraphql.query('TenantBillingPlan', () => planResponse(freeTier)),
+        planQuery(() => freeTier),
         billingGraphql.query('TenantBillingPaymentMethods', () =>
             HttpResponse.json({ data: paymentMethodsData() })
         ),
@@ -210,9 +208,6 @@ beforeEach(() => {
 
 test('a viewer can open and close a preview with the keyboard', async () => {
     vi.setSystemTime(new Date('2026-09-28T00:00:00Z'));
-    onTestFinished(() => {
-        vi.useRealTimers();
-    });
     const user = userEvent.setup();
     grant({ 'acme/': ['ViewBilling'] });
     const preview = invoice('09', {
@@ -533,33 +528,21 @@ test('hides edit actions on switching to a view-only tenant', async () => {
     expect(operations).not.toContain('CreateBillingSetupIntent viewer/');
 });
 
+function expectInPlan(...lines: string[]) {
+    const plan = within(screen.getByRole('region', { name: 'Plan' }));
+    for (const line of lines) expect(plan.getByText(line)).toBeTruthy();
+}
+
 test('shows marketplace and overage settings separately without a saved card', async () => {
     server.use(
-        billingGraphql.query('TenantBillingPlan', () =>
-            planResponse({
-                __typename: 'ContractPlan',
-                paymentProvider: 'SNOWFLAKE_MARKETPLACE',
-                collectionMethod: 'CHARGE_DEFAULT_PAYMENT_METHOD',
-                dataTiers: [],
-                usageTiers: [
-                    { __typename: 'PricingTier', rateCents: 0, quantity: 1440 },
-                    {
-                        __typename: 'PricingTier',
-                        rateCents: 14,
-                        quantity: null,
-                    },
-                ],
-            })
-        ),
+        planQuery(() => marketplacePlan),
         billingGraphql.query('TenantBillingPaymentMethods', () =>
             HttpResponse.json({ data: paymentMethodsData(billing([])) })
         )
     );
     render(<AdminBilling />, { wrapper });
     await screen.findByText('Snowflake Marketplace');
-    expect(screen.getByText('Monthly task usage')).toBeTruthy();
-    expect(screen.getByText('Overage billing')).toBeTruthy();
-    expect(screen.getByText('Automatic payment')).toBeTruthy();
+    expectInPlan('Monthly task usage', 'Overage billing', 'Automatic payment');
     expect(
         screen.queryByText(/Billed through|charged to your default/i)
     ).toBeNull();
@@ -570,155 +553,102 @@ const trial = {
     start: '2026-10-21',
     end: '2026-11-21',
 } as const;
+const trialPlan = { ...freeTier, phase: 'TRIAL', trial } satisfies BillingPlan;
 
 test('shows monthly rates to trial viewers and clears them when switching tenants', async () => {
-    vi.useFakeTimers({
-        toFake: ['Date'],
-        now: new Date('2026-11-20T00:01:00Z'),
-    });
-    onTestFinished(() => {
-        vi.useRealTimers();
-    });
+    vi.setSystemTime('2026-11-20T00:01:00Z');
     grant({ 'acme/': ['ViewBilling'], 'other/': ['ViewBilling'] });
     server.use(
-        billingGraphql.query('TenantBillingPlan', ({ variables }) =>
-            planResponse(
-                variables.tenant === 'acme/'
-                    ? { ...freeTier, phase: 'TRIAL', trial }
-                    : freeTier
-            )
-        )
+        planQuery((tenant) => (tenant === 'acme/' ? trialPlan : freeTier))
     );
     render(<AdminBilling />, { wrapper });
 
     await screen.findByText('Your trial ends at 00:00 UTC on Nov 21, 2026.');
-    expect(
-        screen.getByText(
-            'Trial usage is free and counts toward monthly pricing tiers.'
-        )
-    ).toBeTruthy();
-    expect(screen.getByText('Monthly data processing')).toBeTruthy();
-    expect(screen.getByText('$0.50/GB')).toBeTruthy();
+    expectInPlan(
+        'Trial usage is free and counts toward monthly pricing tiers.',
+        'Monthly data processing',
+        '$0.50/GB'
+    );
     expect(screen.queryByText('Monthly task usage')).toBeNull();
 
     act(() => useTenantStore.setState({ selectedTenant: 'other/' }));
     expect(screen.queryByText('$0.50/GB')).toBeNull();
     await screen.findByRole('heading', { name: 'Free tier' });
-    expect(
-        screen.getByText(
-            'Up to 10 GB of data processing per month, with daily and monthly limits on task hours.'
-        )
-    ).toBeTruthy();
+    expectInPlan(
+        'Up to 10 GB of data processing per month, with daily and monthly limits on task hours.'
+    );
     expect(screen.queryByText('$0.50/GB')).toBeNull();
     expect(screen.queryByText('Start Free Trial')).toBeNull();
 
     // A missing tenant on return must not bring back its old rates.
-    server.use(
-        billingGraphql.query('TenantBillingPlan', () =>
-            HttpResponse.json({ data: { tenant: null } })
-        )
-    );
+    server.use(planQuery(() => null));
     act(() => useTenantStore.setState({ selectedTenant: 'acme/' }));
     await screen.findByText(/Unable to load your billing plan/);
     expect(screen.queryByText('$0.50/GB')).toBeNull();
 });
 
-function setPlanClock(now: string) {
+const advanceClock = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+async function renderPlanAt(plan: BillingPlan, now: string) {
     vi.useFakeTimers({
         toFake: ['Date', 'setTimeout', 'clearTimeout'],
         now: new Date(now),
     });
-    onTestFinished(() => {
-        vi.useRealTimers();
-    });
+    server.use(planQuery(() => plan));
+    const view = render(<ActivePlan tenant="acme/" />, { wrapper });
+    await advanceClock();
+    return view;
 }
 
-const advanceClock = (ms: number) =>
-    act(async () => {
-        await vi.advanceTimersByTimeAsync(ms);
-    });
+test('hides expired terms while refreshing at midnight UTC', async () => {
+    await renderPlanAt(trialPlan, trial.start);
+    const pending = Promise.withResolvers<BillingPlan>();
+    server.use(planQuery(() => pending.promise));
 
-test('refreshes the plan at midnight UTC and hides expired terms until the response arrives', async () => {
-    setPlanClock('2026-10-21T00:00:00Z');
-    let finish!: () => void;
-    const pending = new Promise<void>((resolve) => {
-        finish = resolve;
-    });
-    let reads = 0;
-    server.use(
-        billingGraphql.query('TenantBillingPlan', async () => {
-            if (++reads === 1) {
-                return planResponse({ ...freeTier, phase: 'TRIAL', trial });
-            }
-            await pending;
-            return planResponse({ ...freeTier, phase: 'PAID', trial });
-        })
-    );
-    render(<ActivePlan tenant="acme/" />, { wrapper });
-    await advanceClock(0);
     // A full month exceeds the maximum delay for a single browser timer.
-    await advanceClock(Date.parse('2026-11-21T00:00:00Z') - Date.now() - 1);
-    expect(reads).toBe(1);
-    expect(screen.getByText('Free trial')).toBeTruthy();
+    await advanceClock(Date.parse(trial.end) - Date.now() - 1);
+    expect(billingReads()).toHaveLength(1);
+    expectInPlan('Free trial');
     await advanceClock(1);
     expect(screen.queryByText('Free trial')).toBeNull();
-    expect(screen.getByText('Updating your plan…')).toBeTruthy();
-    await act(async () => {
-        finish();
-        await vi.advanceTimersByTimeAsync(0);
-    });
-    expect(screen.getByText('Cloud')).toBeTruthy();
-    expect(reads).toBe(2);
+    expectInPlan('Updating your plan…');
+
+    pending.resolve({ ...trialPlan, phase: 'PAID' });
+    await advanceClock();
+    expectInPlan('Cloud');
+    expect(billingReads()).toHaveLength(2);
 });
 
 test('rechecks a scheduled start on tab resume and rejects a stale response', async () => {
-    setPlanClock('2026-10-20T23:59:00Z');
-    const visible = vi
-        .spyOn(pageVisibility, 'usePageVisibility')
-        .mockReturnValue(false);
-    onTestFinished(() => {
-        visible.mockRestore();
-    });
-    let reads = 0;
-    server.use(
-        billingGraphql.query('TenantBillingPlan', () => {
-            reads++;
-            return planResponse({ ...freeTier, trial });
-        })
-    );
-    const { rerender } = render(<ActivePlan tenant="acme/" />, { wrapper });
-    await advanceClock(0);
-    expect(
-        screen.getByText('Your free trial starts at 00:00 UTC on Oct 21, 2026.')
-    ).toBeTruthy();
+    const visible = vi.spyOn(pageVisibility, 'usePageVisibility');
+    visible.mockReturnValue(false);
+    const scheduled = { ...freeTier, trial };
+    const { rerender } = await renderPlanAt(scheduled, '2026-10-20T23:59:00Z');
+    expectInPlan('Your free trial starts at 00:00 UTC on Oct 21, 2026.');
     await advanceClock(120_000);
-    expect(reads).toBe(1);
+    expect(billingReads()).toHaveLength(1);
+
     visible.mockReturnValue(true);
     rerender(<ActivePlan tenant="acme/" />);
-    await advanceClock(0);
+    await advanceClock();
     expect(screen.getByText(/Unable to load your billing plan/)).toBeTruthy();
     expect(screen.queryByText('Free tier')).toBeNull();
-    expect(reads).toBe(2);
-    server.use(
-        billingGraphql.query('TenantBillingPlan', () =>
-            planResponse({ ...freeTier, phase: 'TRIAL', trial })
-        )
-    );
+    expect(billingReads()).toHaveLength(2);
+
+    server.use(planQuery(() => trialPlan));
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await advanceClock(0);
-    expect(screen.getByText('Free trial')).toBeTruthy();
+    await advanceClock();
+    expectInPlan('Free trial');
 });
 
 test('retries the plan without interrupting the rest of billing', async () => {
-    const error = {
-        message: 'Plan unavailable',
-        path: ['tenant', 'billing', 'plan'],
-    };
+    const path = ['tenant', 'billing', 'plan'];
+    const errors = [{ message: 'Plan unavailable', path }];
+    const data = { tenant: null };
     server.use(
         billingGraphql.query(
             'TenantBillingPlan',
-            () =>
-                HttpResponse.json({ data: { tenant: null }, errors: [error] }),
+            () => HttpResponse.json({ data, errors }),
             { once: true }
         )
     );
