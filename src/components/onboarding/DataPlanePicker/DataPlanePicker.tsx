@@ -58,7 +58,6 @@ const ChoiceDetail = ({ choice }: { choice: DataPlaneChoice }) =>
                 fontFamily: MONOSPACE_FONT,
                 fontSize: 12,
                 lineHeight: 1.35,
-                color: mutedText,
                 whiteSpace: 'nowrap',
             }}
         >
@@ -155,14 +154,10 @@ export const DataPlanePicker = ({
                         <ProviderName label={selected.group.label} />
                     </Stack>
                 ) : (
-                    // Select has no placeholder; this matches InputBase's.
                     <Typography
                         component="span"
                         variant="inherit"
-                        sx={{
-                            opacity: (theme) =>
-                                theme.palette.mode === 'light' ? 0.42 : 0.5,
-                        }}
+                        sx={{ color: mutedText }}
                     >
                         {loading
                             ? 'Loading data planes…'
