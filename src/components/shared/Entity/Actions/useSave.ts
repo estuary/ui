@@ -26,7 +26,6 @@ import {
     useEditorStore_queryResponse_draftSpecs,
     useEditorStore_queryResponse_mutate,
     useEditorStore_setDiscoveredDraftId,
-    useEditorStore_setPubId,
 } from 'src/components/editor/Store/hooks';
 import { useEntityType } from 'src/context/EntityContext';
 import useJobStatusPoller from 'src/hooks/useJobStatusPoller';
@@ -72,7 +71,6 @@ function useSave(
     const status = dryRun ? FormStatus.TESTING : FormStatus.SAVING;
 
     // Draft Editor Store
-    const setPubId = useEditorStore_setPubId();
 
     const setDiscoveredDraftId = useEditorStore_setDiscoveredDraftId();
     const draftSpecs = useEditorStore_queryResponse_draftSpecs();
@@ -126,7 +124,6 @@ function useSave(
                     //     );
                     // }
 
-                    setPubId(payload.id);
                     setFormState({
                         status: formStatus,
                         exitWhenLogsClose: !dryRun,
@@ -211,7 +208,6 @@ function useSave(
             onFailure,
             postHog,
             setFormState,
-            setPubId,
             showNotification,
             status,
             updateFormStatus,
