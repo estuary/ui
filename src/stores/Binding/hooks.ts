@@ -12,7 +12,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { useUnmount } from 'react-use';
 
 import {
-    getBindingUUIDsToBackfill,
     getCollectionNames,
     getCollections,
     getEnabledCollectionNames,
@@ -324,13 +323,6 @@ export const useBinding_fullSourceErrorsExist = () => {
     return useBindingStore((state) => state.fullSourceErrorsExist);
 };
 
-export const useBinding_evolvedCollections_count = () =>
-    useBindingStore(
-        useShallow((state) => {
-            return state.evolvedCollections.length;
-        })
-    );
-
 export const useBinding_backfilledBindings_count = () =>
     useBindingStore(
         useShallow((state) => {
@@ -338,11 +330,18 @@ export const useBinding_backfilledBindings_count = () =>
         })
     );
 
-// Returns a count of the enabled bindings that will actually backfill, whether they
-// were marked manually or re-versioned by schema evolution. A binding marked both
-// ways is counted once.
+// Multiple bindings can point to the same collection. Count each enabled binding once.
 export const useBinding_bindingsToBackfill_count = () =>
-    useBindingStore((state) => getBindingUUIDsToBackfill(state).length);
+    useBindingStore(({ backfilledBindings, resourceConfigs }) => {
+        let count = 0;
+        for (const uuid of new Set(backfilledBindings)) {
+            const config = resourceConfigs[uuid];
+            if (config && !config.meta.disable) {
+                count++;
+            }
+        }
+        return count;
+    });
 
 export const useBinding_backfillSupported = () =>
     useBindingStore((state) => state.backfillSupported);

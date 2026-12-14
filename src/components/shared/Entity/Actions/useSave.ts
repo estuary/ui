@@ -22,12 +22,10 @@ import {
     createPublication,
     getPublicationByIdQuery,
 } from 'src/api/publications';
-import { useBindingsEditorStore_setIncompatibleCollections } from 'src/components/editor/Bindings/Store/hooks';
 import {
     useEditorStore_queryResponse_draftSpecs,
     useEditorStore_queryResponse_mutate,
     useEditorStore_setDiscoveredDraftId,
-    useEditorStore_setPubId,
 } from 'src/components/editor/Store/hooks';
 import { useEntityType } from 'src/context/EntityContext';
 import useJobStatusPoller from 'src/hooks/useJobStatusPoller';
@@ -48,7 +46,6 @@ import { FormStatus } from 'src/stores/FormState/types';
 import useNotificationStore, {
     notificationStoreSelectors,
 } from 'src/stores/NotificationStore';
-import { hasLength } from 'src/utils/misc-utils';
 import { getCollectionName } from 'src/utils/workflow-utils';
 
 const trackEvent = (logEvent: any, payload: any) => {
@@ -74,7 +71,6 @@ function useSave(
     const status = dryRun ? FormStatus.TESTING : FormStatus.SAVING;
 
     // Draft Editor Store
-    const setPubId = useEditorStore_setPubId();
 
     const setDiscoveredDraftId = useEditorStore_setDiscoveredDraftId();
     const draftSpecs = useEditorStore_queryResponse_draftSpecs();
@@ -86,9 +82,6 @@ function useSave(
 
     const collectionsBeingBackfilled = useBinding_collectionsBeingBackfilled();
     const backfillMode = useBindingStore((state) => state.backfillMode);
-
-    const setIncompatibleCollections =
-        useBindingsEditorStore_setIncompatibleCollections();
 
     const messagePrefix = useFormStateStore_messagePrefix();
     const setFormState = useFormStateStore_setFormState();
@@ -131,7 +124,6 @@ function useSave(
                     //     );
                     // }
 
-                    setPubId(payload.id);
                     setFormState({
                         status: formStatus,
                         exitWhenLogsClose: !dryRun,
@@ -196,12 +188,6 @@ function useSave(
                         status: payload.job_status?.type,
                     });
 
-                    const incompatibleCollections =
-                        payload?.job_status?.incompatible_collections;
-                    if (hasLength(incompatibleCollections)) {
-                        setIncompatibleCollections(incompatibleCollections);
-                    }
-
                     onFailure({
                         error: {
                             title: dryRun
@@ -222,8 +208,6 @@ function useSave(
             onFailure,
             postHog,
             setFormState,
-            setIncompatibleCollections,
-            setPubId,
             showNotification,
             status,
             updateFormStatus,
@@ -603,7 +587,6 @@ function useSave(
                 return;
             }
 
-            setIncompatibleCollections([]);
             waitForPublishToFinish(
                 response.data[0].id,
                 hideLogs,
@@ -624,7 +607,6 @@ function useSave(
             messagePrefix,
             onFailure,
             setFormState,
-            setIncompatibleCollections,
             waitForPublishToFinish,
         ]
     );

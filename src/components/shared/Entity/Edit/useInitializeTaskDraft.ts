@@ -159,8 +159,8 @@ function useInitializeTaskDraft() {
                 } else {
                     setDraftInitializationError({
                         severity: 'warning',
-                        messageId:
-                            'workflows.initTask.alert.message.patchedSpec',
+                        message:
+                            'An issue was encountered recovering your changes. The latest, published record of the task was used to initialize the form.',
                     });
 
                     return {

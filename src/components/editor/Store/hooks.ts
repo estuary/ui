@@ -145,38 +145,6 @@ export const useEditorStore_setDiscoveredDraftId = (
     );
 };
 
-export const useEditorStore_pubId = (params?: SelectorParams | undefined) => {
-    const localScope = params?.localScope;
-
-    const useZustandStore = localScope
-        ? useLocalZustandStore
-        : useGlobalZustandStore;
-
-    const entityType = useEntityType();
-
-    return useZustandStore<
-        EditorStoreState<DraftSpecQuery>,
-        EditorStoreState<DraftSpecQuery>['pubId']
-    >(useStoreName(entityType, localScope), (state) => state.pubId);
-};
-
-export const useEditorStore_setPubId = (
-    params?: SelectorParams | undefined
-) => {
-    const localScope = params?.localScope;
-
-    const useZustandStore = localScope
-        ? useLocalZustandStore
-        : useGlobalZustandStore;
-
-    const entityType = useEntityType();
-
-    return useZustandStore<
-        EditorStoreState<DraftSpecQuery>,
-        EditorStoreState<DraftSpecQuery>['setPubId']
-    >(useStoreName(entityType, localScope), (state) => state.setPubId);
-};
-
 export const useEditorStore_currentCatalog = (
     params?: SelectorParams | undefined
 ) => {

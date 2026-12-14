@@ -26,7 +26,6 @@ const getInitialStateData = <T>(): Pick<
     | 'isSaving'
     | 'liveBuiltSpec'
     | 'persistedDraftId'
-    | 'pubId'
     | 'queryResponse'
     | 'serverUpdate'
     | 'specs'
@@ -38,7 +37,6 @@ const getInitialStateData = <T>(): Pick<
         id: null,
         discoveredDraftId: null,
         persistedDraftId: null,
-        pubId: null,
         specs: null,
         statuses: {},
         isSaving: false,
@@ -103,16 +101,6 @@ const getInitialState = <T>(
                 }),
                 false,
                 'Set discovered draft id'
-            );
-        },
-
-        setPubId: (newVal) => {
-            set(
-                produce((state) => {
-                    state.pubId = newVal;
-                }),
-                false,
-                'Set publication id'
             );
         },
 
