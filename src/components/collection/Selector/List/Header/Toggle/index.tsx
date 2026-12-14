@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react';
 
 import { Box, Button, Switch, Tooltip } from '@mui/material';
 
-import { useIntl } from 'react-intl';
-
 import { dataGridEntireCellButtonStyling } from 'src/context/Theme';
 
 function CollectionSelectorHeaderToggle({
@@ -14,18 +12,9 @@ function CollectionSelectorHeaderToggle({
     onClick,
     defaultValue,
 }: CollectionSelectorHeaderToggleProps) {
-    const intl = useIntl();
-
     const [enabled, setEnabled] = useState(defaultValue);
 
-    const tooltipTitle = intl.formatMessage(
-        {
-            id: enabled
-                ? 'workflows.collectionSelector.toggle.enable.tooltip'
-                : 'workflows.collectionSelector.toggle.disable.tooltip',
-        },
-        { itemType }
-    );
+    const tooltipTitle = `${enabled ? 'Enable' : 'Disable'} all ${itemType} in the list below`;
 
     useEffect(() => {
         setEnabled(defaultValue);

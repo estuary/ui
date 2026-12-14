@@ -121,7 +121,7 @@ export function TargetNamingFormContent({
             {!isKeyValid ? (
                 <SpecPropInvalidSetting
                     currentSetting={strategyKey}
-                    invalidSettingsMessageId="specPropUpdater.error.message.withRemove"
+                    showResetHint
                 />
             ) : null}
 

@@ -4,12 +4,11 @@ import { Box, Stack, Typography } from '@mui/material';
 
 import { JsonForms } from '@jsonforms/react';
 
-import { useIntl } from 'react-intl';
-
 import { useEditorStore_isSaving } from 'src/components/editor/Store/hooks';
 import AlertBox from 'src/components/shared/AlertBox';
 import useFormFields from 'src/components/shared/Entity/DetailsForm/useFormFields';
 import { jsonFormsPadding } from 'src/context/Theme';
+import { useEntityWorkflow_Editing } from 'src/context/Workflow';
 import { CONNECTOR_IMAGE_SCOPE } from 'src/forms/renderers/Connectors';
 import { jsonFormsDefaults } from 'src/services/jsonforms/defaults';
 import { showValidation } from 'src/services/jsonforms/shared';
@@ -17,13 +16,44 @@ import { useDetailsFormStore } from 'src/stores/DetailsForm/Store';
 import {
     useFormStateStore_displayValidation,
     useFormStateStore_isActive,
-    useFormStateStore_messagePrefix,
 } from 'src/stores/FormState/hooks';
 
 export const CONFIG_EDITOR_ID = 'endpointConfigEditor';
 
+const formCopy = {
+    capture: {
+        create: {
+            instructions:
+                'Provide a unique name and specify a source system for your capture. Fill in the required details and click "Next" to test the connection.',
+            missingConnectors:
+                'No connectors are installed. You must install a source connector to create a capture.',
+        },
+        edit: {
+            instructions: 'The name and destination of your existing capture.',
+            missingConnectors:
+                'No connectors are installed. You must install a source connector to edit a capture.',
+        },
+    },
+    materialization: {
+        create: {
+            instructions:
+                'Provide a unique name and specify a destination system for your materialization. Fill in the required details and click "Next".',
+            missingConnectors:
+                'No connectors installed. A materialization connector must be installed before a materialization can be created.',
+        },
+        edit: {
+            instructions:
+                'The name and destination of your existing materialization.',
+            missingConnectors:
+                'No connectors installed. A materialization connector must be installed before a materialization can be edited.',
+        },
+    },
+};
+
 function DetailsFormForm({ entityType, readOnly }: Props) {
-    const intl = useIntl();
+    const isEdit = useEntityWorkflow_Editing();
+    const { instructions, missingConnectors } =
+        formCopy[entityType][isEdit ? 'edit' : 'create'];
 
     // Details Form Store
     const formData = useDetailsFormStore((state) => state.details.data);
@@ -32,7 +62,6 @@ function DetailsFormForm({ entityType, readOnly }: Props) {
     const isSaving = useEditorStore_isSaving();
 
     // Form State Store
-    const messagePrefix = useFormStateStore_messagePrefix();
     const displayValidation = useFormStateStore_displayValidation();
 
     const isActive = useFormStateStore_isActive();
@@ -56,9 +85,7 @@ function DetailsFormForm({ entityType, readOnly }: Props) {
                 </Box>
             ) : null}
 
-            <Typography sx={{ mb: 2 }}>
-                {intl.formatMessage({ id: `${messagePrefix}.instructions` })}
-            </Typography>
+            <Typography sx={{ mb: 2 }}>{instructions}</Typography>
 
             <Stack direction="row" spacing={2}>
                 {schema.properties[CONNECTOR_IMAGE_SCOPE].oneOf.length > 0 ? (
@@ -75,9 +102,7 @@ function DetailsFormForm({ entityType, readOnly }: Props) {
                     </Box>
                 ) : (
                     <AlertBox severity="warning" short>
-                        {intl.formatMessage({
-                            id: `${messagePrefix}.missingConnectors`,
-                        })}
+                        {missingConnectors}
                     </AlertBox>
                 )}
             </Stack>

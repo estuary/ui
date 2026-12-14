@@ -7,7 +7,7 @@ export interface IConfirmationModalOptions {
     cancelText?: string;
     title?: string;
     dialogProps?: Partial<DialogProps>;
-    message: string | ReactNode;
+    message: ReactNode;
     doNotShowAgainStorageKey?: LocalStorageKeys;
     doNotShowAgainText?: string;
 }

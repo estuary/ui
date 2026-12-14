@@ -26,11 +26,6 @@ export const AdminPage: Record<string, string> = {
 
     'admin.grants.confirmation.alert': `Access to all items will be removed and this action cannot be undone. Please review the list to continue.`,
 
-    'admin.tabs.users': `Account Access`,
-    'admin.tabs.api': `CLI-API`,
-    'admin.tabs.billing': `Billing`,
-    'admin.tabs.settings': `Settings`,
-
     // Storage Mappings
     'storageMappings.header': `Collection Storage`,
     'storageMappings.message': `Create a Storage Mapping to govern where your data is stored. The primary storage mapping is where new data is written to, both primary and other storage mappings are used to read existing data from.`,

@@ -31,8 +31,8 @@ Read the matching doc before you work in an area:
 
 - New code uses named exports; use a default export only where the consumer requires one
 - PostgREST → GraphQL (`docs/GRAPHQL.md`)
-- Remove `react-intl`: no new message keys in `src/lang/en-US/`; write new copy as plain strings. When you touch a component that uses react-intl, remove the dependency.
+- The intent is to remove `react-intl`: no new message keys in `src/lang/en-US/`; write new copy as plain strings. When you touch a component that uses react-intl, ask if you should remove the dependency.
 - Design tokens: global tokens (values two unrelated components would consume — palette, spacing, radii, z-indexes) go in the augmented MUI theme; component-scoped styling colocates with its component and composes theme tokens rather than raw values. The loose exported consts in `src/context/Theme.tsx` migrate accordingly: theme keys if global, colocation if single-consumer. See header comments in `Theme.tsx`.
 - Store narrowing: stores hold client editing/UI state only — server data belongs to URQL graphcache. When you touch a store that mirrors copies results (hydration slices, `useEffect` copies), take the opportunity to narrow its responsibilities rather than extend the pattern.
-- Store selectors: select one value per store hook call; multi-field or derived selections live in named hooks in the store's `hooks.ts` (`docs/STATE.md`). When you touch an inline `useShallow` selector, migrate it.
+- Store selectors: select one value per store hook call; multi-field or derived selections live in named hooks in the store's `hooks.ts` (`docs/STATE.md`). When you touch an inline `useShallow` selector, ask if you should migrate it.
 - `src/components/inputs/PrefixedName/` is freeze-and-replace: do not modify it, even for small fixes; migrate consumers to simpler replacements, then delete it

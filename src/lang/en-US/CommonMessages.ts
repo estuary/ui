@@ -45,8 +45,6 @@ export const CommonMessages: Record<string, string> = {
     'common.removing': `Removing...`,
     'common.removed': `Removed`,
     'common.default': `Default`,
-    'common.public': `Public`,
-    'common.private': `Private`,
     'common.pending': `Pending`,
     'common.upToDate': `Up-to-date`,
     'common.unknown': `Unknown`,
@@ -107,23 +105,10 @@ export const CommonMessages: Record<string, string> = {
 
     // User in filters for tables
     'filter.time.label': `Stats Range`,
-    'filter.time.today': `Today`,
-    'filter.time.yesterday': `Yesterday`,
-    'filter.time.lastWeek': `Last Week`,
-    'filter.time.thisWeek': `This Week`,
-    'filter.time.lastMonth': `Last Month`,
-    'filter.time.thisMonth': `This Month`,
-    'filter.time.allTime': `All Time`,
 
     'catalogName.limitations': `letters, numbers, periods, underscores, and hyphens`,
 
     'support.email': `mailto:support@estuary.dev`,
-
-    // Confirmation Dialog
-    'confirm.title': `Are you sure?`,
-    'confirm.loseData': `You have unsaved work. If you continue, you will lose your changes.`,
-
-    'confirm.doNotShowAgain': `Do not show again`,
 
     // TODO (entity-status): Reassess once a decision is made regarding the language
     //   used to contextualize entity status.

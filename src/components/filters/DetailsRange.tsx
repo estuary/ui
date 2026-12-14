@@ -7,22 +7,32 @@ import { Button, Menu, MenuItem, Stack, Typography } from '@mui/material';
 import { useShallow } from 'zustand/react/shallow';
 
 import { Calendar } from 'iconoir-react';
-import { useIntl } from 'react-intl';
 
 import { DataGrains } from 'src/components/graphs/types';
 import { cardHeaderSx, linkButtonSx } from 'src/context/Theme';
-import { getRangeLabelDescriptor } from 'src/services/luxon';
+import { getRangeLabel } from 'src/services/luxon';
 import { useDetailsUsageStore } from 'src/stores/DetailsUsage/useDetailsUsageStore';
 
 // TODO (details range) - we should probably not add many more predefined ranges and
 //  start allowing a user to enter their own range manually.
-function DetailsRange() {
-    const intl = useIntl();
+const rangeOptions: (DataByHourRange & { label: string })[] = [
+    { label: '6 hours', amount: 6, grain: DataGrains.hourly },
+    { label: '12 hours', amount: 12, grain: DataGrains.hourly },
+    { label: '24 hours', amount: 24, grain: DataGrains.hourly },
+    { label: '48 hours', amount: 48, grain: DataGrains.hourly },
+    { label: '30 days', amount: 30, grain: DataGrains.daily },
+    {
+        label: 'Year',
+        amount: 13, // Ensure we include the previous year's current month.
+        grain: DataGrains.monthly,
+    },
+];
 
+function DetailsRange() {
     const [range, setRange] = useDetailsUsageStore(
         useShallow((store) => [store.range, store.setRange])
     );
-    const selectedLabel = getRangeLabelDescriptor(range);
+    const selectedLabel = getRangeLabel(range);
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
@@ -60,10 +70,7 @@ function DetailsRange() {
                 onClick={handlers.openMenu}
                 sx={{ ...linkButtonSx }}
             >
-                {intl.formatMessage(
-                    { id: selectedLabel.id },
-                    selectedLabel.values
-                )}
+                {selectedLabel}
             </Button>
 
             <Menu
@@ -76,66 +83,14 @@ function DetailsRange() {
                     horizontal: 'left',
                 }}
             >
-                <MenuItem
-                    onClick={() =>
-                        handlers.setFilter({
-                            amount: 6,
-                            grain: DataGrains.hourly,
-                        })
-                    }
-                >
-                    6 hours
-                </MenuItem>
-                <MenuItem
-                    onClick={() =>
-                        handlers.setFilter({
-                            amount: 12,
-                            grain: DataGrains.hourly,
-                        })
-                    }
-                >
-                    12 hours
-                </MenuItem>
-                <MenuItem
-                    onClick={() =>
-                        handlers.setFilter({
-                            amount: 24,
-                            grain: DataGrains.hourly,
-                        })
-                    }
-                >
-                    24 hours
-                </MenuItem>
-                <MenuItem
-                    onClick={() =>
-                        handlers.setFilter({
-                            amount: 48,
-                            grain: DataGrains.hourly,
-                        })
-                    }
-                >
-                    48 hours
-                </MenuItem>
-                <MenuItem
-                    onClick={() =>
-                        handlers.setFilter({
-                            amount: 30,
-                            grain: DataGrains.daily,
-                        })
-                    }
-                >
-                    30 days
-                </MenuItem>
-                <MenuItem
-                    onClick={() =>
-                        handlers.setFilter({
-                            amount: 13, // Ensure we include the previous year's current month
-                            grain: DataGrains.monthly,
-                        })
-                    }
-                >
-                    Year
-                </MenuItem>
+                {rangeOptions.map(({ label, amount, grain }) => (
+                    <MenuItem
+                        key={`${grain}-${amount}`}
+                        onClick={() => handlers.setFilter({ amount, grain })}
+                    >
+                        {label}
+                    </MenuItem>
+                ))}
             </Menu>
         </Stack>
     );

@@ -8,7 +8,7 @@ import { unauthenticatedRoutes } from 'src/app/routes';
 import FullPageDialog from 'src/components/fullPage/Dialog';
 import useLinkWithGrantToken from 'src/hooks/login/useLinkWithGrantToken';
 import useLoginBodyClass from 'src/hooks/login/useLoginBodyClass';
-import HeaderMessage from 'src/pages/login/HeaderMessage';
+import { HeaderMessage } from 'src/pages/login/HeaderMessage';
 import RegisterMarketing from 'src/pages/login/RegisterMarketing';
 import RegisterPerks from 'src/pages/login/RegisterPerks';
 import LoginTabs from 'src/pages/login/Tabs';
@@ -19,7 +19,6 @@ const LoginWrapper = ({
     isRegister,
     showBack,
     tabIndex,
-    headerMessageId,
 }: LoginWrapperProps) => {
     useLoginBodyClass();
 
@@ -60,10 +59,7 @@ const LoginWrapper = ({
                             tabIndex={tabIndex}
                         />
 
-                        <HeaderMessage
-                            headerMessageId={headerMessageId}
-                            isRegister={isRegister}
-                        />
+                        <HeaderMessage>Get started with Estuary</HeaderMessage>
 
                         {isRegister ? <RegisterPerks /> : null}
 

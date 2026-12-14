@@ -13,13 +13,8 @@ export interface CardProps {
     recommended?: boolean;
 }
 
-export interface ConnectorRequestCardProps {
-    condensed?: boolean;
-}
-
 export interface LogoProps {
     imageSrc: string | null | undefined;
-    maxHeight?: string | number;
     padding?: string | number;
     unknownConnectorIconConfig?: {
         width: string | number;
@@ -29,5 +24,4 @@ export interface LogoProps {
 
 export interface MessageComponentProps {
     content: string;
-    marginBottom?: string | number;
 }

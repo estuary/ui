@@ -14,10 +14,7 @@ import { EVENT_NAME } from 'src/components/transformation/create/shared';
 import {
     useTransformationCreate_catalogName,
     useTransformationCreate_language,
-    useTransformationCreate_migrations,
     useTransformationCreate_name,
-    useTransformationCreate_sourceCollections,
-    useTransformationCreate_transformConfigs,
 } from 'src/stores/TransformationCreate/hooks';
 import { generateInitialSpec } from 'src/utils/derivation-utils';
 
@@ -31,10 +28,6 @@ function DraftIdGeneratorButton({
     const draftId = useEditorStore_id();
 
     // Transform Create Store
-    const sourceCollectionArray = useTransformationCreate_sourceCollections();
-    const transformConfigs = useTransformationCreate_transformConfigs();
-    const migrations = useTransformationCreate_migrations();
-
     const language = useTransformationCreate_language();
     const entityName = useTransformationCreate_name();
     const catalogName = useTransformationCreate_catalogName();
@@ -77,19 +70,10 @@ function DraftIdGeneratorButton({
             if (draftId) {
                 evaluatedDraftId = draftId;
 
-                const existingMigrations = Object.values(migrations);
-                const existingTransforms = Object.values(transformConfigs);
-
-                const spec = generateInitialSpec(
-                    language,
-                    catalogName,
-                    sourceCollectionArray,
-                    {
-                        existingTransforms,
-                        existingMigrations,
-                        templateFiles: true,
-                    }
-                );
+                // Preserve the existing-draft template's empty source list.
+                const spec = generateInitialSpec(language, catalogName, [], {
+                    templateFiles: true,
+                });
 
                 const modifyResponse = await modifyDraftSpec(spec, {
                     draft_id: evaluatedDraftId,
@@ -137,15 +121,7 @@ function DraftIdGeneratorButton({
 
             return evaluatedDraftId;
         },
-        [
-            catalogName,
-            draftId,
-            language,
-            migrations,
-            sourceCollectionArray,
-            sourceCollectionSet,
-            transformConfigs,
-        ]
+        [catalogName, draftId, language, sourceCollectionSet]
     );
 
     const generateDraftId = useMemo(

@@ -114,14 +114,6 @@ export interface UserGrantsTenantGuard {
     ['user_id']: undefined;
 }
 
-// InferredSchemaFlowDocument {}
-
-export interface InferredSchemas {
-    collection_name: string;
-    schema: Schema;
-    flow_document: any; //InferredSchemaFlowDocument
-}
-
 export interface BaseGrant {
     capability: Capability;
     object_role: string;
@@ -177,7 +169,7 @@ export type EntityWorkflow =
 
 export type DerivationLanguage = 'sql' | 'typescript';
 
-export type Transform_Shuffle = 'any' | { key: string[] };
+type Transform_Shuffle = 'any' | { key: string[] };
 export interface Transform {
     name: string;
     source: string;
@@ -259,7 +251,7 @@ interface Meta {
     uuid: string;
 }
 
-export interface Shard {
+interface Shard {
     keyBegin: string;
     kind: string;
     name: string;

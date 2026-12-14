@@ -2,7 +2,7 @@ import type { MessageComponentProps } from 'src/components/connectors/Grid/cards
 
 import { Typography } from '@mui/material';
 
-function Title({ content, marginBottom }: MessageComponentProps) {
+function Title({ content }: MessageComponentProps) {
     return (
         <Typography
             align="left"
@@ -10,7 +10,7 @@ function Title({ content, marginBottom }: MessageComponentProps) {
             className="connector-title"
             fontSize={18}
             fontWeight="400"
-            marginBottom={marginBottom ?? 1}
+            marginBottom={1}
         >
             {content}
         </Typography>

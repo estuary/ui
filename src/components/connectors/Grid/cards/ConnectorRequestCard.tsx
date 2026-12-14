@@ -1,20 +1,15 @@
-import type { ConnectorRequestCardProps } from 'src/components/connectors/Grid/cards/types';
-
 import { Stack, Typography, useTheme } from '@mui/material';
 
 import { PlusSquare } from 'iconoir-react';
 
-import Card from 'src/components/connectors/Grid/cards/Card';
 import LegacyCard from 'src/components/connectors/Grid/cards/LegacyCard';
 import Title from 'src/components/connectors/Grid/cards/Title';
 
-function ConnectorRequestCard({ condensed }: ConnectorRequestCardProps) {
+function ConnectorRequestCard() {
     const theme = useTheme();
 
-    const ConnectorCard = condensed ? Card : LegacyCard;
-
     return (
-        <ConnectorCard
+        <LegacyCard
             key="connector-request-tile"
             Detail={
                 <Typography component="p" align="left">
@@ -34,13 +29,12 @@ function ConnectorRequestCard({ condensed }: ConnectorRequestCardProps) {
                         alignItems: 'center',
                         paddingLeft: 16,
                         paddingRight: 16,
-                        width: condensed ? 100 : undefined,
                     }}
                 >
                     <PlusSquare
                         style={{
                             color: theme.palette.text.primary,
-                            fontSize: condensed ? 24 : '3rem',
+                            fontSize: '3rem',
                         }}
                     />
                 </Stack>

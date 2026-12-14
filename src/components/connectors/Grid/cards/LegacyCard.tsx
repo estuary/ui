@@ -2,7 +2,7 @@ import type { CardProps } from 'src/components/connectors/Grid/cards/types';
 
 import { Box, Grid, Stack, Typography } from '@mui/material';
 
-import { FormattedMessage } from 'react-intl';
+import { capitalize } from 'lodash';
 
 import ExternalLink from 'src/components/shared/ExternalLink';
 import Tile from 'src/components/shared/Tile';
@@ -100,7 +100,7 @@ export default function LegacyCard({
                                 borderRadius: 2,
                             }}
                         >
-                            <FormattedMessage id={`terms.${entityType}`} />
+                            {capitalize(entityType)}
                         </Typography>
                     ) : null}
 
