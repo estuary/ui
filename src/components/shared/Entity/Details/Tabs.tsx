@@ -31,6 +31,7 @@ function DetailTabs() {
             {
                 label: 'Overview',
                 path: 'overview',
+                semanticLabel: 'Overview',
             },
             {
                 Wrapper: AlertsAreActiveBadge,
@@ -39,14 +40,17 @@ function DetailTabs() {
                 },
                 label: 'Alerts',
                 path: 'alerts',
+                semanticLabel: 'Alerts',
             },
             {
                 label: 'Spec',
                 path: 'spec',
+                semanticLabel: 'Spec',
             },
             {
                 label: 'History',
                 path: 'history',
+                semanticLabel: 'History',
             },
         ];
 
@@ -54,6 +58,7 @@ function DetailTabs() {
             response.push({
                 label: 'Logs',
                 path: 'ops',
+                semanticLabel: 'Ops',
             });
         }
 

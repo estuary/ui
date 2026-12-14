@@ -1,6 +1,7 @@
 import { Box, Collapse, Divider, Typography, useTheme } from '@mui/material';
 
 import ReactJson from '@microlink/react-json-view';
+import { useLeaf } from 'react-semantic-tree';
 
 import { jsonViewTheme, paperBackground } from 'src/context/Theme';
 
@@ -19,6 +20,11 @@ function FieldsExpandedCell({
     message,
     uuid,
 }: Props) {
+    const { ref } = useLeaf('Inspect Log Fields', undefined, {
+        hover: false,
+        visible: false,
+    });
+
     const theme = useTheme();
 
     return (
@@ -51,6 +57,7 @@ function FieldsExpandedCell({
 
                 {fields ? (
                     <Box
+                        ref={ref}
                         sx={{
                             '& .react-json-view': {
                                 backgroundColor: 'transparent !important',

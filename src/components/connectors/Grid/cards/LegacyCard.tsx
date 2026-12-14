@@ -3,6 +3,7 @@ import type { CardProps } from 'src/components/connectors/Grid/cards/types';
 import { Box, Grid, Stack, Typography } from '@mui/material';
 
 import { capitalize } from 'lodash';
+import { useLeaf } from 'react-semantic-tree';
 
 import ExternalLink from 'src/components/shared/ExternalLink';
 import Tile from 'src/components/shared/Tile';
@@ -23,9 +24,13 @@ export default function LegacyCard({
     Title,
     recommended,
 }: CardProps) {
+    const { ref } = useLeaf(
+        externalLink ? 'Request Connector' : 'Select Connector'
+    );
     return (
         <Grid size={{ xs: 2, md: 4, lg: 2, xl: 2 }}>
             <Tile
+                ref={ref}
                 clickHandler={clickHandler}
                 externalLink={externalLink}
                 fullHeight

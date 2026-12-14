@@ -1,3 +1,4 @@
+import type { TabProps } from '@mui/material';
 import type { NavigationTabsProps } from 'src/components/shared/NavigationTabs/types';
 
 import { Fragment, useMemo, useState } from 'react';
@@ -5,6 +6,16 @@ import { Fragment, useMemo, useState } from 'react';
 import { alpha, Tab, tabClasses, Tabs, tabsClasses } from '@mui/material';
 
 import { Link, useLocation } from 'react-router-dom';
+import { useLeaf } from 'react-semantic-tree';
+
+function SemanticTab({
+    semanticLabel,
+    ...props
+}: TabProps<typeof Link> & { semanticLabel: string }) {
+    const { ref } = useLeaf<HTMLAnchorElement>(semanticLabel);
+
+    return <Tab {...props} component={Link} ref={ref} />;
+}
 
 function NavigationTabs({ getPath, tabs, TabsProps }: NavigationTabsProps) {
     const [selectedTab, setSelectedTab] = useState(0);
@@ -12,28 +23,32 @@ function NavigationTabs({ getPath, tabs, TabsProps }: NavigationTabsProps) {
 
     const tabsRendered = useMemo(
         () =>
-            tabs.map(({ label, path, wrapperProps, Wrapper, ref }, index) => {
-                const to = getPath ? getPath(path) : path;
-                const WrapperElement = Wrapper ?? Fragment;
+            tabs.map(
+                (
+                    { label, path, wrapperProps, Wrapper, semanticLabel },
+                    index
+                ) => {
+                    const to = getPath ? getPath(path) : path;
+                    const WrapperElement = Wrapper ?? Fragment;
 
-                if (pathname.includes(path)) {
-                    setSelectedTab(index);
+                    if (pathname.includes(path)) {
+                        setSelectedTab(index);
+                    }
+
+                    return (
+                        <SemanticTab
+                            semanticLabel={semanticLabel}
+                            key={path}
+                            label={
+                                <WrapperElement {...(wrapperProps ?? {})}>
+                                    {label}
+                                </WrapperElement>
+                            }
+                            to={to}
+                        />
+                    );
                 }
-
-                return (
-                    <Tab
-                        ref={ref}
-                        key={path}
-                        label={
-                            <WrapperElement {...(wrapperProps ?? {})}>
-                                {label}
-                            </WrapperElement>
-                        }
-                        component={Link}
-                        to={to}
-                    />
-                );
-            }),
+            ),
         [getPath, pathname, tabs]
     );
 

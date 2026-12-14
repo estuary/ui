@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Grid, Paper, Typography } from '@mui/material';
 
 import { FormattedMessage } from 'react-intl';
+import { Branch } from 'react-semantic-tree';
 import { useQuery } from 'urql';
 
 import { CONNECTORS_QUERY } from 'src/api/gql/connectors';
@@ -176,24 +177,33 @@ export default function ConnectorCards({
                     }
 
                     return (
-                        <LegacyCard
+                        <Branch
                             key={`connector-card-${node.id}`}
-                            clickHandler={() =>
-                                primaryCtaClick(
-                                    entityType,
-                                    buildConnectorImagePath(
-                                        node.imageName,
-                                        defaultSpec.imageTag
+                            metadata={{
+                                connectorId: node.id,
+                                connectorTitle:
+                                    node.title ?? 'Unknown Connector',
+                                recommended: Boolean(node.recommended),
+                            }}
+                        >
+                            <LegacyCard
+                                clickHandler={() =>
+                                    primaryCtaClick(
+                                        entityType,
+                                        buildConnectorImagePath(
+                                            node.imageName,
+                                            defaultSpec.imageTag
+                                        )
                                     )
-                                )
-                            }
-                            docsUrl={defaultSpec.documentationUrl ?? ''}
-                            entityType={entityType}
-                            recommended={node.recommended}
-                            Detail={<Detail content={node.detail ?? ''} />}
-                            Logo={<Logo imageSrc={node.logoUrl ?? ''} />}
-                            Title={<Title content={node.title ?? ''} />}
-                        />
+                                }
+                                docsUrl={defaultSpec.documentationUrl ?? ''}
+                                entityType={entityType}
+                                recommended={node.recommended}
+                                Detail={<Detail content={node.detail ?? ''} />}
+                                Logo={<Logo imageSrc={node.logoUrl ?? ''} />}
+                                Title={<Title content={node.title ?? ''} />}
+                            />
+                        </Branch>
                     );
                 })
                 .concat(<ConnectorRequestCard key="connector-tile-request" />)}

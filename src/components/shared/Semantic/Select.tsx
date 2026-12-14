@@ -7,7 +7,7 @@ import { Select as MUISelect } from '@mui/material';
 
 import { Branch } from 'react-semantic-tree';
 
-const SemanticMenuSurface = forwardRef<
+export const SemanticMenuSurface = forwardRef<
     HTMLDivElement,
     HTMLAttributes<HTMLDivElement>
 >(function SemanticMenuSurface({ children, ...props }, ref) {

@@ -1,5 +1,7 @@
 import type { TileProps } from 'src/components/shared/types';
 
+import { forwardRef } from 'react';
+
 import { ButtonBase } from '@mui/material';
 
 import {
@@ -10,9 +12,13 @@ import {
 const boxShadow =
     'rgb(50 50 93 / 7%) 0px 3px 6px -1px, rgb(0 0 0 / 10%) 0px -2px 4px -1px, rgb(0 0 0 / 10%) 0px 2px 4px -1px';
 
-function Tile({ children, clickHandler, externalLink, fullHeight }: TileProps) {
+const Tile = forwardRef<HTMLAnchorElement, TileProps>(function Tile(
+    { children, clickHandler, externalLink, fullHeight },
+    ref
+) {
     return (
         <ButtonBase
+            ref={ref}
             href={externalLink?.href ?? ''}
             target={externalLink?.target}
             rel={externalLink?.rel}
@@ -39,6 +45,6 @@ function Tile({ children, clickHandler, externalLink, fullHeight }: TileProps) {
             {children}
         </ButtonBase>
     );
-}
+});
 
 export default Tile;

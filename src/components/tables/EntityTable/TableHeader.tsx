@@ -1,3 +1,4 @@
+import type { TableSortLabelProps } from '@mui/material';
 import type { EntityTableHeaderProps } from 'src/components/tables/EntityTable/types';
 
 import {
@@ -11,6 +12,7 @@ import {
 
 import { ArrowDown } from 'iconoir-react';
 import { FormattedMessage } from 'react-intl';
+import { useLeaf } from 'react-semantic-tree';
 
 import { TABLE_HEADER_CELL_CLASS_PREFIX } from 'src/components/tables/EntityTable/shared';
 import {
@@ -18,7 +20,20 @@ import {
     wrappingTableBodyHeader,
     zIndexIncrement,
 } from 'src/context/Theme';
+import { QUERY_PARAM_CONNECTOR_TITLE } from 'src/services/supabase';
 import { getTableComponents } from 'src/utils/table-utils';
+
+function SemanticSortLabel({
+    column,
+    ...props
+}: TableSortLabelProps & { column: string }) {
+    const { ref } = useLeaf('Sort', {
+        column: column === QUERY_PARAM_CONNECTOR_TITLE ? 'connector' : column,
+        direction: props.active && props.direction === 'asc' ? 'desc' : 'asc',
+    });
+
+    return <TableSortLabel {...props} ref={ref} />;
+}
 
 function EntityTableHeader({
     columns,
@@ -132,7 +147,8 @@ function EntityTableHeader({
                             {column.renderInlineHeader && !hide ? (
                                 column.renderInlineHeader(index)
                             ) : selectData && column.field && !hide ? (
-                                <TableSortLabel
+                                <SemanticSortLabel
+                                    column={column.field}
                                     IconComponent={ArrowDown}
                                     active={columnToSort === column.field}
                                     direction={
@@ -158,7 +174,7 @@ function EntityTableHeader({
                                             id={column.headerIntlKey}
                                         />
                                     ) : null}
-                                </TableSortLabel>
+                                </SemanticSortLabel>
                             ) : column.headerIntlKey ? (
                                 <FormattedMessage id={column.headerIntlKey} />
                             ) : null}

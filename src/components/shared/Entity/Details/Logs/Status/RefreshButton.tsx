@@ -1,12 +1,15 @@
 import { Button } from '@mui/material';
 
 import { Refresh } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import { logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
 import { useEntityStatusStore } from 'src/stores/EntityStatus/Store';
 
 export default function RefreshButton() {
+    const { ref } = useLeaf('Refresh Status');
+
     const loading = useEntityStatusStore(
         (state) => !state.hydrated || state.active
     );
@@ -15,6 +18,7 @@ export default function RefreshButton() {
 
     return (
         <Button
+            ref={ref}
             variant="text"
             startIcon={<Refresh style={{ fontSize: 12 }} />}
             onClick={() => {

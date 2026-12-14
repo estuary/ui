@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { Grid, Stack, Typography } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import LiveSpecEditor from 'src/components/editor/LiveSpec';
 import OutlinedToggleButton from 'src/components/shared/buttons/OutlinedToggleButton';
 import CardWrapper from 'src/components/shared/CardWrapper';
@@ -15,6 +17,14 @@ import { cardHeaderSx } from 'src/context/Theme';
 export type SpecPresentation = 'table' | 'code';
 
 function Spec() {
+    const { ref: showSpecificationTableRef } = useLeaf(
+        'Show Specification Table'
+    );
+
+    const { ref: showSpecificationCodeRef } = useLeaf(
+        'Show Specification Code'
+    );
+
     const entityType = useEntityType();
 
     const [presentation, setPresentation] = useState<SpecPresentation>('table');
@@ -63,6 +73,7 @@ function Spec() {
                     {entityType === 'collection' ? (
                         <OutlinedToggleButtonGroup size="small" exclusive>
                             <OutlinedToggleButton
+                                ref={showSpecificationTableRef}
                                 size="small"
                                 value="table"
                                 selected={presentation === 'table'}
@@ -74,6 +85,7 @@ function Spec() {
                             </OutlinedToggleButton>
 
                             <OutlinedToggleButton
+                                ref={showSpecificationCodeRef}
                                 size="small"
                                 value="code"
                                 selected={presentation === 'code'}

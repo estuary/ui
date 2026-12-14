@@ -6,7 +6,9 @@ import { useState } from 'react';
 import { Badge, Button, ButtonGroup, Menu, MenuItem } from '@mui/material';
 
 import { MinusSquare, NavArrowDown, Square } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
+import { SemanticMenuSurface } from 'src/components/shared/Semantic/Select';
 import { useZustandStore } from 'src/context/Zustand/provider';
 import { SelectTableStoreNames } from 'src/stores/names';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
@@ -35,6 +37,12 @@ function RowSelectorCheckBox({
         SelectableTableStore['setAllSelected']
     >(selectableTableStoreName, selectableTableStoreSelectors.selected.setAll);
 
+    const { ref: toggleRef } = useLeaf('Toggle Selection', {
+        selectedCount: selectedRows.size,
+    });
+    const { ref: menuRef } = useLeaf('Selection Menu');
+    const { ref: allRef } = useLeaf('Select All');
+    const { ref: noneRef } = useLeaf('Select None');
     const hasSelections = selectedRows.size > 0;
 
     const closeMenu = () => {
@@ -64,12 +72,18 @@ function RowSelectorCheckBox({
                 max={MAX_BINDINGS}
                 invisible={!showSelectedCount}
             >
-                <Button size="small" variant="text" onClick={toggleSelection}>
+                <Button
+                    ref={toggleRef}
+                    size="small"
+                    variant="text"
+                    onClick={toggleSelection}
+                >
                     {hasSelections ? <MinusSquare /> : <Square />}
                 </Button>
             </Badge>
 
             <Button
+                ref={menuRef}
                 id="row-selector-button"
                 size="small"
                 aria-haspopup="true"
@@ -82,6 +96,7 @@ function RowSelectorCheckBox({
             </Button>
 
             <Menu
+                slotProps={{ paper: { component: SemanticMenuSurface } }}
                 id="row-selector-menu"
                 anchorEl={anchorEl}
                 open={open}
@@ -91,9 +106,13 @@ function RowSelectorCheckBox({
                     horizontal: 'left',
                 }}
             >
-                <MenuItem onClick={() => updateAll(true)}>All</MenuItem>
+                <MenuItem ref={allRef} onClick={() => updateAll(true)}>
+                    All
+                </MenuItem>
 
-                <MenuItem onClick={() => updateAll(false)}>None</MenuItem>
+                <MenuItem ref={noneRef} onClick={() => updateAll(false)}>
+                    None
+                </MenuItem>
             </Menu>
         </ButtonGroup>
     );

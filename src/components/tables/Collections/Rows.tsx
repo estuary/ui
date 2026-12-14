@@ -4,6 +4,8 @@ import type { StatsResponse } from 'src/stores/Tables/Store';
 
 import { TableRow, useTheme } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
+
 import { authenticatedRoutes } from 'src/app/routes';
 import EntityNameLink from 'src/components/tables/cells/EntityNameLink';
 import RowSelect from 'src/components/tables/cells/RowSelect';
@@ -43,6 +45,11 @@ function Row({
     statsFailed,
     showEntityStatus,
 }: RowProps) {
+    const { ref } = useLeaf(
+        'Select Row',
+        { catalogName: row.catalog_name, selected: isSelected },
+        { hover: false, visible: false }
+    );
     const theme = useTheme();
     const { generatePath } = useDetailsNavigator(
         authenticatedRoutes.collections.details.overview.fullPath
@@ -50,6 +57,7 @@ function Row({
 
     return (
         <TableRow
+            ref={ref}
             key={`Entity-${row.id}`}
             selected={isSelected}
             onClick={() => setRow(row.id, row[selectKeyValueName], !isSelected)}

@@ -1,5 +1,7 @@
+import type { IconButtonProps } from '@mui/material';
 import type * as monacoEditor from 'monaco-editor/esm/vs/editor/editor.api';
 import type { MutableRefObject } from 'react';
+import type { JsonObject } from 'react-semantic-tree';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -14,6 +16,7 @@ import {
 
 import { DiffEditor } from '@monaco-editor/react';
 import { ArrowDown, ArrowUp } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import {
     formatDate,
@@ -30,6 +33,16 @@ import {
 import { useHistoryDiffQueries } from 'src/hooks/useHistoryDiffQueries';
 import { logRocketConsole } from 'src/services/shared';
 import { BASE_ERROR } from 'src/services/supabase';
+
+function SemanticIconButton({
+    semantic,
+    ...props
+}: IconButtonProps & {
+    semantic: { label: string; metadata?: JsonObject };
+}) {
+    const { ref } = useLeaf(semantic.label, semantic.metadata);
+    return <IconButton {...props} ref={ref} />;
+}
 
 function DiffNavigation({
     disabled,
@@ -49,7 +62,11 @@ function DiffNavigation({
                 return (
                     <Tooltip key={direction} title={label}>
                         <span>
-                            <IconButton
+                            <SemanticIconButton
+                                semantic={{
+                                    label: 'Navigate Diff',
+                                    metadata: { direction },
+                                }}
                                 aria-label={label}
                                 size="small"
                                 disabled={disabled}
@@ -60,7 +77,7 @@ function DiffNavigation({
                                 ) : (
                                     <ArrowDown />
                                 )}
-                            </IconButton>
+                            </SemanticIconButton>
                         </span>
                     </Tooltip>
                 );

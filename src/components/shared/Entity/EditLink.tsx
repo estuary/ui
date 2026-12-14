@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { Button } from '@mui/material';
 
 import { NavLink } from 'react-router-dom';
+import { useLeaf } from 'react-semantic-tree';
 
 import { authenticatedRoutes } from 'src/app/routes';
 import { useEntityType } from 'src/context/EntityContext';
@@ -24,6 +25,11 @@ interface Props {
 
 function EditLink({ liveSpecId, name, variant }: Props) {
     const entityType = useEntityType();
+    const { ref } = useLeaf('Edit', {
+        catalogName: name,
+        liveSpecId,
+        entityType,
+    });
 
     const to = useMemo(() => {
         const path: AllowedPaths | null =
@@ -49,6 +55,7 @@ function EditLink({ liveSpecId, name, variant }: Props) {
 
     return (
         <NavLink
+            ref={ref}
             style={{ textDecoration: 'none' }}
             to={to}
             aria-label={`Edit specification of ${name}`}

@@ -12,6 +12,7 @@ import {
 } from '@mui/material';
 
 import { NavArrowDown } from 'iconoir-react';
+import { useLeaf } from 'react-semantic-tree';
 
 import ServerErrorDetail from 'src/components/shared/Alerts/ServerErrorDetails';
 import { defaultOutline } from 'src/context/Theme';
@@ -21,6 +22,8 @@ export default function ControllerAlert({
     hideBorder,
     mountClosed,
 }: ControllerAlertProps) {
+    const { ref } = useLeaf('Toggle Controller Error');
+
     const theme = useTheme();
 
     const [expanded, setExpanded] = useState(!mountClosed);
@@ -37,6 +40,7 @@ export default function ControllerAlert({
             }}
         >
             <AccordionSummary
+                ref={ref}
                 expandIcon={
                     <NavArrowDown
                         style={{
