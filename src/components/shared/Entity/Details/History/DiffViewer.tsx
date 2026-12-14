@@ -191,6 +191,11 @@ function DiffViewer() {
 
     // setValue resets selection and recomputes the diff, so only update changed text.
     useEffect(() => {
+        if (pubSpecs.error) {
+            setEditorReady(false);
+            return;
+        }
+
         if (!editorReady) {
             return;
         }
@@ -209,7 +214,7 @@ function DiffViewer() {
         ) {
             modifiedModel.current.setValue(modifiedSpec);
         }
-    }, [editorReady, originalSpec, modifiedSpec]);
+    }, [editorReady, originalSpec, modifiedSpec, pubSpecs.error]);
 
     return (
         <>
