@@ -50,6 +50,8 @@ export function useTableStats(
         query: CATALOG_STATS_QUERY,
         variables: { by },
         pause: paused,
+        // A failed refresh can leave an older success in the cache.
+        requestPolicy: 'network-only',
     });
 
     // urql keeps returning its last result while paused, and while the

@@ -1,13 +1,13 @@
-import type { ReactNode } from 'react';
 import type { StatsFilter } from 'src/api/stats';
 import type { CatalogStatsBy, CatalogStatsQuery } from 'src/gql-types/graphql';
 
-import { createElement } from 'react';
-
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { cacheExchange, Client, fetchExchange, Provider } from 'urql';
+import { useClient } from 'urql';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { CATALOG_STATS_QUERY } from 'src/api/gql/catalogStats';
+import { toTableStatsBy } from 'src/api/stats';
+import { UrqlConfigProvider } from 'src/context/URQL';
 import { useTableStats } from 'src/hooks/catalogStats/useTableStats';
 import { graphql, HttpResponse, server } from 'src/test/server/test-server';
 import { dropFetchSignals } from 'src/test/shared';
@@ -16,29 +16,42 @@ import { getGqlUrl } from 'src/utils/env-utils';
 type Edge = CatalogStatsQuery['catalogStats']['edges'][number];
 
 const api = graphql.link(getGqlUrl());
-let client: Client;
+const timeoutOnce = () =>
+    api.query(
+        'CatalogStats',
+        () =>
+            HttpResponse.json({
+                data: null,
+                errors: [{ message: 'timed out' }],
+            }),
+        { once: true }
+    );
+
 let requests: CatalogStatsBy[];
 // Answers a request, or holds it open until the returned promise settles
 let respond: (by: CatalogStatsBy) => Edge[] | Promise<Edge[]>;
 
-const TODAY = {
-    grain: 'DAILY',
-    start: '2026-12-10T00:00:00.000Z',
-    end: '2026-12-11T00:00:00.000Z',
-};
-
 // `UInt64` values are decimal strings on the wire
 const docsAndBytes = (n: number) => ({
+    __typename: 'DocsAndBytes' as const,
     docsTotal: String(n),
     bytesTotal: String(n * 10),
 });
 
-const bucket = (catalogName: string, timestamp: string, n: number): Edge => ({
+const bucket = (
+    catalogName: string,
+    timestamp: string,
+    n: number,
+    grain: CatalogStatsBy['grain'] = 'DAILY'
+): Edge => ({
+    __typename: 'CatalogStatsEdge',
     node: {
+        __typename: 'CatalogStats',
         catalogName,
-        grain: 'DAILY',
+        grain,
         timestamp,
         statsSummary: {
+            __typename: 'CatalogStatsSummary',
             writtenByMe: docsAndBytes(n),
             readByMe: docsAndBytes(n * 2),
             writtenToMe: docsAndBytes(n * 3),
@@ -66,9 +79,6 @@ const held = () => {
     return { edges, release };
 };
 
-const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(Provider, { value: client }, children);
-
 const A = ['acmeCo/a'];
 
 const renderTableStats = (
@@ -78,7 +88,7 @@ const renderTableStats = (
 ) =>
     renderHook(
         (props) => useTableStats(props.names, props.filter, props.pause),
-        { initialProps: { names, filter, pause }, wrapper }
+        { initialProps: { names, filter, pause }, wrapper: UrqlConfigProvider }
     );
 
 describe('useTableStats', () => {
@@ -88,18 +98,21 @@ describe('useTableStats', () => {
         vi.setSystemTime(new Date('2026-12-10T20:00:00Z'));
 
         dropFetchSignals();
-        client = new Client({
-            url: getGqlUrl(),
-            exchanges: [cacheExchange, fetchExchange],
-        });
         requests = [];
-        respond = ({ names }) =>
-            names.map((name) => bucket(name, TODAY.start, 1));
+        respond = ({ names, start, grain }) =>
+            names.map((name) => bucket(name, start, 1, grain));
         server.use(
             api.query('CatalogStats', async ({ variables }) => {
                 requests.push(variables.by);
                 const edges = await respond(variables.by);
-                return HttpResponse.json({ data: { catalogStats: { edges } } });
+                return HttpResponse.json({
+                    data: {
+                        catalogStats: {
+                            __typename: 'CatalogStatsConnection',
+                            edges,
+                        },
+                    },
+                });
             })
         );
     });
@@ -138,6 +151,36 @@ describe('useTableStats', () => {
         ]);
     });
 
+    test('shares only the matching bucket across overlapping queries', async () => {
+        // The first day and the month have the same timestamp.
+        vi.setSystemTime(new Date('2026-12-01T12:00:00Z'));
+        const { result } = renderHook(useClient, {
+            wrapper: UrqlConfigProvider,
+        });
+        const client = result.current;
+        const week = toTableStatsBy(['acmeCo/a', 'acmeCo/b'], 'thisWeek');
+        const today = toTableStatsBy(A, 'today');
+        const month = toTableStatsBy(A, 'thisMonth');
+
+        respond = () => [
+            bucket('acmeCo/a', week.start, 1),
+            bucket('acmeCo/a', today.start, 2),
+            bucket('acmeCo/b', today.start, 3),
+        ];
+        await client.query(CATALOG_STATS_QUERY, { by: week }).toPromise();
+        respond = () => [bucket('acmeCo/a', today.start, 4)];
+        await client.query(CATALOG_STATS_QUERY, { by: today }).toPromise();
+        respond = () => [bucket('acmeCo/a', month.start, 5, 'MONTHLY')];
+        await client.query(CATALOG_STATS_QUERY, { by: month }).toPromise();
+
+        const cached = client.readQuery(CATALOG_STATS_QUERY, { by: week });
+        expect(
+            cached?.data?.catalogStats.edges.map(
+                ({ node }) => node.statsSummary.writtenByMe.docsTotal
+            )
+        ).toEqual(['1', '4', '3']);
+    });
+
     test('gives an empty result when no name has stats', async () => {
         respond = () => [];
         const { result } = renderTableStats(A);
@@ -147,15 +190,35 @@ describe('useTableStats', () => {
     });
 
     test('reports a failed request', async () => {
-        server.use(
-            api.query('CatalogStats', () =>
-                HttpResponse.json({ errors: [{ message: 'timed out' }] })
-            )
-        );
+        server.use(timeoutOnce());
         const { result } = renderTableStats(A);
 
         await waitFor(() => expect(result.current.failed).toBe(true));
         expect(result.current.stats).toBeUndefined();
+    });
+
+    test('refetches a previously successful window after a failed refresh', async () => {
+        const { result, rerender } = renderTableStats(A);
+        await waitFor(() =>
+            expect(result.current.stats).toEqual({ 'acmeCo/a': summed(1) })
+        );
+        rerender({ names: A, filter: 'thisMonth', pause: false });
+        await waitFor(() => expect(result.current.stats).toBeDefined());
+
+        // Age the cached success past the app's 30-second refresh interval.
+        vi.setSystemTime(Date.now() + 31_000);
+        server.use(timeoutOnce());
+        rerender({ names: A, filter: 'today', pause: false });
+        await waitFor(() => expect(result.current.failed).toBe(true));
+
+        rerender({ names: A, filter: 'thisMonth', pause: false });
+        await waitFor(() => expect(result.current.stats).toBeDefined());
+        respond = ({ start }) => [bucket('acmeCo/a', start, 2)];
+        rerender({ names: A, filter: 'today', pause: false });
+        expect(result.current.stats).toBeUndefined();
+        await waitFor(() =>
+            expect(result.current.stats).toEqual({ 'acmeCo/a': summed(2) })
+        );
     });
 
     test('sends no request without names or while paused', async () => {
@@ -204,7 +267,9 @@ describe('useTableStats', () => {
         expect(result.current).toEqual({ stats: undefined, failed: false });
 
         rerender({ names: A, filter: 'allTime', pause: false });
-        allTime.release([bucket('acmeCo/a', '2026-11-01T00:00:00Z', 7)]);
+        allTime.release([
+            bucket('acmeCo/a', '2026-11-01T00:00:00Z', 7, 'MONTHLY'),
+        ]);
         await waitFor(() =>
             expect(result.current.stats).toEqual({ 'acmeCo/a': summed(7) })
         );

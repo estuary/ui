@@ -1,5 +1,6 @@
-import type { Cache } from '@urql/exchange-graphcache';
+import type { Cache, KeyGenerator } from '@urql/exchange-graphcache';
 import type {
+    CatalogStats,
     DeleteBillingPaymentMethodMutation,
     QueryRoot,
     SetBillingContactMutation,
@@ -19,6 +20,15 @@ import {
 } from 'src/api/gql/billing';
 import { authedFetch, preserveKeyOrderExchange } from 'src/services/gql';
 import { getGqlUrl } from 'src/utils/env-utils';
+
+// Embedding each edge repeats the entire list of requested names in every
+// nested key. Both stats queries select these three fields on the node.
+const catalogStatsEdgeKey: KeyGenerator = ({ node }) => {
+    const bucket = node as Partial<CatalogStats> | undefined;
+    return bucket?.catalogName && bucket.grain && bucket.timestamp
+        ? JSON.stringify([bucket.catalogName, bucket.grain, bucket.timestamp])
+        : null;
+};
 
 function invalidateQuery(
     cache: Cache,
@@ -152,6 +162,7 @@ export function UrqlConfigProvider({ children }: BaseComponentProps) {
                         AzurePrivateLink: (_data) => null,
                         GCPPrivateServiceConnect: (_data) => null,
                         PublicDataPlane: (data) => data.name as string,
+                        CatalogStatsEdge: catalogStatsEdgeKey,
                         CatalogStats: (_data) => null,
                         CatalogStatsSummary: (_data) => null,
                         DocsAndBytes: (_data) => null,
