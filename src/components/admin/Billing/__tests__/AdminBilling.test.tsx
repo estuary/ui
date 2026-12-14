@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
-import type { CapabilityBundle } from 'src/gql-types/graphql';
+import type { BillingPlan } from 'src/api/gql/billing';
+import type {
+    CapabilityBundle,
+    TenantBillingPlanQuery,
+} from 'src/gql-types/graphql';
 
 import {
     act,
@@ -157,6 +161,25 @@ const grant = (grants: Record<string, CapabilityBundle[]>) =>
         )
     );
 
+const freeTier = {
+    __typename: 'SelfServePlan',
+    phase: 'FREE',
+    collectionMethod: 'CHARGE_DEFAULT_PAYMENT_METHOD',
+    trial: null,
+    dataTiers: [{ __typename: 'PricingTier', rateCents: 50, quantity: null }],
+    usageTiers: [],
+} satisfies BillingPlan;
+
+const planResponse = (plan: BillingPlan) =>
+    HttpResponse.json<{ data: TenantBillingPlanQuery }>({
+        data: {
+            tenant: {
+                __typename: 'Tenant',
+                billing: { __typename: 'TenantBilling', plan },
+            },
+        },
+    });
+
 beforeEach(() => {
     dropFetchSignals();
     track.mockClear();
@@ -174,6 +197,7 @@ beforeEach(() => {
         billingGraphql.query('TenantBillingContact', () =>
             HttpResponse.json({ data: contactData(completeContact) })
         ),
+        billingGraphql.query('TenantBillingPlan', () => planResponse(freeTier)),
         billingGraphql.query('TenantBillingPaymentMethods', () =>
             HttpResponse.json({ data: paymentMethodsData() })
         ),
@@ -426,6 +450,7 @@ test.each([
     );
     render(<AdminBilling />, { wrapper });
 
+    await screen.findByRole('heading', { name: 'Free tier' });
     await screen.findByText(
         /There was an error loading your billing information/
     );
@@ -503,4 +528,73 @@ test('hides edit actions on switching to a view-only tenant', async () => {
     );
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(operations).not.toContain('CreateBillingSetupIntent viewer/');
+});
+
+test('shows post-trial rates to viewers and clears them when switching tenants', async () => {
+    vi.useFakeTimers({
+        toFake: ['Date'],
+        now: new Date('2026-11-20T00:01:00Z'),
+    });
+    onTestFinished(() => {
+        vi.useRealTimers();
+    });
+    grant({ 'acme/': ['ViewBilling'], 'other/': ['ViewBilling'] });
+    const trial = {
+        __typename: 'TrialPeriod',
+        start: '2026-10-21',
+        end: '2026-11-21',
+    } as const;
+    server.use(
+        billingGraphql.query('TenantBillingPlan', ({ variables }) =>
+            planResponse(
+                variables.tenant === 'acme/'
+                    ? { ...freeTier, phase: 'TRIAL', trial }
+                    : freeTier
+            )
+        )
+    );
+    render(<AdminBilling />, { wrapper });
+
+    await screen.findByText('1 day left');
+    expect(screen.getByText(/Usage is free until Nov 21/)).toBeTruthy();
+    expect(screen.getByText('Data processing (after your trial)')).toBeTruthy();
+    expect(screen.getByText('$0.50/GB')).toBeTruthy();
+    expect(screen.queryByText('Task usage (after your trial)')).toBeNull();
+
+    act(() => useTenantStore.setState({ selectedTenant: 'other/' }));
+    expect(screen.queryByText('$0.50/GB')).toBeNull();
+    await screen.findByRole('heading', { name: 'Free tier' });
+    expect(screen.queryByText('$0.50/GB')).toBeNull();
+    expect(screen.queryByText('Start Free Trial')).toBeNull();
+
+    // A missing tenant on return must not bring back its old rates.
+    server.use(
+        billingGraphql.query('TenantBillingPlan', () =>
+            HttpResponse.json({ data: { tenant: null } })
+        )
+    );
+    act(() => useTenantStore.setState({ selectedTenant: 'acme/' }));
+    await screen.findByText(/Unable to load your billing plan/);
+    expect(screen.queryByText('$0.50/GB')).toBeNull();
+});
+
+test('retries the plan without interrupting the rest of billing', async () => {
+    const error = {
+        message: 'Plan unavailable',
+        path: ['tenant', 'billing', 'plan'],
+    };
+    server.use(
+        billingGraphql.query(
+            'TenantBillingPlan',
+            () =>
+                HttpResponse.json({ data: { tenant: null }, errors: [error] }),
+            { once: true }
+        )
+    );
+    render(<AdminBilling />, { wrapper });
+
+    await screen.findByText('Acme card');
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await screen.findByRole('heading', { name: 'Free tier' });
+    expect(screen.getByText('Acme card')).toBeTruthy();
 });
