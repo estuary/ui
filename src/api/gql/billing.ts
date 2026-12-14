@@ -71,7 +71,7 @@ export const TENANT_BILLING_PAYMENT_METHODS_QUERY = graphql(`
         tenant(name: $tenant) {
             billing {
                 primaryPaymentMethod {
-                    id
+                    ...BillingPaymentMethodFields
                 }
                 paymentMethods {
                     ...BillingPaymentMethodFields
@@ -99,7 +99,7 @@ export const SET_BILLING_PAYMENT_METHOD = graphql(`
             paymentMethodId: $paymentMethodId
         ) {
             primaryPaymentMethod {
-                id
+                ...BillingPaymentMethodFields
             }
             paymentMethods {
                 ...BillingPaymentMethodFields
@@ -118,7 +118,7 @@ export const DELETE_BILLING_PAYMENT_METHOD = graphql(`
             paymentMethodId: $paymentMethodId
         ) {
             primaryPaymentMethod {
-                id
+                ...BillingPaymentMethodFields
             }
             paymentMethods {
                 ...BillingPaymentMethodFields

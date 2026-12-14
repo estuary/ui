@@ -22,28 +22,37 @@ import {
 } from '@stripe/react-stripe-js';
 import { useLeaf } from 'react-semantic-tree';
 
+import { authenticatedRoutes } from 'src/app/routes';
 import {
     billingAddressOptions,
     STRIPE_LOAD_ERROR,
 } from 'src/components/admin/Billing/stripe';
 import { useStripeLoadError } from 'src/components/admin/Billing/useStripeLoadError';
 import AlertBox from 'src/components/shared/AlertBox';
+import { GlobalSearchParams } from 'src/hooks/searchParams/useGlobalSearchParams';
 import {
     formatAddress,
     toStripeAddress,
 } from 'src/utils/billing-contact-utils';
+import { getPathWithParams } from 'src/utils/misc-utils';
 
 export interface PaymentFormProps {
-    // The saved billing contact supplies the payment method's billing details. A different address entered for this payment method replaces only the name and address.
-    contact: BillingContact | undefined;
-    onSuccess?(id?: string): Promise<void> | void;
-    onError?(msg: string): Promise<void> | void;
+    tenant: string;
+    loading: boolean;
+    setLoading: (loading: boolean) => void;
+    // A different billing address replaces only this method's name and address.
+    contact: BillingContact;
+    onSuccess(id?: string): Promise<void> | void;
+    onClose(): void;
 }
 
 export const PaymentForm = ({
+    tenant,
+    loading,
+    setLoading,
     contact,
     onSuccess,
-    onError,
+    onClose,
 }: PaymentFormProps) => {
     const { ref: semanticUseDifferentAddressRef } = useLeaf(
         'Use Different Address'
@@ -57,15 +66,14 @@ export const PaymentForm = ({
 
     const [useDifferentAddress, setUseDifferentAddress] = useState(false);
     const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
     const { loadError, onLoadError } = useStripeLoadError();
 
-    const contactName = contact?.name?.trim() ?? '';
-    const contactEmail = contact?.emails[0]?.trim() ?? '';
-    const contactAddress = formatAddress(contact?.address);
+    const contactName = contact.name?.trim() ?? '';
+    const contactEmail = contact.emails[0]?.trim() ?? '';
+    const contactAddress = formatAddress(contact.address);
 
     const addressOptions = billingAddressOptions(contactName, {
-        country: contact?.address?.country?.trim() ?? '',
+        country: contact.address?.country?.trim() ?? '',
     });
 
     const handleSubmit = async () => {
@@ -76,11 +84,12 @@ export const PaymentForm = ({
         }
 
         setLoading(true);
+        setError('');
         try {
             let billingDetails = {
                 name: contactName,
                 email: contactEmail,
-                address: toStripeAddress(contact?.address),
+                address: toStripeAddress(contact.address),
             };
 
             if (useDifferentAddress) {
@@ -103,31 +112,36 @@ export const PaymentForm = ({
 
             elements.getElement('payment')?.update({ readOnly: true });
             const result = await stripe.confirmSetup({
-                //`Elements` instance that was used to create the Payment Element
                 elements,
                 confirmParams: {
                     payment_method_data: {
                         billing_details: billingDetails,
                     },
-                    return_url: `${window.location.protocol}//${window.location.host}${window.location.pathname}`,
+                    // Returning to the Add route would open another setup.
+                    return_url: new URL(
+                        getPathWithParams(
+                            authenticatedRoutes.admin.billing.fullPath,
+                            {
+                                [GlobalSearchParams.PREFIX]: tenant,
+                            }
+                        ),
+                        window.location.origin
+                    ).href,
                 },
                 redirect: 'if_required',
             });
 
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             if (result.error) {
-                if (result.error.message) {
-                    setError(result.error.message);
-                }
-                // Show error to your customer (for example, payment details incomplete)
-                await onError?.(result.error.message ?? 'Something went wrong');
+                setError(
+                    result.error.message ??
+                        'Unable to save this payment method. Please try again.'
+                );
                 elements.getElement('payment')?.update({ readOnly: false });
             } else {
-                // Your customer will be redirected to your `return_url`. For some payment
-                // methods like iDEAL, your customer will be redirected to an intermediate
-                // site first to authorize the payment, then redirected to the `return_url`.
-                await onSuccess?.(
-                    result.setupIntent.payment_method?.toString()
+                const method = result.setupIntent.payment_method;
+                await onSuccess(
+                    typeof method === 'string' ? method : method?.id
                 );
             }
         } finally {
@@ -232,7 +246,7 @@ export const PaymentForm = ({
                     <Typography
                         variant="body1"
                         sx={{
-                            color: 'red',
+                            color: 'error.main',
                             flex: 1,
                             textAlign: 'center',
                             fontWeight: 'bold',
@@ -241,10 +255,13 @@ export const PaymentForm = ({
                         {error}
                     </Typography>
                 ) : null}
+                <Button onClick={onClose} disabled={loading}>
+                    Cancel
+                </Button>
                 <Button
                     ref={semanticSubmitPaymentMethodRef}
                     onClick={handleSubmit}
-                    disabled={loading || loadError}
+                    disabled={loading || loadError || !stripe || !elements}
                 >
                     {loading ? <CircularProgress size={15} /> : 'Submit'}
                 </Button>

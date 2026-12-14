@@ -1,5 +1,6 @@
 import type { BillingPlan } from 'src/api/gql/billing';
 import type {
+    BillingPaymentMethodFieldsFragment,
     CreateBillingSetupIntentMutation,
     SetBillingContactMutation,
     SetBillingContactMutationVariables,
@@ -54,15 +55,14 @@ export const paymentMethod = {
 };
 
 export const billing = (
-    methods = [paymentMethod],
+    methods: BillingPaymentMethodFieldsFragment[] = [paymentMethod],
     primaryId: string | null = null
 ) =>
     ({
         __typename: 'TenantBilling' as const,
         paymentMethods: methods,
-        primaryPaymentMethod: primaryId
-            ? { __typename: 'PaymentMethod' as const, id: primaryId }
-            : null,
+        primaryPaymentMethod:
+            methods.find((method) => method.id === primaryId) ?? null,
     }) satisfies NonNullable<
         TenantBillingPaymentMethodsQuery['tenant']
     >['billing'];
