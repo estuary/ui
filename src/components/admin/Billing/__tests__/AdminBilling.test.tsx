@@ -19,10 +19,13 @@ import { SemanticConfig } from 'react-semantic-tree';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import AdminBilling from 'src/components/admin/Billing';
+import { ActivePlan } from 'src/components/admin/Billing/ActivePlan';
 import ContentProvider from 'src/context/Content';
 import { UrqlConfigProvider } from 'src/context/URQL';
+import * as pageVisibility from 'src/hooks/usePageVisibility';
 import { useTenantStore } from 'src/stores/Tenant';
 import {
+    billing,
     billingGraphql,
     completeContact,
     contactData,
@@ -530,7 +533,45 @@ test('hides edit actions on switching to a view-only tenant', async () => {
     expect(operations).not.toContain('CreateBillingSetupIntent viewer/');
 });
 
-test('shows post-trial rates to viewers and clears them when switching tenants', async () => {
+test('shows marketplace and overage settings separately without a saved card', async () => {
+    server.use(
+        billingGraphql.query('TenantBillingPlan', () =>
+            planResponse({
+                __typename: 'ContractPlan',
+                paymentProvider: 'SNOWFLAKE_MARKETPLACE',
+                collectionMethod: 'CHARGE_DEFAULT_PAYMENT_METHOD',
+                dataTiers: [],
+                usageTiers: [
+                    { __typename: 'PricingTier', rateCents: 0, quantity: 1440 },
+                    {
+                        __typename: 'PricingTier',
+                        rateCents: 14,
+                        quantity: null,
+                    },
+                ],
+            })
+        ),
+        billingGraphql.query('TenantBillingPaymentMethods', () =>
+            HttpResponse.json({ data: paymentMethodsData(billing([])) })
+        )
+    );
+    render(<AdminBilling />, { wrapper });
+    await screen.findByText('Snowflake Marketplace');
+    expect(screen.getByText('Monthly task usage')).toBeTruthy();
+    expect(screen.getByText('Overage billing')).toBeTruthy();
+    expect(screen.getByText('Automatic payment')).toBeTruthy();
+    expect(
+        screen.queryByText(/Billed through|charged to your default/i)
+    ).toBeNull();
+});
+
+const trial = {
+    __typename: 'TrialPeriod',
+    start: '2026-10-21',
+    end: '2026-11-21',
+} as const;
+
+test('shows monthly rates to trial viewers and clears them when switching tenants', async () => {
     vi.useFakeTimers({
         toFake: ['Date'],
         now: new Date('2026-11-20T00:01:00Z'),
@@ -539,11 +580,6 @@ test('shows post-trial rates to viewers and clears them when switching tenants',
         vi.useRealTimers();
     });
     grant({ 'acme/': ['ViewBilling'], 'other/': ['ViewBilling'] });
-    const trial = {
-        __typename: 'TrialPeriod',
-        start: '2026-10-21',
-        end: '2026-11-21',
-    } as const;
     server.use(
         billingGraphql.query('TenantBillingPlan', ({ variables }) =>
             planResponse(
@@ -555,15 +591,24 @@ test('shows post-trial rates to viewers and clears them when switching tenants',
     );
     render(<AdminBilling />, { wrapper });
 
-    await screen.findByText('1 day left');
-    expect(screen.getByText(/Usage is free until Nov 21/)).toBeTruthy();
-    expect(screen.getByText('Data processing (after your trial)')).toBeTruthy();
+    await screen.findByText('Your trial ends at 00:00 UTC on Nov 21, 2026.');
+    expect(
+        screen.getByText(
+            'Trial usage is free and counts toward monthly pricing tiers.'
+        )
+    ).toBeTruthy();
+    expect(screen.getByText('Monthly data processing')).toBeTruthy();
     expect(screen.getByText('$0.50/GB')).toBeTruthy();
-    expect(screen.queryByText('Task usage (after your trial)')).toBeNull();
+    expect(screen.queryByText('Monthly task usage')).toBeNull();
 
     act(() => useTenantStore.setState({ selectedTenant: 'other/' }));
     expect(screen.queryByText('$0.50/GB')).toBeNull();
     await screen.findByRole('heading', { name: 'Free tier' });
+    expect(
+        screen.getByText(
+            'Up to 10 GB of data processing per month, with daily and monthly limits on task hours.'
+        )
+    ).toBeTruthy();
     expect(screen.queryByText('$0.50/GB')).toBeNull();
     expect(screen.queryByText('Start Free Trial')).toBeNull();
 
@@ -576,6 +621,92 @@ test('shows post-trial rates to viewers and clears them when switching tenants',
     act(() => useTenantStore.setState({ selectedTenant: 'acme/' }));
     await screen.findByText(/Unable to load your billing plan/);
     expect(screen.queryByText('$0.50/GB')).toBeNull();
+});
+
+function setPlanClock(now: string) {
+    vi.useFakeTimers({
+        toFake: ['Date', 'setTimeout', 'clearTimeout'],
+        now: new Date(now),
+    });
+    onTestFinished(() => {
+        vi.useRealTimers();
+    });
+}
+
+const advanceClock = (ms: number) =>
+    act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+    });
+
+test('refreshes the plan at midnight UTC and hides expired terms until the response arrives', async () => {
+    setPlanClock('2026-10-21T00:00:00Z');
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+        finish = resolve;
+    });
+    let reads = 0;
+    server.use(
+        billingGraphql.query('TenantBillingPlan', async () => {
+            if (++reads === 1) {
+                return planResponse({ ...freeTier, phase: 'TRIAL', trial });
+            }
+            await pending;
+            return planResponse({ ...freeTier, phase: 'PAID', trial });
+        })
+    );
+    render(<ActivePlan tenant="acme/" />, { wrapper });
+    await advanceClock(0);
+    // A full month exceeds the maximum delay for a single browser timer.
+    await advanceClock(Date.parse('2026-11-21T00:00:00Z') - Date.now() - 1);
+    expect(reads).toBe(1);
+    expect(screen.getByText('Free trial')).toBeTruthy();
+    await advanceClock(1);
+    expect(screen.queryByText('Free trial')).toBeNull();
+    expect(screen.getByText('Updating your plan…')).toBeTruthy();
+    await act(async () => {
+        finish();
+        await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText('Cloud')).toBeTruthy();
+    expect(reads).toBe(2);
+});
+
+test('rechecks a scheduled start on tab resume and rejects a stale response', async () => {
+    setPlanClock('2026-10-20T23:59:00Z');
+    const visible = vi
+        .spyOn(pageVisibility, 'usePageVisibility')
+        .mockReturnValue(false);
+    onTestFinished(() => {
+        visible.mockRestore();
+    });
+    let reads = 0;
+    server.use(
+        billingGraphql.query('TenantBillingPlan', () => {
+            reads++;
+            return planResponse({ ...freeTier, trial });
+        })
+    );
+    const { rerender } = render(<ActivePlan tenant="acme/" />, { wrapper });
+    await advanceClock(0);
+    expect(
+        screen.getByText('Your free trial starts at 00:00 UTC on Oct 21, 2026.')
+    ).toBeTruthy();
+    await advanceClock(120_000);
+    expect(reads).toBe(1);
+    visible.mockReturnValue(true);
+    rerender(<ActivePlan tenant="acme/" />);
+    await advanceClock(0);
+    expect(screen.getByText(/Unable to load your billing plan/)).toBeTruthy();
+    expect(screen.queryByText('Free tier')).toBeNull();
+    expect(reads).toBe(2);
+    server.use(
+        billingGraphql.query('TenantBillingPlan', () =>
+            planResponse({ ...freeTier, phase: 'TRIAL', trial })
+        )
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await advanceClock(0);
+    expect(screen.getByText('Free trial')).toBeTruthy();
 });
 
 test('retries the plan without interrupting the rest of billing', async () => {

@@ -1,5 +1,9 @@
 import type { BillingPlan } from 'src/api/gql/billing';
-import type { PaymentProvider, PricingTier } from 'src/gql-types/graphql';
+import type {
+    CollectionMethod,
+    PaymentProvider,
+    PricingTier,
+} from 'src/gql-types/graphql';
 
 import { DateTime } from 'luxon';
 
@@ -47,7 +51,9 @@ function allowance(tiers: PricingTier[], unit: Unit) {
         included += tier.quantity;
     }
     if (!included) return null;
-    return quantity(unit, included) + (unit === 'GB' ? ' of data' : '');
+    return (
+        quantity(unit, included) + (unit === 'GB' ? ' of data processing' : '')
+    );
 }
 
 const marketplaces: Record<PaymentProvider, string | undefined> = {
@@ -60,11 +66,16 @@ const marketplaces: Record<PaymentProvider, string | undefined> = {
 interface Summary {
     name: string;
     badge?: string;
-    description: string;
+    description?: string;
+    note?: string;
+    refreshAt?: number;
+    billing?: { label: string; method: string };
 }
 
-const trialDate = (date: string) =>
-    DateTime.fromISO(date, { zone: 'utc', locale: 'en-US' });
+const collectionMethods: Record<CollectionMethod, string> = {
+    CHARGE_DEFAULT_PAYMENT_METHOD: 'Automatic payment',
+    SEND_INVOICE: 'Invoice from Estuary',
+};
 
 export function planSummary(plan: BillingPlan): Summary {
     if (plan.__typename === 'InternalPlan') {
@@ -75,68 +86,63 @@ export function planSummary(plan: BillingPlan): Summary {
         };
     }
 
-    const automatic = plan.collectionMethod === 'CHARGE_DEFAULT_PAYMENT_METHOD';
     if (plan.__typename === 'ContractPlan') {
-        const badge = marketplaces[plan.paymentProvider];
         const included = [
             allowance(plan.dataTiers, 'GB'),
             allowance(plan.usageTiers, 'h'),
         ]
             .filter(Boolean)
             .join(' and ');
-        const terms = [];
-        if (badge) terms.push(`Billed through ${badge}.`);
-        if (included) terms.push(`Your plan includes ${included} each month.`);
-
-        // Collection applies to usage. The base fee may be billed separately.
-        const hasCharges = [...plan.dataTiers, ...plan.usageTiers].some(
-            (tier) => tier.rateCents > 0
+        // The provider and the collection method for usage are independent.
+        const tiers = [plan.dataTiers, plan.usageTiers];
+        const hasCharges = tiers.some((rates) =>
+            rates.some((tier) => tier.rateCents > 0)
         );
-        if (hasCharges) {
-            const collection = automatic
-                ? 'charged to your default payment method'
-                : 'invoiced by Estuary';
-            terms.push(`${included ? 'Overage' : 'Usage'} is ${collection}.`);
+        const label = tiers.some((rates) => rates[0]?.rateCents > 0)
+            ? 'Usage billing'
+            : 'Overage billing';
+        const method = collectionMethods[plan.collectionMethod];
+        let description;
+        if (included) {
+            description = `Your plan includes ${included} each month.`;
+        } else if (!hasCharges) {
+            description = 'See your contract for billing details.';
         }
         return {
             name: 'Contract',
-            badge,
-            description:
-                terms.join(' ') || 'See your contract for billing details.',
+            badge: marketplaces[plan.paymentProvider],
+            description,
+            billing: hasCharges && method ? { label, method } : undefined,
         };
     }
 
     const { phase, trial } = plan;
-    if (phase === 'FREE') {
-        const start = trial
-            ? ` Your free trial starts ${trialDate(trial.start).toFormat('MMM d')}.`
-            : '';
-        return {
-            name: 'Free tier',
-            description: `Up to 2 tasks and 10 GB of data a month, free. No card needed.${start}`,
-        };
-    }
+    if (phase === 'PAID') return { name: 'Cloud' };
+
+    // Flow uses UTC calendar dates and the end date is exclusive.
+    const boundary =
+        trial &&
+        DateTime.fromISO(phase === 'TRIAL' ? trial.end : trial.start, {
+            zone: 'utc',
+            locale: 'en-US',
+        });
+    const date = boundary?.isValid
+        ? boundary.toFormat("HH:mm 'UTC on' MMM d, yyyy")
+        : undefined;
+    const refreshAt = boundary?.isValid ? boundary.toMillis() : undefined;
     if (phase === 'TRIAL') {
-        // Flow uses UTC dates and the end is the first paid day.
-        const end = trial && trialDate(trial.end);
-        const days = end?.diff(DateTime.utc().startOf('day'), 'days').days ?? 0;
-        const until =
-            end && days > 0
-                ? `until ${end.toFormat('MMM d')}`
-                : 'during your trial';
         return {
             name: 'Free trial',
-            badge:
-                days > 0
-                    ? `${days} ${days === 1 ? 'day' : 'days'} left`
-                    : undefined,
-            description: `Usage is free ${until}. After that it’s billed monthly.`,
+            description: date ? `Your trial ends at ${date}.` : undefined,
+            note: 'Trial usage is free and counts toward monthly pricing tiers.',
+            refreshAt,
         };
     }
     return {
-        name: 'Cloud',
-        description: automatic
-            ? 'Usage is charged monthly to your default payment method.'
-            : 'Estuary emails your billing contact a monthly invoice for usage.',
+        name: 'Free tier',
+        description:
+            'Up to 10 GB of data processing per month, with daily and monthly limits on task hours.',
+        note: date ? `Your free trial starts at ${date}.` : undefined,
+        refreshAt,
     };
 }

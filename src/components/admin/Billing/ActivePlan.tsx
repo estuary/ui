@@ -1,6 +1,7 @@
 import type { BillingPlan } from 'src/api/gql/billing';
+import type { UseQueryExecute } from 'urql';
 
-import { Fragment } from 'react';
+import { Fragment, useEffect } from 'react';
 
 import { Box, Button, Chip, Skeleton, Stack, Typography } from '@mui/material';
 
@@ -11,15 +12,22 @@ import { planSummary, rateRows } from 'src/components/admin/Billing/plan';
 import AlertBox from 'src/components/shared/AlertBox';
 import CardWrapper from 'src/components/shared/CardWrapper';
 import { UrqlConfigProvider } from 'src/context/URQL';
+import { usePageVisibility } from 'src/hooks/usePageVisibility';
+
+const planPadding = { xs: 2, sm: 3 };
 
 function PlanRates({ plan }: { plan: BillingPlan }) {
     if (plan.__typename === 'InternalPlan') return null;
-    const phase = plan.__typename === 'SelfServePlan' ? plan.phase : null;
-    if (phase === 'FREE') return null;
+    if (plan.__typename === 'SelfServePlan' && plan.phase === 'FREE') {
+        return null;
+    }
 
     const columns = [
-        { name: 'Data processing', rows: rateRows(plan.dataTiers, 'GB') },
-        { name: 'Task usage', rows: rateRows(plan.usageTiers, 'h') },
+        {
+            name: 'Monthly data processing',
+            rows: rateRows(plan.dataTiers, 'GB'),
+        },
+        { name: 'Monthly task usage', rows: rateRows(plan.usageTiers, 'h') },
     ].filter(({ rows }) => rows.length);
     if (!columns.length) return null;
 
@@ -33,7 +41,7 @@ function PlanRates({ plan }: { plan: BillingPlan }) {
                 rowGap: 2,
                 borderTop: 1,
                 borderColor: 'divider',
-                px: 3,
+                px: planPadding,
                 py: 2,
                 fontVariantNumeric: 'tabular-nums',
             }}
@@ -45,7 +53,6 @@ function PlanRates({ plan }: { plan: BillingPlan }) {
                         sx={{ fontSize: 13, opacity: 0.8 }}
                     >
                         {name}
-                        {phase === 'TRIAL' ? ' (after your trial)' : ''}
                     </Typography>
                     <Box
                         component="dl"
@@ -71,6 +78,33 @@ function PlanRates({ plan }: { plan: BillingPlan }) {
     );
 }
 
+function usePlanRefresh(
+    refreshAt: number | undefined,
+    refresh: UseQueryExecute
+) {
+    const visible = usePageVisibility();
+    useEffect(() => {
+        if (!visible || refreshAt === undefined) return;
+
+        // Trials can be longer than the browser's maximum timeout. Recheck
+        // the clock on each wakeup and when returning to a background tab.
+        let timer: number;
+        function schedule(boundary: number) {
+            const remaining = boundary - Date.now();
+            if (remaining <= 0) {
+                refresh({ requestPolicy: 'network-only' });
+                return;
+            }
+            timer = window.setTimeout(
+                () => schedule(boundary),
+                Math.min(remaining, 2_147_483_647)
+            );
+        }
+        schedule(refreshAt);
+        return () => window.clearTimeout(timer);
+    }, [refreshAt, refresh, visible]);
+}
+
 interface Props {
     tenant: string;
 }
@@ -81,15 +115,28 @@ function PlanCard({ tenant }: Props) {
         variables: { tenant },
     });
     const plan = data?.tenant?.billing.plan;
+    const summary = plan && planSummary(plan);
+    const refreshAt = summary?.refreshAt;
+    usePlanRefresh(refreshAt, retry);
+
+    // urql retains the previous response while the next one is in flight.
+    const expired = refreshAt !== undefined && refreshAt <= Date.now();
+    if (expired && fetching) {
+        return (
+            <CardWrapper disableMinWidth sx={{ px: planPadding }}>
+                <Typography component="output">Updating your plan…</Typography>
+            </CardWrapper>
+        );
+    }
     if (fetching && !plan) {
         return (
-            <CardWrapper disableMinWidth sx={{ px: 3, rowGap: 0.25 }}>
+            <CardWrapper disableMinWidth sx={{ px: planPadding, rowGap: 0.25 }}>
                 <Skeleton width={120} height={24} />
                 <Skeleton width="60%" />
             </CardWrapper>
         );
     }
-    if (error || !plan) {
+    if (error || !plan || !summary || expired) {
         return (
             <AlertBox severity="error" short>
                 Unable to load your billing plan.{' '}
@@ -103,11 +150,10 @@ function PlanCard({ tenant }: Props) {
         );
     }
 
-    const { name, badge, description } = planSummary(plan);
-    const color = plan.__typename === 'SelfServePlan' ? 'info' : 'default';
+    const { name, badge, description, note, billing } = summary;
     return (
         <CardWrapper disableMinWidth sx={{ p: 0, rowGap: 0 }}>
-            <Stack spacing={0.25} sx={{ px: 3, py: 2 }}>
+            <Stack spacing={0.25} sx={{ px: planPadding, py: 2 }}>
                 <Stack
                     direction="row"
                     sx={{
@@ -123,17 +169,47 @@ function PlanCard({ tenant }: Props) {
                         {name}
                     </Typography>
                     {badge ? (
-                        <Chip
-                            size="small"
-                            variant="outlined"
-                            color={color}
-                            label={badge}
-                        />
+                        <Chip size="small" variant="outlined" label={badge} />
                     ) : null}
                 </Stack>
-                <Typography sx={{ opacity: 0.85 }}>{description}</Typography>
+                {description ? (
+                    <Typography sx={{ opacity: 0.85 }}>
+                        {description}
+                    </Typography>
+                ) : null}
+                {note ? (
+                    <Typography sx={{ opacity: 0.85 }}>{note}</Typography>
+                ) : null}
             </Stack>
             <PlanRates plan={plan} />
+            {billing ? (
+                <Box
+                    component="dl"
+                    sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'baseline',
+                        flexWrap: 'wrap',
+                        rowGap: 0.5,
+                        columnGap: 2.5,
+                        borderTop: 1,
+                        borderColor: 'divider',
+                        m: 0,
+                        px: planPadding,
+                        py: 1.5,
+                    }}
+                >
+                    <Typography
+                        component="dt"
+                        sx={{ fontSize: 13, opacity: 0.8 }}
+                    >
+                        {billing.label}
+                    </Typography>
+                    <Typography component="dd" sx={{ fontWeight: 500 }}>
+                        {billing.method}
+                    </Typography>
+                </Box>
+            ) : null}
         </CardWrapper>
     );
 }
