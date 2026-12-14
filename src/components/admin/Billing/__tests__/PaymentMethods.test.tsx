@@ -89,10 +89,16 @@ const add = async () => {
     );
 };
 
-function PaymentView({ autoOpen }: { autoOpen: boolean }) {
+function PaymentView({
+    autoOpen = false,
+    canEdit = true,
+}: {
+    autoOpen?: boolean;
+    canEdit?: boolean;
+}) {
     const payment = usePayment({
         tenant: tenant.selectedTenant,
-        canEdit: true,
+        canEdit,
         plan: { ...freeTier, phase: 'PAID' },
         loading: false,
         consumeAddRequest: autoOpen ? consume : undefined,
@@ -286,10 +292,15 @@ describe('billing payments', () => {
                 })
             )
         );
-        render(view(), { wrapper });
+        render(<PaymentView canEdit={false} />, { wrapper });
         await screen.findByText('•••• 0042');
         expect(screen.queryByText('•••• 1234')).toBeNull();
-        expect(within(await change()).getByText('•••• 1234')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'View' }));
+        const list = within(
+            screen.getByRole('list', { name: 'Saved payment methods' })
+        );
+        expect(list.getByText('•••• 1234')).toBeTruthy();
+        expect(list.queryByRole('button')).toBeNull();
     });
 
     test('shows mutation and setup failures', async () => {
