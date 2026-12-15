@@ -37,11 +37,12 @@ Only `FILTERED` enables the viewer in `src/components/shared/Entity/Details/Ops/
 `DIRECT` uses the journal hydrators. Agent independently authorizes every subscription.
 
 `src/api/taskLogs.ts` sends the generated subscription by authenticated POST to
-`/api/graphql/stream` and decodes server-sent events. The initial history
-`OPEN` includes a `followCursor` at the same journal head when the search has
-no upper time bound. Keep it across history pages. Apply each batch before
-advancing its cursor, including batches with no matches. Commit the final
-`STOP` batch only after the stream sends `complete`.
+`/api/graphql/stream` and decodes server-sent events. The first batch of an
+open-ended history search includes a `followCursor` at the same journal
+head. Keep it across pages. Apply each batch before advancing its `cursor`,
+including batches with no matches. Commit the batch with `stoppedBy` only
+after the stream sends `complete`. History is complete when `stoppedBy` is
+`EXHAUSTED` and `skippedRecords` is zero.
 
 Logs can contain document values. Keep rows, literal search text and cursors in
 component memory, outside graphcache, URLs, analytics and session replay. Only

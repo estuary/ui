@@ -198,7 +198,9 @@ export const LogViewer = styled('div')`
         box-shadow: 0 0 0 1px #516889;
     }
     .finder label {
-        display: flex;
+        container-type: inline-size;
+        display: grid;
+        grid-template-columns: 16px minmax(0, 1fr);
         flex: 1;
         min-width: 0;
         height: 100%;
@@ -206,9 +208,12 @@ export const LogViewer = styled('div')`
         gap: 9px;
         cursor: text;
     }
+    .finder input,
+    .search-hint {
+        grid-area: 1 / 2;
+    }
     .finder input {
-        width: 0;
-        flex: 1;
+        width: 100%;
         height: 1lh;
         color: var(--fg);
         outline: none;
@@ -217,19 +222,32 @@ export const LogViewer = styled('div')`
         color: var(--dim);
         opacity: 1;
     }
+    .search-hint {
+        display: none;
+        align-items: center;
+        gap: 4px;
+        pointer-events: none;
+    }
+    @media not (pointer: coarse) {
+        @container (min-width: 14em) {
+            .finder input:not(:focus)::placeholder {
+                color: transparent;
+            }
+            .finder input:placeholder-shown:not(:focus) + .search-hint {
+                display: flex;
+            }
+        }
+    }
     .finder kbd {
         display: grid;
         place-items: center;
         width: 18px;
         height: 18px;
-        border: 1px solid #304055;
+        border: 1px solid #4a5b71;
         border-radius: 4px;
         font: inherit;
         font-size: 12px;
         line-height: 1;
-    }
-    .finder:focus-within kbd {
-        visibility: hidden;
     }
     .finder button {
         width: 26px;
@@ -444,16 +462,10 @@ export const LogViewer = styled('div')`
         .finder button {
             width: 44px;
         }
-        .finder kbd {
-            display: none;
-        }
     }
     @container (max-width: 920px) {
         .toolbar > button {
             padding: 0 7px;
-        }
-        .finder kbd {
-            display: none;
         }
     }
     @container (max-width: 610px) {

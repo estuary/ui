@@ -1,19 +1,20 @@
 import type { LogBatch } from 'src/api/taskLogs';
 
-export const open: LogBatch = {
-    phase: 'OPEN',
-    cursor: 'history',
-    followCursor: 'head',
-    coverage: 'PARTIAL',
+export const progress: LogBatch = {
+    cursor: 'progress',
+    followCursor: null,
     rows: [],
     skippedRecords: '0',
+    stoppedBy: null,
+};
+export const open: LogBatch = {
+    ...progress,
+    cursor: 'history',
+    followCursor: 'head',
 };
 export const stop: LogBatch = {
-    ...open,
-    phase: 'STOP',
+    ...progress,
     cursor: null,
-    followCursor: null,
-    coverage: 'COMPLETE',
     stoppedBy: 'EXHAUSTED',
 };
 export const line = {

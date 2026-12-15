@@ -69,7 +69,7 @@ function parseBatch(data: string): LogBatch {
         result.errors?.length ||
         !batch ||
         !Array.isArray(batch.rows) ||
-        (batch.phase !== 'STOP' && !batch.cursor)
+        (!batch.stoppedBy && !batch.cursor)
     ) {
         throw new LogReadError('UNAVAILABLE');
     }
@@ -112,13 +112,13 @@ async function* events(body: ReadableStream<Uint8Array>) {
     }
 }
 
-// Keep records and search terms out of graphcache. A STOP may contain rows.
+// Keep records and search terms out of graphcache. The final batch may contain rows.
 // Commit it only on complete, so a disconnected stream can replay that batch.
 export async function readTaskLogs(
     input: LogRequest,
     signal: AbortSignal,
     onBatch: (batch: LogBatch) => void
-): Promise<LogBatch> {
+): Promise<void> {
     const response = await authedFetch(`${getGqlUrl()}/stream`, {
         method: 'POST',
         signal,
@@ -153,20 +153,20 @@ export async function readTaskLogs(
         signal.throwIfAborted();
         if (event === 'complete' && stop) {
             onBatch(stop);
-            return stop;
+            return;
         }
         if (event !== 'next' || stop) {
             break;
         }
         const batch = parseBatch(data);
-        if (opened === (batch.phase === 'OPEN')) {
+        if (
+            (!opened && (batch.stoppedBy || batch.rows.length)) ||
+            (opened && batch.followCursor)
+        ) {
             break;
         }
         opened = true;
-        if (batch.phase === 'STOP') {
-            if (!batch.stoppedBy) {
-                break;
-            }
+        if (batch.stoppedBy) {
             stop = batch;
         } else {
             onBatch(batch);

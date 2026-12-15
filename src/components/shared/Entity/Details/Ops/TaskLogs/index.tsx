@@ -57,30 +57,9 @@ function coverageNote(state: ViewerState) {
         BigInt(history?.skippedRecords ?? 0) +
         BigInt(follow?.skippedRecords ?? 0);
     if (skipped > 0) {
-        return `${skipped} unreadable or oversized records skipped. Results are incomplete.`;
+        return `${skipped} unreadable or oversized record${skipped === BigInt(1) ? '' : 's'} skipped. Results are incomplete.`;
     }
     return null;
-}
-
-function emptyMessage(state: ViewerState, filter: Filters) {
-    if (state.error) {
-        return 'Search interrupted';
-    }
-    if (!state.history) {
-        return state.request ? 'Loading task logs…' : 'Search paused';
-    }
-    if (coverageNote(state)) {
-        return 'No matches in the logs scanned so far.';
-    }
-    if (
-        state.history.coverage !== 'COMPLETE' ||
-        state.request?.read === 'FOLLOW'
-    ) {
-        return 'No matches yet';
-    }
-    return filter.text || filter.levels.length || filter.since || filter.until
-        ? 'No matches in retained logs for this range.'
-        : 'No retained logs for this task.';
 }
 
 function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
@@ -144,6 +123,24 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
         filter.until
     );
     const resumable = follow || state.paused === 'FOLLOW';
+
+    function emptyMessage() {
+        if (error) {
+            return 'Search interrupted';
+        }
+        if (!history) {
+            return request ? 'Loading task logs…' : 'Search paused';
+        }
+        if (note) {
+            return 'No matches in the logs scanned so far.';
+        }
+        if (history.stoppedBy !== 'EXHAUSTED' || live) {
+            return 'No matches yet';
+        }
+        return filtered
+            ? 'No matches in retained logs for this range.'
+            : 'No retained logs for this task.';
+    }
 
     function toggleLive() {
         if (live) {
@@ -280,7 +277,7 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
                 limited={!!droppedOlder}
                 empty={
                     <>
-                        {emptyMessage(state, filter)}
+                        {emptyMessage()}
                         {filtered && !searching && !error ? (
                             <button
                                 type="button"

@@ -3,7 +3,7 @@ import type { ViewerState } from 'src/components/shared/Entity/Details/Ops/TaskL
 
 import { describe, expect, test } from 'vitest';
 
-import { line, open } from 'src/api/__tests__/taskLogFixtures';
+import { line, open, progress } from 'src/api/__tests__/taskLogFixtures';
 import {
     initialState,
     reduceViewer,
@@ -16,22 +16,21 @@ const batch = (state: ViewerState, changes: Partial<LogBatch>, hold = false) =>
         type: 'batch',
         request: state.request!,
         hold,
-        batch: { ...open, followCursor: null, ...changes },
+        batch: { ...progress, ...changes },
     });
 
 describe('the task log buffer', () => {
     test('resumes at committed misses, ignores a stale request and renews at the last live cursor', () => {
         let state = batch(initialState(true), open);
         state = batch(state, {
-            phase: 'STOP',
             stoppedBy: 'LIMIT',
             cursor: 'old',
             rows: [row('9007199254740992')],
         });
         const previous = state.request!;
         expect(previous).toMatchObject({ read: 'FOLLOW', cursor: 'head' });
-        state = batch(state, { phase: 'OPEN', cursor: 'head' });
-        state = batch(state, { phase: 'PROGRESS', cursor: 'after-miss' });
+        state = batch(state, { cursor: 'head' });
+        state = batch(state, { cursor: 'after-miss' });
         state = reduceViewer(state, { type: 'pause' });
         state = reduceViewer(state, { type: 'start', read: 'FOLLOW' });
         expect(state.request?.cursor).toBe('after-miss');
@@ -46,14 +45,12 @@ describe('the task log buffer', () => {
         state = batch(
             state,
             {
-                phase: 'RESULTS',
                 rows: [row('9007199254740993'), row('9007199254740992')],
                 cursor: 'result',
             },
             true
         );
         state = batch(state, {
-            phase: 'STOP',
             stoppedBy: 'TIME',
             rows: [row('9007199254740994')],
             cursor: 'renew',
@@ -96,19 +93,19 @@ describe('the task log buffer', () => {
         const rows = Array.from({ length: 1001 }, (_, i) =>
             row(String(1000 - i))
         );
-        const history = batch(initialState(false), { phase: 'RESULTS', rows });
+        const history = batch(initialState(false), { rows });
         expect(history.droppedNewer).toBe(1);
         expect(history.rows.at(-1)?.position).toBe('0');
         const live = reduceViewer(batch(initialState(false), open), {
             type: 'start',
             read: 'FOLLOW',
         });
-        const followed = batch(live, { phase: 'RESULTS', rows });
+        const followed = batch(live, { rows });
         expect(followed.droppedOlder).toBe(1);
         expect(followed.rows[0].position).toBe('1000');
         const held = batch(
             live,
-            { phase: 'RESULTS', rows: rows.slice(0, 200), cursor: 'hold' },
+            { rows: rows.slice(0, 200), cursor: 'hold' },
             true
         );
         expect(held).toMatchObject({
@@ -125,7 +122,7 @@ describe('the task log buffer', () => {
         const long = rows
             .slice(0, 100)
             .map((r) => ({ ...r, message: '🌞'.repeat(25000) }));
-        const limited = batch(live, { phase: 'RESULTS', rows: long });
+        const limited = batch(live, { rows: long });
         expect(limited.rows.length).toBeLessThan(84);
         expect(limited.droppedOlder).toBe(100 - limited.rows.length);
     });

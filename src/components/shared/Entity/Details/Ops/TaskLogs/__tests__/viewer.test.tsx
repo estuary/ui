@@ -14,7 +14,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { line, open, stop } from 'src/api/__tests__/taskLogFixtures';
+import { line, open, progress, stop } from 'src/api/__tests__/taskLogFixtures';
 import { LogReadError, readTaskLogs } from 'src/api/taskLogs';
 import Ops from 'src/components/shared/Entity/Details/Ops';
 import { useUserStore } from 'src/context/User/useUserContextStore';
@@ -88,12 +88,12 @@ test('an excluded task never opens a filtered subscription', () => {
 });
 
 test('clears results upon revocation before handing off to the direct reader', async () => {
-    const pending = Promise.withResolvers<LogBatch>();
+    const pending = Promise.withResolvers<void>();
     read.mockReturnValueOnce(pending.promise);
     show();
     await request(0);
     stream(0, open);
-    stream(0, { ...open, phase: 'RESULTS', rows: [line] });
+    stream(0, { ...progress, rows: [line] });
     expect(readout()).toHaveTextContent('invalid document');
     mode.value = 'DIRECT';
     pending.reject(new LogReadError('FORBIDDEN'));
@@ -153,22 +153,34 @@ test('a submitted search is private, keeps spaces, cancels stale work and shows 
     expect(screen.getByRole('searchbox')).toHaveValue('');
 });
 
+test.each([
+    ['STALLED', '0', 'without advancing'],
+    ['GAP', '0', 'gap in the journal'],
+    ['EXHAUSTED', '1', '1 unreadable or oversized record skipped.'],
+] as const)(
+    'flags incomplete %s results',
+    async (stoppedBy, skippedRecords, reason) => {
+        show();
+        await request(0);
+        stream(0, open);
+        stream(0, { ...stop, stoppedBy, skippedRecords });
+        expect(screen.getByRole('alert')).toHaveTextContent(reason);
+        expect(readout()).toHaveTextContent(
+            'No matches in the logs scanned so far'
+        );
+    }
+);
+
 test.each([true, false])(
     'continues a zero-hit page independently of the follow cursor (later hit %s)',
     async (hit) => {
         show('&logLevels=ERROR');
         await request(0);
         stream(0, open);
-        stream(0, {
-            ...open,
-            phase: 'PROGRESS',
-            followCursor: null,
-            cursor: 'progress',
-        });
+        stream(0, progress);
         stream(0, {
             ...stop,
             cursor: 'continue',
-            coverage: 'PARTIAL',
             stoppedBy: 'BYTES',
         });
         expect(screen.getByText('No matches yet')).toBeInTheDocument();
@@ -177,7 +189,7 @@ test.each([true, false])(
         expect(byButton('Continue searching')).toHaveFocus();
         click('Continue searching');
         expect((await request(1)).cursor).toBe('continue');
-        stream(1, { ...open, followCursor: null, cursor: 'continue' });
+        stream(1, { ...progress, cursor: 'continue' });
         stream(1, { ...stop, rows: hit ? [line] : [] });
         expect(readout()).toHaveTextContent(
             hit
@@ -195,8 +207,8 @@ test.each([true, false])(
         expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
         click('Resume');
         expect((await request(3)).cursor).toBe('head');
-        stream(3, { ...open, cursor: 'live' });
-        stream(3, { ...open, cursor: 'committed', phase: 'PROGRESS' });
+        stream(3, { ...progress, cursor: 'live' });
+        stream(3, { ...progress, cursor: 'committed' });
         click('Pause');
         click('Resume');
         expect((await request(4)).cursor).toBe('committed');
@@ -208,7 +220,7 @@ test('holds live results while reading a row and follows again once the open row
     await results(0);
     click('Follow');
     await request(1);
-    stream(1, { ...open, cursor: 'head', coverage: 'LIVE' });
+    stream(1, { ...progress, cursor: 'head' });
 
     const pane = readout();
     const inspected = pane.querySelector('details')!;
@@ -222,10 +234,7 @@ test('holds live results while reading a row and follows again once the open row
     const append = (n: number) => {
         const position = String(BigInt(line.position) + BigInt(n));
         stream(1, {
-            ...open,
-            phase: 'RESULTS',
-            coverage: 'LIVE',
-            followCursor: null,
+            ...progress,
             cursor: String(n),
             rows: [{ ...line, position, message: `new record ${n}` }],
         });
@@ -312,6 +321,8 @@ test('keyboard search restores the applied query on Escape and clears it in one 
     const router = show('&logLevels=INFO');
     await request(0);
     const input = screen.getByRole('searchbox');
+    expect(input).toHaveAttribute('aria-keyshortcuts', '/');
+    expect(input.closest('label')?.querySelector('kbd')).toHaveTextContent('/');
     fireEvent.keyDown(document.body, { key: '/' });
     expect(input).toHaveFocus();
     fireEvent.change(input, { target: { value: 'literal/source' } });
@@ -347,7 +358,7 @@ test('validates UTC bounds and follows from the latest head when leaving a fixed
     click('1 hour');
     expect(byButton('Last hour')).not.toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    stream(1, { ...open, followCursor: null });
+    stream(1, progress);
     stream(1, {
         ...stop,
         rows: [

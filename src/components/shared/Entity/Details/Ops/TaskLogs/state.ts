@@ -187,7 +187,7 @@ export function reduceViewer(state: ViewerState, action: Action): ViewerState {
             ? (batch.cursor ?? undefined)
             : (batch.followCursor ?? state.followCursor),
     };
-    if (batch.phase === 'STOP') {
+    if (batch.stoppedBy) {
         next.request = undefined;
         if ((live || state.startLive) && next.followCursor) {
             next = start({ ...next, startLive: false }, 'FOLLOW');

@@ -9,8 +9,6 @@ export const TASK_LOG_MODE = graphql(`
 export const READ_TASK_LOGS = graphql(`
     subscription ReadTaskLogs($input: TaskLogsInput!) {
         taskLogs(input: $input) {
-            phase
-            coverage
             cursor
             followCursor
             stoppedBy

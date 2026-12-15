@@ -6,6 +6,7 @@ import {
     stop as exhausted,
     line,
     open,
+    progress,
 } from 'src/api/__tests__/taskLogFixtures';
 import { readTaskLogs } from 'src/api/taskLogs';
 import { authedFetch } from 'src/services/gql';
@@ -34,14 +35,14 @@ describe('GraphQL log subscription', () => {
     test('decodes arbitrary UTF-8 boundaries, heartbeats and multi-line events', async () => {
         const row = { ...line, message: 'very warm 🌞', fields: { id: 0 } };
         const result = frame({
-            ...open,
-            phase: 'RESULTS',
+            ...progress,
             cursor: 'later',
             rows: [row],
         }).replace('"id":0', '"id":9007199254740993');
         const source =
             start +
             ': heartbeat\n\n' +
+            frame(progress) +
             result.replace('{"data":', '{"data":\ndata: ') +
             stop +
             complete;
@@ -57,12 +58,13 @@ describe('GraphQL log subscription', () => {
         respond(body);
         const batches: LogBatch[] = [];
         await readTaskLogs(input, signal, (batch) => batches.push(batch));
-        expect(batches.map((batch) => batch.phase)).toEqual([
-            'OPEN',
-            'RESULTS',
-            'STOP',
+        expect(batches.map((batch) => batch.cursor)).toEqual([
+            'history',
+            'progress',
+            'later',
+            null,
         ]);
-        const { rows } = batches[1];
+        const { rows } = batches[2];
         expect(rows).toEqual([{ ...row, fields: expect.anything() }]);
         expect(JSON.stringify(rows[0].fields)).toBe('{"id":9007199254740993}');
         const [url, init] = fetcher.mock.calls[0];
@@ -84,6 +86,8 @@ describe('GraphQL log subscription', () => {
         start + complete,
         stop + complete,
         start + start + stop + complete,
+        frame({ ...open, rows: [line] }) + stop + complete,
+        start + frame({ ...progress, cursor: null }) + stop + complete,
         'event: next\ndata: private-broken-input\n\n',
     ])('never commits an incomplete response %#', async (source) => {
         respond(source);
@@ -92,7 +96,7 @@ describe('GraphQL log subscription', () => {
             message: 'UNAVAILABLE',
         });
         expect(batch).not.toHaveBeenCalledWith(
-            expect.objectContaining({ phase: 'STOP' })
+            expect.objectContaining({ stoppedBy: 'EXHAUSTED' })
         );
     });
 

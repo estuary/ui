@@ -105,7 +105,9 @@ export function LogSearch({ filter, apply }: ControlProps) {
                         }
                     }}
                 />
-                {!changed && !text ? <kbd aria-hidden="true">/</kbd> : null}
+                <span className="search-hint" aria-hidden="true">
+                    Type <kbd>/</kbd> to search logs
+                </span>
             </label>
             {tooLong ? (
                 <span role="alert">Use at most 256 UTF-8 bytes.</span>
