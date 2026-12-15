@@ -9,9 +9,10 @@ import {
     screen,
     waitFor,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { SemanticConfig } from 'react-semantic-tree';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import AdminBilling from 'src/components/admin/Billing';
 import ContentProvider from 'src/context/Content';
@@ -53,6 +54,7 @@ const invoice = (month: string, overrides = {}) => ({
         },
     ],
     extra: { processed_data_gb: 1, task_usage_hours: 1 },
+    amountDue: null,
     status: null,
     invoicePdf: null,
     hostedInvoiceUrl: null,
@@ -83,8 +85,9 @@ const invoicesData = (
     },
 });
 
+const track = vi.fn();
 const wrapper = ({ children }: { children: ReactNode }) => (
-    <SemanticConfig adapter={() => {}}>
+    <SemanticConfig adapter={track}>
         <MemoryRouter>
             <ContentProvider>
                 <UrqlConfigProvider>{children}</UrqlConfigProvider>
@@ -93,8 +96,27 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     </SemanticConfig>
 );
 
-const link = (name: string) =>
-    screen.getByRole('link', { name }).getAttribute('href');
+const expectRow = (name: string) => {
+    expect(screen.getByRole('row', { name })).toBeTruthy();
+};
+
+const findCollapsedInvoice = (name: string | RegExp) =>
+    screen.findByRole('button', { name, expanded: false });
+
+const clickLink = (name: RegExp, href: string) => {
+    const link = screen.getByRole('link', { name });
+    expect(link.getAttribute('href')).toBe(href);
+    link.addEventListener('click', (event) => event.preventDefault(), {
+        once: true,
+    });
+    track.mockClear();
+    fireEvent.click(link);
+    expect(track).toHaveBeenCalledTimes(1);
+};
+
+const expectNoInvoiceLinks = () => {
+    expect(screen.queryByRole('link', { name: /invoice|PDF/i })).toBeNull();
+};
 
 // Each GraphQL operation the page sent, with its tenant, which the capabilities query sends as its only prefix.
 let operations: string[];
@@ -137,6 +159,7 @@ const grant = (grants: Record<string, CapabilityBundle[]>) =>
 
 beforeEach(() => {
     dropFetchSignals();
+    track.mockClear();
     operations = [];
     useTenantStore.setState({ selectedTenant: 'acme/' });
     server.use(
@@ -158,19 +181,99 @@ beforeEach(() => {
     );
 });
 
-test('pages through the invoice history', async () => {
-    const cursors: unknown[] = [];
+test('a viewer can open and close a preview with the keyboard', async () => {
+    vi.setSystemTime(new Date('2026-09-28T00:00:00Z'));
+    onTestFinished(() => {
+        vi.useRealTimers();
+    });
+    const user = userEvent.setup();
+    grant({ 'acme/': ['ViewBilling'] });
+    const preview = invoice('09', {
+        invoiceType: 'PREVIEW',
+        dateEnd: '2026-09-30',
+        subtotal: 62823,
+        // Preview invoices never offer Stripe actions, even with URLs.
+        hostedInvoiceUrl: 'https://pay/preview',
+        invoicePdf: 'https://pdf/preview',
+        extra: { processed_data_gb: 1.5, task_usage_hours: 4500 },
+        lineItems: [
+            {
+                description: 'Data processing (at $0.50/GB)',
+                count: 2,
+                rate: 50,
+                subtotal: 100,
+            },
+            {
+                description: 'Task usage (first 4464 hours at $0.14/hour)',
+                count: 4464,
+                rate: 14,
+                subtotal: 62496,
+            },
+            {
+                description: 'Task usage (at $0.07/hour)',
+                count: 36,
+                rate: 7,
+                subtotal: 252,
+            },
+            { description: null, count: 1, rate: -25, subtotal: -25 },
+        ],
+    });
     server.use(
-        billingGraphql.query('TenantBillingInvoices', ({ variables }) => {
-            // The history pages; the usage graph reads its months at once.
-            if (variables.first) {
-                cursors.push(variables.after);
+        billingGraphql.query('TenantBillingInvoices', () =>
+            HttpResponse.json({ data: invoicesData([preview]) })
+        )
+    );
+    render(<AdminBilling />, { wrapper });
+
+    const button = await findCollapsedInvoice(
+        /September 2026 Sep 1.*28 \$628\.23 In progress/
+    );
+    expect(screen.getByRole('heading', { name: 'Invoices' })).toBeTruthy();
+    expect(screen.queryByText(/1\.5 GB/)).toBeNull();
+    expectNoInvoiceLinks();
+    button.focus();
+    track.mockClear();
+    await user.keyboard('{Enter}');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(track).toHaveBeenCalledWith(
+        expect.arrayContaining(['Select Invoice']),
+        expect.objectContaining({
+            dateStart: preview.dateStart,
+            dateEnd: preview.dateEnd,
+            invoiceType: 'PREVIEW',
+        })
+    );
+    expectRow('Data processing 2 GB × $0.50/GB $1.00');
+    expectRow('Task usage, first 4,464 task hours 4,464 h × $0.14/h $624.96');
+    expectRow('Task usage, over 4,464 task hours 36 h × $0.07/h $2.52');
+    expectRow('Credit -$0.25');
+    expect(
+        screen.getByText(/Sep 1.*28, 2026.*1\.5 GB.*4,500 task hours.*-\$0\.25/)
+    ).toBeTruthy();
+    expectNoInvoiceLinks();
+
+    await user.keyboard(' ');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Data processing')).toBeNull();
+    expect(track).toHaveBeenCalledTimes(1);
+});
+
+test('opens invoices independently and clears their details while paging', async () => {
+    const next = Promise.withResolvers<void>();
+    const reads: unknown[] = [];
+    server.use(
+        billingGraphql.query('TenantBillingInvoices', async ({ variables }) => {
+            reads.push(variables);
+            if (variables.after) {
+                await next.promise;
             }
             return HttpResponse.json({
                 data: variables.after
                     ? invoicesData([
                           invoice('05', {
                               status: 'paid',
+                              amountDue: 0,
+                              hostedInvoiceUrl: 'https://view/05',
                               invoicePdf: 'https://pdf/05',
                           }),
                       ])
@@ -178,23 +281,27 @@ test('pages through the invoice history', async () => {
                           [
                               invoice('09', {
                                   status: 'open',
+                                  amountDue: 125,
                                   invoicePdf: 'https://pdf/09',
                                   hostedInvoiceUrl: 'https://pay/09',
                               }),
                               invoice('08'),
-                              invoice('07'),
+                              invoice('07', {
+                                  hostedInvoiceUrl: 'https://view/07',
+                                  invoicePdf: 'https://pdf/07',
+                              }),
                               // Shares its period with the final invoice.
                               invoice('07', {
                                   invoiceType: 'MANUAL',
                                   subtotal: 50000,
+                                  extra: null,
                                   lineItems: [
                                       {
                                           description: 'Manual charge',
-                                          count: 1,
-                                          rate: 50000,
                                           subtotal: 50000,
                                       },
                                   ],
+                                  hostedInvoiceUrl: 'https://view/manual',
                                   invoicePdf: 'https://pdf/manual',
                               }),
                           ],
@@ -205,27 +312,62 @@ test('pages through the invoice history', async () => {
     );
     render(<AdminBilling />, { wrapper });
 
-    // Each page shows its newest bill, with that invoice's Stripe links.
-    await screen.findByText('Usage in 09');
-    expect(link('Download invoice PDF')).toBe('https://pdf/09');
-    expect(link('Pay Invoice')).toBe('https://pay/09');
+    const september = await findCollapsedInvoice('September 2026 $1.25 Open');
+    expectNoInvoiceLinks();
+    fireEvent.click(september);
+    clickLink(/View invoice for Sep/, 'https://pay/09');
+    clickLink(/Download PDF for Sep/, 'https://pdf/09');
+    expect(september.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Usage in 09')).toBeTruthy();
+    expect(screen.getByText('Subtotal $1.00')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('row', { name: /\$500\.00/ }));
-    await screen.findByText('Manual charge');
-    expect(link('Download invoice PDF')).toBe('https://pdf/manual');
+    fireEvent.click(screen.getByRole('button', { name: /Jul.*\$1\.00/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Manual/ }));
+    fireEvent.click(september);
+    expect(screen.getByText('Usage in 07')).toBeTruthy();
+    expectRow('Manual charge $500.00');
+    clickLink(/View invoice for Jul 1.*28, 2026 \(final\)/, 'https://view/07');
+    clickLink(/Download PDF for Jul 1.*28, 2026 \(final\)/, 'https://pdf/07');
+    clickLink(
+        /View invoice for Jul 1.*28, 2026 \(manual\)/,
+        'https://view/manual'
+    );
+    clickLink(
+        /Download PDF for Jul 1.*28, 2026 \(manual\)/,
+        'https://pdf/manual'
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Go to next page' }));
-    await screen.findByText('Usage in 05');
-    expect(cursors).toEqual([undefined, 'cursor-manual']);
-    expect(link('Download invoice PDF')).toBe('https://pdf/05');
-    expect(screen.getByRole('button', { name: 'Invoice Paid' })).toBeTruthy();
+    await waitFor(() => expect(reads).toHaveLength(3));
+    expect(
+        screen.getByRole('status', { name: 'Loading invoices' })
+    ).toBeTruthy();
+    // Only paged history requests Stripe details. The graph reads its months at once.
+    const page = { tenant: 'acme/', first: 4, withStripe: true };
+    expect(reads).toEqual(
+        expect.arrayContaining([
+            page,
+            { ...page, after: 'cursor-manual' },
+            { tenant: 'acme/', filter: expect.any(Object), withStripe: false },
+        ])
+    );
+    expect(screen.queryByText('Manual charge')).toBeNull();
+    expectNoInvoiceLinks();
+    next.resolve();
+
+    const may = await findCollapsedInvoice('May 2026 $0.00 Paid');
+    expectNoInvoiceLinks();
+    fireEvent.click(may);
+    clickLink(/View invoice for May/, 'https://view/05');
+    clickLink(/Download PDF for May/, 'https://pdf/05');
+    expect(screen.getByText('Usage in 05')).toBeTruthy();
     expect(screen.getByText('5–5 of 5')).toBeTruthy();
 
-    // The selection returns with its page.
     fireEvent.click(
         screen.getByRole('button', { name: 'Go to previous page' })
     );
-    await screen.findByText('Manual charge');
+    await findCollapsedInvoice(/Manual/);
+    expect(screen.queryByText('Usage in 05')).toBeNull();
 });
 
 test('starts each tenant at its newest invoices, including on return', async () => {
@@ -241,11 +383,12 @@ test('starts each tenant at its newest invoices, including on return', async () 
     const select = (selectedTenant: string) =>
         act(() => useTenantStore.setState({ selectedTenant }));
     const nextPage = async () => {
-        await screen.findByText('Usage in 09');
+        await findCollapsedInvoice(/Sep/);
         fireEvent.click(
             screen.getByRole('button', { name: 'Go to next page' })
         );
-        await screen.findByText('Usage in 05');
+        fireEvent.click(await findCollapsedInvoice(/May/));
+        expect(screen.getByText('Usage in 05')).toBeTruthy();
     };
     render(<AdminBilling />, { wrapper });
     await nextPage();
@@ -254,7 +397,7 @@ test('starts each tenant at its newest invoices, including on return', async () 
 
     // acme/'s reads are cached, so only the remount resets its page.
     select('acme/');
-    await screen.findByText('Usage in 09');
+    await findCollapsedInvoice(/Sep/);
     const previous = screen.getByRole('button', {
         name: 'Go to previous page',
     });
@@ -286,7 +429,7 @@ test.each([
     await screen.findByText(
         /There was an error loading your billing information/
     );
-    expect(screen.queryByText('Recent History')).toBeNull();
+    expect(screen.queryByText('Invoices')).toBeNull();
 });
 
 test('reads no billing data until access loads', async () => {
