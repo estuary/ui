@@ -24,9 +24,9 @@ The app is served at [http://localhost:3000](http://localhost:3000).
 
 ## Troubleshooting
 
-### `data-plane-gateway` or `@estuary/flow-web` is outdated
+### `@estuary/flow-web` is outdated
 
-Both are vendored tarballs in `__inline-deps__/`. Please see `__inline-deps__/README.md` for instructions.
+It is a vendored tarball in `__inline-deps__/`. Please see `__inline-deps__/README.md` for instructions.
 
 # More documentation
 

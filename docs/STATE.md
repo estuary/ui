@@ -7,7 +7,7 @@ State lives in four places:
 1. **React Context** — top-level app concerns (auth, routing, theme, notifications)
 2. **Zustand Stores** — client editing/UI state (forms, bindings, workflow progression)
 3. **URQL graphcache** — server data fetched over GraphQL; the target home for all server data (`docs/GRAPHQL.md`)
-4. **SWR** — REST fetching (entity status, shards, journal data, gateway auth). Data-plane reads come from the Data-Plane-Gateway and are not in GraphQL, so this path stays for them. New control-plane data goes to GraphQL.
+4. **SWR** — REST fetching (entity status, shards, journal data, gateway auth). Data-plane reads go straight to the data plane's Gazette brokers and reactors (`src/services/gazette/`) and are not in GraphQL, so this path stays for them. New control-plane data goes to GraphQL.
 
 Many Zustand stores still mirror server data through hydration slices. Narrow them as you touch them (see In-Flight Migrations in `AGENTS.md`).
 
@@ -63,7 +63,7 @@ Migrate these as you touch them.
 
 ## Store Hydration (legacy)
 
-Several stores fetch their own server data through the `StoreWithHydration` slice (`src/stores/extensions/Hydration.ts`). Do not extend this pattern: new control-plane data comes over GraphQL and stays in the URQL cache; data-plane reads go through SWR against the Data-Plane-Gateway. Hydration slices shrink away as their data moves to the URQL cache.
+Several stores fetch their own server data through the `StoreWithHydration` slice (`src/stores/extensions/Hydration.ts`). Do not extend this pattern: new control-plane data comes over GraphQL and stays in the URQL cache; data-plane reads go through SWR against the data plane's Gazette brokers and reactors. Hydration slices shrink away as their data moves to the URQL cache.
 
 When a component consumes a hydrated store, call `setActive(true)` on mount and `setActive(false)` on unmount. Hydration setters silently discard writes while `active` is false — the gate stops a late fetch response from writing stale data into the global store.
 

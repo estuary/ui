@@ -2,6 +2,6 @@
     "$schema": "node_modules/knip/schema.json",
     "tags": ["-lintignore"],
     "project": ["src/**/*.{ts,tsx}"],
-    "ignore": ["src/gql-types/**", "playwright-tests/**"],
+    "ignore": ["src/gql-types/**", "src/services/gazette/gen/**", "playwright-tests/**"],
     "ignoreDependencies": ["sharp", "path-browserify", "querystring-es3"]
 }
