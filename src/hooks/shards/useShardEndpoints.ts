@@ -3,7 +3,6 @@ import type { ShardEntityTypes } from 'src/stores/ShardDetail/types';
 import { useMemo } from 'react';
 
 import { useShardDetail_readDictionary } from 'src/stores/ShardDetail/hooks';
-import { formatEndpointAddress } from 'src/utils/dataPlane-utils';
 import { getURL, hasLength } from 'src/utils/misc-utils';
 
 export const useShardEndpoints = (
@@ -15,7 +14,7 @@ export const useShardEndpoints = (
 
     const gatewayHostname = useMemo<string | null>(() => {
         if (typeof reactorAddress === 'string' && hasLength(reactorAddress)) {
-            const url = getURL(formatEndpointAddress(reactorAddress));
+            const url = getURL(reactorAddress);
 
             return url?.host ?? null;
         }

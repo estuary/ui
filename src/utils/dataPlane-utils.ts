@@ -386,13 +386,6 @@ export const fetchShardList = async (
     };
 };
 
-// Support the legacy data-plane by re-writing its internal service
-// addresses to use the data-plane-gateway in external contexts.
-export const formatEndpointAddress = (reactorAddress: string) =>
-    reactorAddress.includes('svc.cluster.local:')
-        ? 'https://us-central1.v1.estuary-data.dev'
-        : reactorAddress;
-
 // Task endpoint utils
 export const isHttp = (ep: Endpoint): boolean => {
     if (ep.protocol) {

@@ -5,10 +5,7 @@ import useSWR from 'swr';
 
 import { useUserStore } from 'src/context/User/useUserContextStore';
 import { logRocketConsole } from 'src/services/shared';
-import {
-    authorizeTask,
-    formatEndpointAddress,
-} from 'src/utils/dataPlane-utils';
+import { authorizeTask } from 'src/utils/dataPlane-utils';
 import { getURL, hasLength } from 'src/utils/misc-utils';
 
 interface Token {
@@ -36,7 +33,7 @@ const fetcher = async ({
 
     return {
         token: reactorToken,
-        url: getURL(formatEndpointAddress(reactorAddress)),
+        url: getURL(reactorAddress),
         parsed,
     };
 };
