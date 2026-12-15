@@ -1,4 +1,4 @@
-import type { Shard } from 'data-plane-gateway/types/shard_client';
+import type { Shard } from 'src/services/gazette/shardClient';
 import type { TaskAuthorizationResponse } from 'src/utils/dataPlane-utils';
 
 import { useMemo, useRef } from 'react';

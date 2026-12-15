@@ -3,4 +3,5 @@ coverage
 build
 deps
 src/gql-types
+src/services/gazette/gen
 storybook-static

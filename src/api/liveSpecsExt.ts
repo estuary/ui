@@ -1,6 +1,6 @@
 import type { PostgrestResponse } from '@supabase/postgrest-js';
-import type { ProtocolLabel } from 'data-plane-gateway/types/gen/consumer/protocol/consumer';
 import type { LiveSpecsExtQuery_GroupedUpdates } from 'src/api/types';
+import type { ProtocolLabel } from 'src/services/gazette/gen/consumer';
 import type { SortingProps } from 'src/services/supabase';
 import type {
     Entity,

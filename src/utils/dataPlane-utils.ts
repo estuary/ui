@@ -1,8 +1,8 @@
 import type { Session } from '@supabase/supabase-js';
-import type { Shard } from 'data-plane-gateway/types/shard_client';
-import type { ResponseError } from 'data-plane-gateway/types/util';
 import type { BaseDataPlaneQuery } from 'src/api/dataPlanes';
 import type { DataPlaneNode } from 'src/api/gql/dataPlanes';
+import type { Shard } from 'src/services/gazette/shardClient';
+import type { ResponseError } from 'src/services/gazette/util';
 import type {
     DataPlaneName,
     DataPlaneOption,
@@ -10,9 +10,9 @@ import type {
 import type { Endpoint } from 'src/stores/ShardDetail/types';
 import type { StorageMappingDictionary } from 'src/types';
 
-import { ShardClient, ShardSelector } from 'data-plane-gateway';
-
 import { client } from 'src/services/client';
+import { ShardSelector } from 'src/services/gazette/selector';
+import { ShardClient } from 'src/services/gazette/shardClient';
 import { logRocketConsole, logRocketEvent } from 'src/services/shared';
 import {
     DATA_PLANE_PREFIX,

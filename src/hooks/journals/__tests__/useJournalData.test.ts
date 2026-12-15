@@ -1,11 +1,11 @@
 import type { Session } from '@supabase/supabase-js';
 
 import { act, renderHook } from '@testing-library/react';
-import { JournalClient } from 'data-plane-gateway';
 import { mock } from 'vitest-mock-extended';
 
 import { useUserStore } from 'src/context/User/useUserContextStore';
 import { useJournalsForCollection } from 'src/hooks/journals/useJournalData';
+import { JournalClient } from 'src/services/gazette/journalClient';
 import * as services from 'src/services/shared';
 import useJournalStore from 'src/stores/JournalData/Store';
 
