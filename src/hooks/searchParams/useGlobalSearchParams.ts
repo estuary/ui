@@ -18,6 +18,9 @@ export enum GlobalSearchParams {
     LAST_PUB_ID = 'lastPubId',
     LIVE_SPEC_ID = 'liveSpecId',
     LOGIN_HINTS_GOOGLE = 'google_login_hint',
+    LOG_LEVELS = 'logLevels',
+    LOG_SINCE = 'logSince',
+    LOG_UNTIL = 'logUntil',
     PREFILL_LIVE_SPEC_ID = 'prefillLiveSpecId',
     PREFIX = 'prefix',
     PROVIDER = 'provider', // Login Provider but having a url like login/?loginProvider looked weird

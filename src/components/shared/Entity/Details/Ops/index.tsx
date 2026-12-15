@@ -1,10 +1,16 @@
-import { Box, Stack } from '@mui/material';
+import { useCallback, useState } from 'react';
 
+import { Box, Button, Stack, Typography } from '@mui/material';
+
+import { useQuery } from 'urql';
+
+import { TASK_LOG_MODE } from 'src/api/gql/taskLogs';
 import AlertBox from 'src/components/shared/AlertBox';
 import CardWrapper from 'src/components/shared/CardWrapper';
 import HydrationErrorAlert from 'src/components/shared/Entity/Details/Ops/HydrationErrorAlert';
+import { TaskLogViewer } from 'src/components/shared/Entity/Details/Ops/TaskLogs';
 import LogsTable from 'src/components/tables/Logs';
-import useDetailsEntityTaskTypes from 'src/hooks/details/useDetailsEntityTaskTypes';
+import { useUserStore } from 'src/context/User/useUserContextStore';
 import useEntityShouldShowLogs from 'src/hooks/details/useEntityShouldShowLogs';
 import useGlobalSearchParams, {
     GlobalSearchParams,
@@ -13,17 +19,10 @@ import JournalHydrator from 'src/stores/JournalData/Hydrator';
 import JournalDataLogsHydrator from 'src/stores/JournalData/Logs/Hydrator';
 import { useJournalDataLogsStore } from 'src/stores/JournalData/Logs/Store';
 
-// TODO: Display the logs table in a loading state until the initial journal
-//   data can be fetched.
 function Ops() {
     const catalogName = useGlobalSearchParams(GlobalSearchParams.CATALOG_NAME);
-    const taskTypes = useDetailsEntityTaskTypes();
-
+    const userId = useUserStore((state) => state.user?.id);
     const shouldShowLogs = useEntityShouldShowLogs();
-
-    const hydrationError = useJournalDataLogsStore(
-        (state) => state.hydrationError
-    );
 
     if (!shouldShowLogs) {
         return (
@@ -33,12 +32,63 @@ function Ops() {
         );
     }
 
+    if (!userId || !catalogName) {
+        return null;
+    }
+    return <TaskLogs key={`${userId}:${catalogName}`} task={catalogName} />;
+}
+
+function TaskLogs({ task }: { task: string }) {
+    const [revoked, setRevoked] = useState(false);
+    const [{ data, fetching, error }, reload] = useQuery({
+        query: TASK_LOG_MODE,
+        variables: { task },
+        requestPolicy: 'network-only',
+    });
+    const onDenied = useCallback(() => {
+        setRevoked(true);
+        reload({ requestPolicy: 'network-only' });
+    }, [reload]);
+
+    if (fetching) {
+        return <Typography component="output">Loading task logs…</Typography>;
+    }
+
+    if (
+        error?.graphQLErrors.some((e) => e.extensions?.code === 'FORBIDDEN') ||
+        (revoked && data?.taskLogMode !== 'DIRECT')
+    ) {
+        return (
+            <AlertBox short severity="warning">
+                Access to these logs has changed.
+                <Button
+                    onClick={() => {
+                        setRevoked(false);
+                        reload({ requestPolicy: 'network-only' });
+                    }}
+                >
+                    Check again
+                </Button>
+            </AlertBox>
+        );
+    }
+
+    // A deployment without the mode query can still authorize direct reads.
+    // Mount only one reader, and never send a filter without a positive mode.
+    if (error || data?.taskLogMode !== 'FILTERED') {
+        return <DirectLogs catalogName={task} />;
+    }
+    return <TaskLogViewer task={task} onDenied={onDenied} />;
+}
+
+function DirectLogs({ catalogName }: { catalogName: string }) {
+    const hydrationError = useJournalDataLogsStore(
+        (state) => state.hydrationError
+    );
+
     return (
         <CardWrapper message="Task Logs">
-            <JournalHydrator
-                catalogName={catalogName}
-                isCollection={taskTypes.length === 0}
-            >
+            <JournalHydrator catalogName={catalogName} isCollection={false}>
                 <JournalDataLogsHydrator>
                     <Stack spacing={2}>
                         <Box>

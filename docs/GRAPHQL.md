@@ -30,6 +30,23 @@ Legacy manual types may still exist in `src/types/gql.ts` and should be migrated
 
 This is our client solution primarily because it is very bare bones and seems to be easy to extend as we need.
 
+### Task log subscriptions
+
+The Logs tab checks `taskLogMode` with a network-only query before mounting a reader.
+Only `FILTERED` enables the viewer in `src/components/shared/Entity/Details/Ops/TaskLogs/`.
+`DIRECT` uses the journal hydrators. Agent independently authorizes every subscription.
+
+`src/api/taskLogs.ts` sends the generated subscription by authenticated POST to
+`/api/graphql/stream` and decodes server-sent events. The initial history
+`OPEN` includes a `followCursor` at the same journal head when the search has
+no upper time bound. Keep it across history pages. Apply each batch before
+advancing its cursor, including batches with no matches. Commit the final
+`STOP` batch only after the stream sends `complete`.
+
+Logs can contain document values. Keep rows, literal search text and cursors in
+component memory, outside graphcache, URLs, analytics and session replay. Only
+levels and UTC bounds belong in route parameters.
+
 ## Helpers / Utils
 
 The single fragment we have right now into a "service" for GQL (ui/src/services/gql.ts). However, it is doubtful that we will stick with this pattern in the long run.
