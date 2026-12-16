@@ -135,7 +135,7 @@ function ScopedPlan({ client, ...props }: PaymentProps & { client: Client }) {
                 fallback={
                     <>
                         <ActivePlan {...planState} />
-                        <AlertBox short severity="error">
+                        <AlertBox short severity="error" sx={{ mt: 2 }}>
                             There was an error loading your billing information.
                             Please try again later.
                         </AlertBox>
