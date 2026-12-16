@@ -269,6 +269,7 @@ test('fills a page across a long gap and resumes at the next older hit', async (
     const partial = page.batches.find((b) => b.rows.length)!;
     const resumed = await log.read({ filter, cursor: partial.cursor });
     expect(resumed.open.bytesRead).toBe(partial.bytesRead);
+    expect(resumed.open.cursor?.reached).toBe(partial.cursor?.reached);
     expect(resumed.rows).toHaveLength(100 - partial.rows.length);
     expect(resumed.last.cursor).toEqual(page.last.cursor);
     const next = await log.read({ filter, cursor: page.last.cursor });
@@ -320,4 +321,21 @@ test('uses the suspended offset for an empty journal and distinguishes token exp
         );
         await expect(log.read()).rejects.toMatchObject({ code });
     }
+});
+
+test('reports the time of the last record scanned when nothing matches', async () => {
+    const at = (hour: string) => row('miss').replace('T12', 'T' + hour);
+    // Larger than the first 64 KiB read, so the scan takes two steps back.
+    const log = journal(
+        at('08') + at('09') + row('x'.repeat(70_000)) + at('13')
+    );
+    const { open, batches } = await log.read({
+        filter: { levels: [], text: 'absent' },
+    });
+    expect(open.cursor?.reached).toBeUndefined();
+    expect(batches.map((b) => b.cursor?.reached?.slice(11, 13))).toContain(
+        '13'
+    );
+    const stopped = await log.read({ limit: 3 });
+    expect(stopped.last.cursor?.reached).toBe(ts.replace('T12', 'T09'));
 });

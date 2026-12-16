@@ -77,7 +77,9 @@ export async function scan(
     if (cursor.source !== head.source) throw new LogReadError('INVALID_CURSOR');
     if (cursor.next > head.next) throw new LogReadError('UNAVAILABLE');
     const initial = cursor.next;
-    const match = matcher(filter);
+    const match = matcher(filter, (ts) => {
+        cursor.reached = ts;
+    });
     const lines = new Lines();
     const previous = cursor.page;
     let results = previous?.matches ?? 0;

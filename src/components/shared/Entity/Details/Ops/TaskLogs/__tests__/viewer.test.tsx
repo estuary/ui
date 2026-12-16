@@ -165,7 +165,7 @@ test.each([true, false])(
         );
         expect(readout()).toHaveTextContent('Searching logs…');
         const page = { bytesRead: 9 * 1024 * 1024, matches: 0 };
-        const checkpoint = { ...cursor(45), page };
+        const checkpoint = { ...cursor(45), page, reached: line.ts };
         stream(0, {
             ...progress,
             bytesRead: page.bytesRead,
@@ -186,7 +186,7 @@ test.each([true, false])(
         expect(screen.queryByText('Continue searching')).toBeNull();
         expect(screen.getByRole('progressbar')).toHaveAttribute(
             'aria-valuetext',
-            '9 MiB read'
+            '9 MiB read, back to 02 Dec 04:32:07 UTC'
         );
         stream(1, {
             ...progress,
@@ -195,7 +195,7 @@ test.each([true, false])(
         });
         expect(screen.getByRole('progressbar')).toHaveAttribute(
             'aria-valuetext',
-            '10 MiB read'
+            '10 MiB read, back to 02 Dec 04:32:07 UTC'
         );
         stream(1, { ...stop, rows: hit ? [line] : [] });
         expect(readout()).toHaveTextContent(

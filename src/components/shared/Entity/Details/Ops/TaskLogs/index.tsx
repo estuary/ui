@@ -83,6 +83,8 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
     const bytesRead = state.connected
         ? (history?.bytesRead ?? 0)
         : (request?.cursor?.page?.bytesRead ?? 0);
+    const { reached } =
+        (state.connected ? history?.cursor : request?.cursor) ?? {};
     const note = coverageNote(state);
     const canRetry =
         error &&
@@ -163,6 +165,7 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
                 <LogSearch
                     {...controls}
                     bytesRead={searching ? bytesRead : undefined}
+                    reached={reached}
                 />
                 {pending.length ? (
                     <button

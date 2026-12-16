@@ -31,6 +31,8 @@ export interface Cursor {
     floor: bigint;
     next: bigint;
     skipped: number;
+    // Event time of the last record scanned, whether or not it matched.
+    reached?: string;
     // Only an interrupted history page needs to carry its progress forward.
     page?: { matches: number; bytesRead: number };
 }

@@ -270,10 +270,17 @@ export const LogViewer = styled('div')`
     }
 
     .read-progress {
+        display: flex;
+        gap: 0 1ch;
         min-width: 12ch;
+        justify-content: end;
         text-align: right;
         font-size: 12px;
+        font-variant-numeric: tabular-nums;
         color: var(--soft);
+    }
+    .read-progress time::before {
+        content: 'back to ';
     }
     .finder [role='progressbar'] {
         color: var(--focus);
@@ -488,6 +495,14 @@ export const LogViewer = styled('div')`
     @container (max-width: 920px) {
         .toolbar > button {
             padding: 0 7px;
+        }
+        .read-progress {
+            flex-direction: column;
+            font-size: 11px;
+            line-height: 14px;
+        }
+        .read-progress time::before {
+            content: none;
         }
     }
     @container (max-width: 610px) {

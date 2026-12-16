@@ -34,7 +34,8 @@ export function LogSearch({
     filter,
     apply,
     bytesRead,
-}: ControlProps & { bytesRead?: number }) {
+    reached,
+}: ControlProps & { bytesRead?: number; reached?: string }) {
     const input = useRef<HTMLInputElement>(null);
     const [draft, setDraft] = useState<string | null>(null);
     const text = draft ?? filter.text ?? '';
@@ -43,6 +44,11 @@ export function LogSearch({
     const progress = bytesRead
         ? prettyBytes(bytesRead, { binary: true }) + ' read'
         : 'Reading…';
+    const reachedTime =
+        reached &&
+        DateTime.fromISO(reached, { zone: 'utc', locale: 'en-GB' }).toFormat(
+            'dd LLL HH:mm:ss'
+        );
 
     useEffect(() => {
         function focusSearch(event: KeyboardEvent) {
@@ -94,7 +100,11 @@ export function LogSearch({
                         size={16}
                         color="inherit"
                         aria-label="Reading task logs"
-                        aria-valuetext={progress}
+                        aria-valuetext={
+                            reachedTime
+                                ? `${progress}, back to ${reachedTime} UTC`
+                                : progress
+                        }
                     />
                 )}
                 <input
@@ -129,11 +139,18 @@ export function LogSearch({
                 </span>
             </label>
             {bytesRead !== undefined ? (
-                <span
-                    className="read-progress"
-                    title="Log data read for this page, including cached data"
-                >
-                    {progress}
+                <span className="read-progress">
+                    <span title="Log data read for this page, including cached data">
+                        {progress}
+                    </span>
+                    {reachedTime ? (
+                        <time
+                            dateTime={reached}
+                            title="Searched back to this time (UTC)"
+                        >
+                            {reachedTime}
+                        </time>
+                    ) : null}
                 </span>
             ) : null}
             {tooLong ? (

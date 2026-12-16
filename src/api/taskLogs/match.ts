@@ -86,7 +86,7 @@ export function compareTime(left: string, right: string) {
     return nanos(left) - nanos(right);
 }
 
-export function matcher(filter: TaskLogFilter) {
+export function matcher(filter: TaskLogFilter, onRecord: (ts: string) => void) {
     const { since, until } = filter;
     const needle = filter.text?.toLowerCase();
 
@@ -116,6 +116,7 @@ export function matcher(filter: TaskLogFilter) {
                 typeof message !== 'string'
             )
                 return null;
+            onRecord(ts);
             if (
                 (since && compareTime(ts, since) < 0) ||
                 (until && compareTime(ts, until) >= 0) ||
