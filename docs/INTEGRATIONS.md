@@ -41,7 +41,9 @@ Task and shard management.
 
 `src/api/taskLogs/index.ts` uses `authorizeTask` for each page or live connection. The worker reads the authorized task journal directly from the broker. It applies level, event time and literal text filters locally. A narrow time range still requires scanning the intervening bytes because event times can be out of order.
 
-`journal.ts` reads up to 8 MiB per history page and caches recent ranges in the viewer's worker. Every search checks the retained range again. The toolbar counts journal bytes read for the current history page, including cached data. Partial downloads update this count without advancing the resume cursor. `scan.ts` reads history backwards and follows appends from the original head. It checkpoints whole lines by byte offset so a pause or retry can resume without skipping matches. The viewer terminates workers when the task or user changes.
+`scan.ts` reads backwards from the journal head until it finds 100 matches or reaches the oldest retained record. A rare or absent term can download the entire journal. `journal.ts` fetches ranges of up to 1 MiB and caches up to 8 MiB of the newest data in the worker. Each search rechecks the retained range.
+
+The toolbar counts bytes read for the current page, including cached ranges. The worker reports partial downloads but checkpoints only complete lines. Stop and retry preserve the remaining row count and byte offset. Follow starts at the original head, even if the user switches to live logs during a search. Changing the task or user terminates the worker.
 
 ---
 

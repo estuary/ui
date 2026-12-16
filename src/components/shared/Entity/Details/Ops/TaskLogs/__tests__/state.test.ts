@@ -86,7 +86,10 @@ describe('the task log buffer', () => {
             fail(retry === 2 ? 'UNAVAILABLE' : 'RATE_LIMITED');
             expect(state.request).toMatchObject({ retry, cursor: cursor(100) });
         }
+        state = batch(state, { cursor: cursor(50) });
         fail('UNAVAILABLE');
+        expect(state.request).toMatchObject({ retry: 1, cursor: cursor(50) });
+        for (let i = 0; i < 3; i++) fail('UNAVAILABLE');
         expect(state.request).toBeUndefined();
         expect(state.error?.code).toBe('UNAVAILABLE');
         state = reduceViewer(state, { type: 'start', read: 'HISTORY' });
@@ -127,6 +130,9 @@ describe('the task log buffer', () => {
         const long = rows
             .slice(0, 100)
             .map((r) => ({ ...r, message: '🌞'.repeat(25000) }));
+        expect(batch(initialState(false), { rows: long }).rows).toHaveLength(
+            100
+        );
         const limited = batch(live, { rows: long });
         expect(limited.rows.length).toBeLessThan(84);
         expect(limited.droppedOlder).toBe(100 - limited.rows.length);

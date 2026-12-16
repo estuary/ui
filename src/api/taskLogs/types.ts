@@ -31,6 +31,8 @@ export interface Cursor {
     floor: bigint;
     next: bigint;
     skipped: number;
+    // Only an interrupted history page needs to carry its progress forward.
+    page?: { matches: number; bytesRead: number };
 }
 
 export interface LogRequest {
@@ -49,7 +51,7 @@ export type Scan = Omit<LogRequest, 'task'> &
 
 export interface LogBatch {
     rows: LogRecord[];
-    // Journal bytes read for this request, including ranges served from cache.
+    // Journal bytes read for this page or live connection, including ranges served from cache.
     bytesRead: number;
     cursor?: Cursor;
     followCursor?: Cursor;

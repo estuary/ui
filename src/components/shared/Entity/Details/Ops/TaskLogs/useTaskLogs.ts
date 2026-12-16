@@ -10,6 +10,7 @@ import {
 
 import { LogReadError, TaskLogReader } from 'src/api/taskLogs';
 import {
+    historyPageSize,
     initialState,
     reduceViewer,
 } from 'src/components/shared/Entity/Details/Ops/TaskLogs/state';
@@ -106,7 +107,7 @@ export function useTaskLogs(
                             filter,
                             read,
                             cursor,
-                            limit: read === 'FOLLOW' ? 500 : 100,
+                            limit: read === 'FOLLOW' ? 500 : historyPageSize,
                         },
                         signal,
                         (batch) => {

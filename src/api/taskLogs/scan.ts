@@ -3,7 +3,7 @@ import type { Cursor, LogBatch, LogRecord, Scan } from 'src/api/taskLogs/types';
 
 import { JournalClient } from 'data-plane-gateway';
 
-import { chunks, Gap, open, scanBytes } from 'src/api/taskLogs/journal';
+import { chunks, Gap, open } from 'src/api/taskLogs/journal';
 import { matcher } from 'src/api/taskLogs/match';
 import { LogReadError } from 'src/api/taskLogs/types';
 
@@ -79,8 +79,9 @@ export async function scan(
     const initial = cursor.next;
     const match = matcher(filter);
     const lines = new Lines();
-    let results = 0;
-    let bytes = 0;
+    const previous = cursor.page;
+    let results = previous?.matches ?? 0;
+    let liveBytes = 0;
     let scanned = 0;
     let rows: LogRecord[] = [];
     let flush: ReturnType<typeof setTimeout> | undefined;
@@ -89,8 +90,14 @@ export async function scan(
     function send(
         stoppedBy?: LogBatch['stoppedBy'],
         followCursor?: Cursor,
-        bytesRead = scanned
+        partial = 0
     ) {
+        const bytesRead = (previous?.bytesRead ?? 0) + scanned + partial;
+        if (history) {
+            cursor.page = stoppedBy
+                ? undefined
+                : { matches: results, bytesRead };
+        }
         nextProgress = performance.now() + 150;
         clearTimeout(flush);
         flush = undefined;
@@ -131,7 +138,7 @@ export async function scan(
                   // History scans each range backwards. Report incoming bytes
                   // while it fills, keeping the cursor at the last whole line.
                   if (performance.now() >= nextProgress) {
-                      send(undefined, undefined, scanned + partial);
+                      send(undefined, undefined, partial);
                   }
               })
             : chunks(client, journal, initial);
@@ -146,7 +153,8 @@ export async function scan(
                 if (record) {
                     rows.push(record);
                     results++;
-                    bytes += record.truncated ? 8192 : line.length;
+                    if (!history)
+                        liveBytes += record.truncated ? 8192 : line.length;
                 } else if (record === null) {
                     cursor.skipped++;
                 }
@@ -154,9 +162,11 @@ export async function scan(
                 if (history && cursor.next === cursor.floor)
                     return send('EXHAUSTED');
                 if (results >= limit) return send('LIMIT');
-                if (bytes >= 2 * 1024 * 1024) return send('BYTES');
+                if (liveBytes >= 2 * 1024 * 1024) return send('BYTES');
             }
-            if (scanned >= scanBytes)
+            // History is paged by matches. Only a live connection needs
+            // periodic renewal when a busy stream has few matching records.
+            if (!history && scanned >= 8 * 1024 * 1024)
                 return send(cursor.next === initial ? 'STALLED' : 'BYTES');
             // A busy journal may send many tiny frames per second, even
             // when a live filter matches nothing. Coalesce UI checkpoints.

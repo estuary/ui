@@ -6,7 +6,7 @@ import { JournalSelector } from 'data-plane-gateway';
 import { LogReadError } from 'src/api/taskLogs/types';
 import { shouldRefreshToken } from 'src/hooks/gatewayAuth/shouldRefreshToken';
 
-export const scanBytes = 8 * 1024 * 1024;
+const cacheBytes = 8 * 1024 * 1024;
 export class Gap extends Error {}
 
 // The gateway package predates suspension. Empty journals resume at the
@@ -144,10 +144,9 @@ export class WindowCache {
             this.source = source;
         }
         let end = cursor.next;
-        let remaining = scanBytes;
         let size = 64 * 1024;
-        while (end > floor && remaining) {
-            let start = end - BigInt(Math.min(size, remaining));
+        while (end > floor) {
+            let start = end - BigInt(size);
             if (start < floor) start = floor;
             const block = this.blocks.find(
                 (b) => b.start < end && b.end >= end
@@ -175,12 +174,11 @@ export class WindowCache {
                 this.blocks.sort((a, b) => Number(b.end - a.end));
                 let kept = 0;
                 this.blocks = this.blocks.filter(
-                    (b, i) => i < 64 && (kept += b.bytes.length) <= scanBytes
+                    (b, i) => i < 64 && (kept += b.bytes.length) <= cacheBytes
                 );
                 yield bytes;
             }
             const length = Number(end - start);
-            remaining -= length;
             end = start;
             // A small append between searches can split a window at the cache
             // boundary. Grow only after reading a full window.

@@ -3,7 +3,7 @@ import type { LogBatch, Scan } from 'src/api/taskLogs/types';
 
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { scanBytes, WindowCache } from 'src/api/taskLogs/journal';
+import { WindowCache } from 'src/api/taskLogs/journal';
 import { scan } from 'src/api/taskLogs/scan';
 
 const input: Scan = {
@@ -150,7 +150,7 @@ test('reports partial reads without moving the cursor and counts cached bytes on
     clock.mockRestore();
     expect(batches[1]).toMatchObject({
         bytesRead: 32,
-        cursor: open.cursor,
+        cursor: { next: open.cursor?.next },
         rows: [],
     });
     expect(last.bytesRead).toBe(Buffer.byteLength(data));
@@ -249,24 +249,39 @@ test('keeps out-of-order events between inclusive and exclusive nanosecond bound
     expect(rows.map((r) => r.message)).toEqual(['2']);
 });
 
-test('bounds a miss, resumes across the partial line and reuses the head after an append', async () => {
-    const pad = row('x'.repeat(8192));
-    const log = journal(
-        row('old hit') + pad.repeat(Math.ceil(scanBytes / pad.length))
-    );
+test('fills a page across a long gap and resumes at the next older hit', async () => {
+    const old = row('old hit');
+    const pad = row('x'.repeat(8192)).repeat(1024);
+    const source =
+        old + row('far hit') + pad + row('hit'.repeat(9000)).repeat(99);
+    const log = journal(source);
     const filter = { levels: [], text: 'hit' };
     const page = await log.read({ filter });
-    expect(page.last.stoppedBy).toBe('BYTES');
-    expect(page.last.bytesRead).toBe(scanBytes);
-    expect(log.sent()).toBe(scanBytes);
-    const next = await log.read({ filter, cursor: page.last.cursor });
-    expect(next.last).toMatchObject({
-        stoppedBy: 'EXHAUSTED',
+    expect(page.rows).toHaveLength(100);
+    expect(page.rows.at(-1)?.message).toBe('far hit');
+    expect(page.last).toMatchObject({
+        stoppedBy: 'LIMIT',
+        cursor: { next: floor + bytes(old) },
         skippedRecords: 0,
     });
+    expect(page.last.bytesRead).toBe(log.sent());
+    expect(page.last.bytesRead).toBeGreaterThan(8 * 1024 * 1024);
+    const partial = page.batches.find((b) => b.rows.length)!;
+    const resumed = await log.read({ filter, cursor: partial.cursor });
+    expect(resumed.open.bytesRead).toBe(partial.bytesRead);
+    expect(resumed.rows).toHaveLength(100 - partial.rows.length);
+    expect(resumed.last.cursor).toEqual(page.last.cursor);
+    const next = await log.read({ filter, cursor: page.last.cursor });
     expect(next.rows).toMatchObject([
         { message: 'old hit', position: String(floor) },
     ]);
+    expect(next.last.stoppedBy).toBe('EXHAUSTED');
+    const miss = await log.read({ filter: { levels: ['ERROR'] } });
+    expect(miss.rows).toHaveLength(0);
+    expect(miss.last).toMatchObject({
+        stoppedBy: 'EXHAUSTED',
+        bytesRead: source.length,
+    });
     const sent = log.sent();
     log.append(row('new hit'));
     expect((await log.read({ filter, limit: 1 })).rows[0].message).toBe(

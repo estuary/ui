@@ -1,6 +1,8 @@
 import type { LogBatch, LogReadError, LogRecord } from 'src/api/taskLogs';
 import type { Cursor, TaskLogRead } from 'src/api/taskLogs/types';
 
+export const historyPageSize = 100;
+
 interface Request {
     read: TaskLogRead;
     cursor?: Cursor;
@@ -101,7 +103,9 @@ function merge(
     let keep = 0;
     while (keep < Math.min(joined.length, 1000)) {
         bytes += byteSize(joined[live ? keep : joined.length - keep - 1]);
-        if (bytes > 8 * 1024 * 1024) {
+        // History keeps the page being loaded, even when its combined
+        // previews exceed the usual buffer. Individual previews are capped.
+        if (bytes > 8 * 1024 * 1024 && (live || keep >= historyPageSize)) {
             break;
         }
         keep++;
@@ -170,8 +174,17 @@ export function reduceViewer(state: ViewerState, action: Action): ViewerState {
     const { read, retry } = request;
     if (action.type === 'error') {
         const { code } = action;
-        if (retry < 3 && (code === 'RATE_LIMITED' || code === 'UNAVAILABLE')) {
-            return start(state, read, retry + 1);
+        // A deep scan may outlast multiple grants. Only count consecutive
+        // failures at the same checkpoint against the retry budget.
+        const advanced =
+            read === 'HISTORY' &&
+            request.cursor?.next !== state.history?.cursor?.next;
+        const attempt = advanced ? 1 : retry + 1;
+        if (
+            attempt <= 3 &&
+            (code === 'RATE_LIMITED' || code === 'UNAVAILABLE')
+        ) {
+            return start(state, read, attempt);
         }
         return { ...state, request: undefined, error: { read, code } };
     }

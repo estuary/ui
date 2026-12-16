@@ -153,7 +153,7 @@ test.each([
 );
 
 test.each([true, false])(
-    'continues a zero-hit page independently of the follow cursor (later hit %s)',
+    'resumes a stopped search independently of the follow cursor (later hit %s)',
     async (hit) => {
         show('&logLevels=ERROR');
         await request(0);
@@ -164,11 +164,16 @@ test.each([true, false])(
             '1.5 MiB read'
         );
         expect(readout()).toHaveTextContent('Searching logs…');
+        const page = { bytesRead: 9 * 1024 * 1024, matches: 0 };
+        const checkpoint = { ...cursor(45), page };
         stream(0, {
-            ...stop,
-            cursor: cursor(45),
-            stoppedBy: 'BYTES',
+            ...progress,
+            bytesRead: page.bytesRead,
+            cursor: checkpoint,
         });
+        expect(byButton('Follow')).toBeEnabled();
+        click('Stop search');
+        expect(read.mock.calls[0][1].aborted).toBe(true);
         expect(readout()).toHaveTextContent(
             'No matches in the logs scanned so far.'
         );
@@ -177,12 +182,21 @@ test.each([true, false])(
         await userEvent.tab();
         expect(byButton('Continue searching')).toHaveFocus();
         click('Continue searching');
-        expect((await request(1)).cursor).toEqual(cursor(45));
+        expect((await request(1)).cursor).toEqual(checkpoint);
+        expect(screen.queryByText('Continue searching')).toBeNull();
         expect(screen.getByRole('progressbar')).toHaveAttribute(
             'aria-valuetext',
-            'Reading…'
+            '9 MiB read'
         );
-        stream(1, { ...progress, cursor: cursor(45) });
+        stream(1, {
+            ...progress,
+            cursor: checkpoint,
+            bytesRead: 10 * 1024 * 1024,
+        });
+        expect(screen.getByRole('progressbar')).toHaveAttribute(
+            'aria-valuetext',
+            '10 MiB read'
+        );
         stream(1, { ...stop, rows: hit ? [line] : [] });
         expect(readout()).toHaveTextContent(
             hit

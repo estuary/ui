@@ -75,12 +75,14 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
     const live = request?.read === 'FOLLOW';
     const searching = request?.read === 'HISTORY';
     const more =
-        (!request || (searching && request.cursor)) &&
+        !request &&
         !error &&
         history?.cursor &&
         !droppedOlder &&
         !pending.length;
-    const bytesRead = state.connected ? (history?.bytesRead ?? 0) : 0;
+    const bytesRead = state.connected
+        ? (history?.bytesRead ?? 0)
+        : (request?.cursor?.page?.bytesRead ?? 0);
     const note = coverageNote(state);
     const canRetry =
         error &&
@@ -212,8 +214,7 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
                     disabled={
                         live || filter.until
                             ? false
-                            : searching ||
-                              !state.followCursor ||
+                            : !state.followCursor ||
                               !!error ||
                               !!droppedNewer ||
                               state.pausedForReview
@@ -262,13 +263,11 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
                 <button
                     type="button"
                     className="older"
-                    aria-disabled={searching}
-                    onClick={() => {
-                        if (!searching)
-                            dispatch({ type: 'start', read: 'HISTORY' });
-                    }}
+                    onClick={() => dispatch({ type: 'start', read: 'HISTORY' })}
                 >
-                    {rows.length ? 'Load older logs' : 'Continue searching'}
+                    {history.stoppedBy === 'LIMIT'
+                        ? 'Load older logs'
+                        : 'Continue searching'}
                 </button>
             ) : null}
 
