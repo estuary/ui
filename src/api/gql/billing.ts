@@ -43,6 +43,28 @@ export const TENANT_BILLING_INVOICES_QUERY = graphql(`
     }
 `);
 
+export const TENANT_BILLING_PROJECTION_QUERY = graphql(`
+    query TenantBillingProjection($tenant: String!, $filter: InvoiceFilter) {
+        tenant(name: $tenant) {
+            billing {
+                invoices(filter: $filter) {
+                    edges {
+                        node {
+                            projection {
+                                days {
+                                    date
+                                    subtotal
+                                    projected
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+`);
+
 export const BILLING_HISTORY_PAGE_SIZE = 4;
 
 // Only card or usBankAccount is populated; last4 remains a zero-padded string.

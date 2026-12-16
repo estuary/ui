@@ -12,7 +12,6 @@ import { TENANT_BILLING_PLAN_QUERY } from 'src/api/gql/billing';
 import { planSummary, rateRows } from 'src/components/admin/Billing/plan';
 import AlertBox from 'src/components/shared/AlertBox';
 import CardWrapper from 'src/components/shared/CardWrapper';
-import { UrqlConfigProvider } from 'src/context/URQL';
 import { usePageVisibility } from 'src/hooks/usePageVisibility';
 import { logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
@@ -123,11 +122,15 @@ function PlanError({ retry }: { retry: () => void }) {
     );
 }
 
-function PlanCard({ tenant }: Props) {
-    const [{ data, fetching, error }, retry] = useQuery({
+function usePlanQuery(tenant: string) {
+    return useQuery({
         query: TENANT_BILLING_PLAN_QUERY,
         variables: { tenant },
     });
+}
+
+function PlanCard({ query }: { query: ReturnType<typeof usePlanQuery> }) {
+    const [{ data, fetching, error }, retry] = query;
     const plan = data?.tenant?.billing.plan;
     const summary = plan && planSummary(plan);
     const refreshAt = summary?.refreshAt;
@@ -221,11 +224,17 @@ function PlanCard({ tenant }: Props) {
 }
 
 export function ActivePlan({ tenant }: Props) {
-    // A failed payment method or invoice query can null the whole tenant
-    // in graphcache. Keep the plan in its own cache so it stays visible.
+    const query = usePlanQuery(tenant);
+    const [{ data }, retry] = query;
     return (
         <section aria-label="Plan">
             <ErrorBoundary
+                resetKeys={[data]}
+                onReset={({ reason }) => {
+                    if (reason === 'imperative-api') {
+                        retry({ requestPolicy: 'network-only' });
+                    }
+                }}
                 fallbackRender={({ resetErrorBoundary }) => (
                     <PlanError retry={resetErrorBoundary} />
                 )}
@@ -238,9 +247,7 @@ export function ActivePlan({ tenant }: Props) {
                     });
                 }}
             >
-                <UrqlConfigProvider>
-                    <PlanCard tenant={tenant} />
-                </UrqlConfigProvider>
+                <PlanCard query={query} />
             </ErrorBoundary>
         </section>
     );

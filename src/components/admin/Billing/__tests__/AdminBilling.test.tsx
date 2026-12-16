@@ -41,6 +41,9 @@ import { dropFetchSignals } from 'src/test/shared';
 vi.mock('src/components/graphs/UsageByMonthGraph', () => ({
     default: () => null,
 }));
+vi.mock('src/components/admin/Billing/ThisMonth', () => ({
+    ThisMonth: () => null,
+}));
 vi.mock('@stripe/stripe-js', () => ({
     loadStripe: () => Promise.resolve(null),
 }));
