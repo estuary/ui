@@ -11,7 +11,6 @@ import { TENANT_BILLING_PLAN_QUERY } from 'src/api/gql/billing';
 import { planSummary, rateRows } from 'src/components/admin/Billing/plan';
 import AlertBox from 'src/components/shared/AlertBox';
 import CardWrapper from 'src/components/shared/CardWrapper';
-import { UrqlConfigProvider } from 'src/context/URQL';
 import { usePageVisibility } from 'src/hooks/usePageVisibility';
 
 const planPadding = { xs: 2, sm: 3 };
@@ -215,13 +214,9 @@ function PlanCard({ tenant }: Props) {
 }
 
 export function ActivePlan({ tenant }: Props) {
-    // A failed Stripe field can null the whole tenant in graphcache. Scope
-    // this read to the selected tenant so neither result erases the other.
     return (
         <section aria-label="Plan">
-            <UrqlConfigProvider>
-                <PlanCard tenant={tenant} />
-            </UrqlConfigProvider>
+            <PlanCard tenant={tenant} />
         </section>
     );
 }

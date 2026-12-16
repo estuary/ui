@@ -4,17 +4,21 @@ import { Divider, Grid, Stack } from '@mui/material';
 
 import { ErrorBoundary } from 'react-error-boundary';
 import { Branch } from 'react-semantic-tree';
+import { useQuery } from 'urql';
 
+import { TENANT_BILLING_PLAN_QUERY } from 'src/api/gql/billing';
 import { authenticatedRoutes } from 'src/app/routes';
 import { ActivePlan } from 'src/components/admin/Billing/ActivePlan';
 import { BillingContactSection } from 'src/components/admin/Billing/BillingContactSection';
 import { Invoices } from 'src/components/admin/Billing/Invoices';
 import PaymentMethods from 'src/components/admin/Billing/PaymentMethods';
+import { ThisMonth } from 'src/components/admin/Billing/ThisMonth';
 import GraphStateWrapper from 'src/components/graphs/states/Wrapper';
 import UsageByMonthGraph from 'src/components/graphs/UsageByMonthGraph';
 import AlertBox from 'src/components/shared/AlertBox';
 import CardWrapper from 'src/components/shared/CardWrapper';
 import TenantSelector from 'src/components/shared/TenantSelector';
+import { UrqlConfigProvider } from 'src/context/URQL';
 import { useCapabilities } from 'src/hooks/useCapabilities';
 import usePageTitle from 'src/hooks/usePageTitle';
 import { logRocketEvent } from 'src/services/shared';
@@ -110,11 +114,34 @@ function BillingForTenant({
         </ErrorBoundary>
     );
 
+    // A failed billing read can null the whole tenant in graphcache. Scope the
+    // plan, this month's charges and the rest of the page to their own caches
+    // so none of them erases another.
     return (
         <>
-            <ActivePlan tenant={tenant} />
+            <UrqlConfigProvider>
+                <PlanAndCharges tenant={tenant} />
+            </UrqlConfigProvider>
             {details}
         </>
+    );
+}
+
+function PlanAndCharges({ tenant }: { tenant: string }) {
+    // Shares the plan card's request.
+    const [{ data, fetching }] = useQuery({
+        query: TENANT_BILLING_PLAN_QUERY,
+        variables: { tenant },
+    });
+    const plan = data?.tenant?.billing.plan;
+
+    return (
+        <Stack spacing={2}>
+            <ActivePlan tenant={tenant} />
+            <UrqlConfigProvider>
+                <ThisMonth plan={plan} planLoading={fetching ? !plan : false} />
+            </UrqlConfigProvider>
+        </Stack>
     );
 }
 
