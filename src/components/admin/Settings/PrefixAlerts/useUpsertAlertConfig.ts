@@ -3,27 +3,27 @@ import type { AlertConfigMutationInput } from 'src/types/gql';
 
 import { useCallback } from 'react';
 
-import { useMutation } from 'urql';
+import { useClient } from 'urql';
 
-import { AlertConfigUpdateMutation } from 'src/api/alerts';
+import { updateAlertConfig } from 'src/api/alerts';
 import { logRocketEvent } from 'src/services/shared';
+import { AlertConfigKeys } from 'src/utils/notification-utils';
 
 export function useUpsertAlertConfig() {
-    const [upsertConfigResult, mutateUpsertConfig] = useMutation(
-        AlertConfigUpdateMutation
-    );
+    const client = useClient();
 
     const upsertConfig = useCallback(
         async ({
             catalogPrefixOrName,
             config,
-            detail,
         }: AlertConfigMutationInput): Promise<AlertConfigResponse> => {
-            return mutateUpsertConfig({
-                catalogPrefixOrName,
-                config,
-                detail,
-            }).then(
+            // The only setting this dialog edits.
+            const key = AlertConfigKeys.DATA_MOVEMENT_STALLED;
+
+            return updateAlertConfig(client, catalogPrefixOrName, (latest) => ({
+                ...latest,
+                [key]: config[key],
+            })).then(
                 (response) => {
                     if (response?.error) {
                         logRocketEvent('AlertConfig', {
@@ -32,13 +32,10 @@ export function useUpsertAlertConfig() {
                             variables: response.operation.variables,
                         });
 
-                        const { catalogPrefixOrName: responseVariablePrefix } =
-                            response.operation.variables;
-
                         return Promise.resolve({
                             error: response.error,
                             invalid: true,
-                            prefix: responseVariablePrefix,
+                            prefix: catalogPrefixOrName,
                         });
                     }
 
@@ -49,21 +46,13 @@ export function useUpsertAlertConfig() {
                             variables: response.operation.variables,
                         });
 
-                        const { catalogPrefixOrName: responseVariablePrefix } =
-                            response.operation.variables;
-
                         return Promise.resolve({
                             invalid: true,
-                            prefix: responseVariablePrefix,
+                            prefix: catalogPrefixOrName,
                         });
                     }
 
-                    const { catalogPrefixOrName: responsePrefix } =
-                        response.data.updateAlertConfig;
-
-                    return Promise.resolve({
-                        prefix: responsePrefix,
-                    });
+                    return Promise.resolve({ prefix: catalogPrefixOrName });
                 },
                 () => {
                     logRocketEvent('AlertConfig', {
@@ -75,11 +64,10 @@ export function useUpsertAlertConfig() {
                 }
             );
         },
-        [mutateUpsertConfig]
+        [client]
     );
 
     return {
         upsertConfig,
-        upsertConfigResult,
     };
 }
