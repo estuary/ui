@@ -126,7 +126,6 @@ export interface AlertSubscription extends BaseFields {
 export interface AlertConfigMutationInput {
     catalogPrefixOrName: string;
     config: Schema;
-    detail?: string;
 }
 
 // This interface is used for create and update alert subscription mutations.
