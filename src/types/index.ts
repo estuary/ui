@@ -2,7 +2,6 @@ import type { JsonFormsCore } from '@jsonforms/core';
 import type { TableCellProps } from '@mui/material';
 import type { PostgrestError } from '@supabase/supabase-js';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import type { LogLevels } from 'src/components/tables/Logs/types';
 import type { TargetSchemas } from 'src/stores/SourceCapture/types';
 
 export enum MessagePrefixes {
@@ -244,26 +243,6 @@ export interface DataProcessingAlert {
     alert_type: string;
     catalog_name: string;
     evaluation_interval: string;
-}
-
-export interface OpsLogFlowDocument {
-    _meta: Meta;
-    ts: string; //time stamp string
-    level: LogLevels;
-    message: string;
-    shard?: Shard;
-    fields?: Schema;
-}
-
-interface Meta {
-    uuid: string;
-}
-
-export interface Shard {
-    keyBegin: string;
-    kind: string;
-    name: string;
-    rClockBegin: string;
 }
 
 export interface UserDetails {

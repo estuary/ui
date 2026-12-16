@@ -330,7 +330,7 @@ export const getDataPlaneInfo = (
 // fewer than the desired number of rows.
 export const INCREMENT = 1024 * 1024;
 
-export const MEGABYTE = 1 * 10 ** 6;
+const MEGABYTE = 1 * 10 ** 6;
 
 // 16mb, which is the max document size, ensuring we'll always get at least 1 doc if it exists
 export const MAX_DOCUMENT_SIZE = 16 * MEGABYTE;
