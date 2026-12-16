@@ -361,7 +361,7 @@ test('shows a contract’s full subtotal with its fee and included usage', async
     ).toBe('true');
 });
 
-test('lets credits exceed the charges', async () => {
+test('shows nothing to bill when credits exceed the charges', async () => {
     serveInvoices(() => [
         december(
             [
@@ -373,7 +373,8 @@ test('lets credits exceed the charges', async () => {
     ]);
     renderCard();
 
-    await card().findByText('−$49.86');
+    // The total and data processing.
+    expect(await card().findAllByText('$0.00')).toHaveLength(2);
     expect(rows()).toEqual([
         'Data processing $0.00',
         'Task usage $0.14',
@@ -434,7 +435,8 @@ const paid = () => [
 
 test('charts today’s actual charges, then projected days', async () => {
     serveInvoices(paid);
-    serveProjection(projection((day) => day * 2600));
+    // A credit that exceeds the first day's charges.
+    serveProjection(projection((day) => (day === 1 ? -5000 : day * 2600)));
     renderCard();
 
     await card().findByRole('figure', {
@@ -442,6 +444,7 @@ test('charts today’s actual charges, then projected days', async () => {
     });
     const toDate = card().getAllByLabelText(/to date$/);
     expect(toDate).toHaveLength(16);
+    expect(toDate[0].getAttribute('aria-label')).toBe('Dec 1 · $0 to date');
     expect(toDate[14].getAttribute('aria-label')).toBe('Dec 15 · $390 to date');
     // Not the $416 that includes the rest of today's estimate.
     expect(toDate[15].getAttribute('aria-label')).toBe('Dec 16 · $410 to date');

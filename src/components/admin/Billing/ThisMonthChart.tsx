@@ -19,15 +19,12 @@ const day = new Intl.DateTimeFormat('en-US', {
 });
 const formatDay = (date: string) => day.format(new Date(date));
 
-// "|| 0" keeps amounts that round to zero from reading as −$0.
 const wholeDollars = (cents: number) =>
-    (Math.round(cents / 100) || 0)
-        .toLocaleString('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            maximumFractionDigits: 0,
-        })
-        .replace('-', '−');
+    (cents / 100).toLocaleString('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0,
+    });
 
 export function Swatch({ color }: { color: string }) {
     return (
@@ -71,9 +68,12 @@ export function ThisMonthChart({ today, subtotal, color }: Props) {
     const projection = useMonthProjection(today);
 
     // Flow adds an estimate for the rest of today to today's projection. The
-    // invoice has what was actually charged.
+    // invoice has what was actually charged. Credits apply from the first day,
+    // so they can exceed the charges of early days.
     const days = projection.days?.map((item) =>
-        item.date === today ? { ...item, subtotal, projected: false } : item
+        item.date === today
+            ? { ...item, subtotal, projected: false }
+            : { ...item, subtotal: Math.max(0, item.subtotal) }
     );
 
     if (!days) {
@@ -127,9 +127,7 @@ export function ThisMonthChart({ today, subtotal, color }: Props) {
                                 sx={{
                                     width: '86%',
                                     minHeight: 2,
-                                    // Credits apply from the first day, so
-                                    // early days can be negative.
-                                    height: `${(Math.max(0, cents) / top) * 100}%`,
+                                    height: `${(cents / top) * 100}%`,
                                     borderRadius: '2px 2px 0 0',
                                     bgcolor: projected ? projectedColor : color,
                                 }}

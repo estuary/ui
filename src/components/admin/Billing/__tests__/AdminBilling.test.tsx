@@ -283,6 +283,23 @@ test('a viewer can open and close a preview with the keyboard', async () => {
     expect(track).toHaveBeenCalledTimes(1);
 });
 
+test('shows nothing to bill when credits exceed an invoice', async () => {
+    server.use(
+        billingGraphql.query('TenantBillingInvoices', () =>
+            HttpResponse.json({
+                data: invoicesData([
+                    invoice('09', { invoiceType: 'PREVIEW', subtotal: -12042 }),
+                ]),
+            })
+        )
+    );
+    render(<AdminBilling />, { wrapper });
+
+    fireEvent.click(await findCollapsedInvoice(/\$0\.00 In progress/));
+    // The details still add up.
+    expect(screen.getByText('Subtotal -$120.42')).toBeTruthy();
+});
+
 test('opens invoices independently and clears their details while paging', async () => {
     const next = Promise.withResolvers<void>();
     const reads: unknown[] = [];
