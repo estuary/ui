@@ -44,6 +44,9 @@ vi.mock('src/components/graphs/UsageByMonthGraph', () => ({
 vi.mock('src/components/admin/Billing/ThisMonth', () => ({
     ThisMonth: () => null,
 }));
+vi.mock('src/components/admin/Billing/SpendAlert', () => ({
+    SpendAlert: () => null,
+}));
 vi.mock('@stripe/stripe-js', () => ({
     loadStripe: () => Promise.resolve(null),
 }));

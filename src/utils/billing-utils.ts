@@ -25,3 +25,28 @@ const usd = new Intl.NumberFormat('en-US', {
 });
 
 export const formatCents = (cents: number) => usd.format(cents / 100);
+
+const wholeUsd = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+});
+
+// "$2,500", or "$2,500.50" with cents. Whole dollars round down, so charges just
+// under an amount never read as reaching it.
+export const formatDollars = (cents: number, withCents = cents % 100 !== 0) =>
+    withCents ? formatCents(cents) : wholeUsd.format(Math.floor(cents / 100));
+
+// Reads dollars like "$2,500" or "2500.50" as exact cents. Returns null for
+// anything else, including fractions of a cent.
+export const parseDollars = (input: string) => {
+    const match = /^\$?(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/.exec(
+        input.trim()
+    );
+    if (!match) {
+        return null;
+    }
+
+    const [, dollars, cents = ''] = match;
+    return Number(dollars.replaceAll(',', '') + cents.padEnd(2, '0'));
+};

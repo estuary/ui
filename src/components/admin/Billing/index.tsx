@@ -1,4 +1,5 @@
 import type { AdminBillingProps } from 'src/components/admin/Billing/types';
+import type { CapabilityBundle } from 'src/gql-types/graphql';
 
 import { Divider, Grid, Stack } from '@mui/material';
 
@@ -12,6 +13,7 @@ import { ActivePlan } from 'src/components/admin/Billing/ActivePlan';
 import { BillingContactSection } from 'src/components/admin/Billing/BillingContactSection';
 import { Invoices } from 'src/components/admin/Billing/Invoices';
 import PaymentMethods from 'src/components/admin/Billing/PaymentMethods';
+import { SpendAlert } from 'src/components/admin/Billing/SpendAlert';
 import { ThisMonth } from 'src/components/admin/Billing/ThisMonth';
 import GraphStateWrapper from 'src/components/graphs/states/Wrapper';
 import UsageByMonthGraph from 'src/components/graphs/UsageByMonthGraph';
@@ -19,6 +21,7 @@ import AlertBox from 'src/components/shared/AlertBox';
 import CardWrapper from 'src/components/shared/CardWrapper';
 import TenantSelector from 'src/components/shared/TenantSelector';
 import { UrqlConfigProvider } from 'src/context/URQL';
+import { useSpendAlert } from 'src/hooks/billing/useSpendAlert';
 import { useCapabilities } from 'src/hooks/useCapabilities';
 import usePageTitle from 'src/hooks/usePageTitle';
 import { logRocketEvent } from 'src/services/shared';
@@ -120,26 +123,36 @@ function BillingForTenant({
     return (
         <>
             <UrqlConfigProvider>
-                <PlanAndCharges tenant={tenant} />
+                <PlanAndCharges tenant={tenant} capabilities={capabilities} />
             </UrqlConfigProvider>
             {details}
         </>
     );
 }
 
-function PlanAndCharges({ tenant }: { tenant: string }) {
+function PlanAndCharges({
+    tenant,
+    capabilities,
+}: {
+    tenant: string;
+    capabilities: CapabilityBundle[];
+}) {
     // Shares the plan card's request.
     const [{ data, fetching }] = useQuery({
         query: TENANT_BILLING_PLAN_QUERY,
         variables: { tenant },
     });
     const plan = data?.tenant?.billing.plan;
+    const spendAlert = useSpendAlert(tenant, capabilities);
 
     return (
-        <Stack spacing={2}>
+        <Stack spacing={2} useFlexGap>
             <ActivePlan tenant={tenant} />
             <UrqlConfigProvider>
                 <ThisMonth plan={plan} planLoading={fetching ? !plan : false} />
+                {plan?.__typename === 'InternalPlan' ? null : (
+                    <SpendAlert tenant={tenant} spendAlert={spendAlert} />
+                )}
             </UrqlConfigProvider>
         </Stack>
     );

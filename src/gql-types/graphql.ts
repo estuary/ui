@@ -247,6 +247,7 @@ export type AlertSubscriptionsBy = {
 export type AlertType =
   | 'auto_discover_failed'
   | 'background_publication_failed'
+  | 'billing_threshold_exceeded'
   | 'bindings_auto_disabled'
   | 'data_movement_stalled'
   | 'free_trial'
