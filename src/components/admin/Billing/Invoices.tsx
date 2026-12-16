@@ -120,7 +120,8 @@ const InvoiceSummary = withBranch('Billing History')(function InvoiceSummary({
                     },
                 }}
             >
-                <span>{formatCents(amountDue ?? subtotal)}</span>
+                {/* Nothing is billed when credits exceed the charges. */}
+                <span>{formatCents(amountDue ?? Math.max(0, subtotal))}</span>
                 <Box
                     component="span"
                     sx={{

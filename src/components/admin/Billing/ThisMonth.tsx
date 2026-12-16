@@ -349,6 +349,9 @@ function Charges({ invoice, plan, today }: ChargesProps) {
     }
 
     const recurring = sumCents(row('Recurring fee'));
+    // Flow bills nothing for a month whose credits exceed its charges, and the
+    // rest of those credits doesn't carry over.
+    const total = Math.max(0, invoice.subtotal);
     const adjustments = [
         {
             label: 'Free tier',
@@ -370,15 +373,13 @@ function Charges({ invoice, plan, today }: ChargesProps) {
                     letterSpacing: '-0.02em',
                 }}
             >
-                {internal
-                    ? formatUsage(gb, 'GB')
-                    : formatAmount(invoice.subtotal)}
+                {internal ? formatUsage(gb, 'GB') : formatAmount(total)}
             </Typography>
             {/* The projection is in dollars, which internal tenants aren't billed. */}
             {internal ? null : (
                 <ThisMonthChart
                     today={today}
-                    subtotal={invoice.subtotal}
+                    subtotal={total}
                     color={colors.data}
                 />
             )}
