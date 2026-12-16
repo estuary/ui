@@ -503,12 +503,15 @@ const renderPage = (plan: BillingPlan) => {
     );
     render(<AdminBilling />, { wrapper });
 };
+const thisMonth = () =>
+    within(screen.getByRole('region', { name: 'This month' }));
 
-test('follows This month and shares its preview read', async () => {
+test('shares the alert and this month’s preview with the chart', async () => {
     const stored = serve({ config: alertAt(250000) });
     renderPage(freeTier);
 
     await screen.findByText('$682 of $2,500');
+    await thisMonth().findByText('Alert $2,500');
     const regions = screen
         .getAllByRole('region')
         .map((region) => region.getAttribute('aria-label'));
@@ -516,14 +519,17 @@ test('follows This month and shares its preview read', async () => {
     expect(reads.previews).toBe(1);
     expect(stored.reads).toBe(1);
 
+    // A change reaches both, and turning the alert off removes the line.
     let dialog = await openDialog('Edit');
     dialog.enter('1,500');
     dialog.click('Save');
     await screen.findByText('$682 of $1,500');
+    thisMonth().getByText('Alert $1,500');
     await dialogCloses();
     dialog = await openDialog('Edit');
     dialog.click('Disable');
     await screen.findByText('Disabled');
+    expect(thisMonth().queryByText(/^Alert/)).toBeNull();
 });
 
 test('is hidden for internal tenants', async () => {
@@ -532,4 +538,5 @@ test('is hidden for internal tenants', async () => {
 
     await screen.findByRole('heading', { name: /^Data processed in/ });
     expect(screen.queryByRole('region', { name: 'Spend alert' })).toBeNull();
+    expect(screen.queryByText(/^Alert/)).toBeNull();
 });
