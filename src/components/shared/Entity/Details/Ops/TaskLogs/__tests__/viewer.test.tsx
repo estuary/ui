@@ -159,6 +159,7 @@ test.each([true, false])(
         await request(0);
         stream(0, open);
         stream(0, progress);
+        expect(readout()).toHaveTextContent('Searching logs…');
         stream(0, {
             ...stop,
             cursor: cursor(45),

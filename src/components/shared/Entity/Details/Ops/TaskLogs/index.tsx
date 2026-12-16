@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { Alert, Button } from '@mui/material';
 
-import { AntennaSignal, Pause, Refresh, Xmark } from 'iconoir-react';
+import { AntennaSignal, Pause, Refresh, Square } from 'iconoir-react';
 import { useSearchParams } from 'react-router-dom';
 
 import {
@@ -126,8 +126,11 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
         if (error) {
             return 'Search interrupted';
         }
+        if (searching) {
+            return filtered ? 'Searching logs…' : 'Loading task logs…';
+        }
         if (!history) {
-            return request ? 'Loading task logs…' : 'Search paused';
+            return 'Search paused';
         }
         if (note || (history.cursor && !request)) {
             return 'No matches in the logs scanned so far.';
@@ -180,7 +183,7 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
                         title="Stop search"
                         onClick={() => dispatch({ type: 'pause' })}
                     >
-                        <Xmark aria-hidden="true" />
+                        <Square aria-hidden="true" fill="currentColor" />
                     </button>
                 ) : !live ? (
                     <button
