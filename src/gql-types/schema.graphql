@@ -30,6 +30,14 @@ due to shard failures.
 """
 type ActivationStatus {
   """
+  The start of the task's current healthy period, used to resolve a
+  `ShardFailed` alert. An `Ok` shard status check sets it, and an observed
+  shard failure clears it. When shards return to `Ok` from `Pending`, it
+  moves forward by the time they spent `Pending`.
+  """
+  healthySince: DateTime
+
+  """
   The build id that was last activated in the data plane.
   If this is less than the `last_build_id` of the controlled spec,
   then an activation is still pending.
@@ -406,7 +414,6 @@ enum CapabilityBit {
   CatalogRead
   CreateApiKey
   CreateGrant
-  CreateSandbox
   CreateServiceAccount
   DecryptSecret
   Delegate
@@ -437,7 +444,6 @@ enum CapabilityBundle {
   Assume
   Billing
   CatalogRead
-  CreateSandbox
   Delegate
   EditBilling
   EditSecret
@@ -644,24 +650,6 @@ scalar Collection
 enum CollectionMethod {
   CHARGE_DEFAULT_PAYMENT_METHOD
   SEND_INVOICE
-}
-
-"""A command run in a sandbox."""
-type Command {
-  command: String!
-
-  """
-  Null until the command exits (crashed commands may not record their exit code)
-  """
-  exitCode: Int
-  id: Id!
-  requestedAt: DateTime!
-
-  """Poll stderr with this `path` and `sandboxFileRead`."""
-  stderrPath: String!
-
-  """Poll stdout with this `path` and `sandboxFileRead`."""
-  stdoutPath: String!
 }
 
 """Result of checking storage health for a catalog prefix."""
@@ -1175,8 +1163,9 @@ type DocsAndBytes {
 
 """
 A draft change-set of Flow catalog specifications.
-Only its owner can access it; catalog edit permissions are checked when
-publishing.
+Only its owner can access it; catalog permissions are checked when
+publishing. A restricted token may use it only while its masks cover every
+name it holds, with CatalogRead to read it and SpecEdit to change it.
 """
 type Draft {
   createdAt: DateTime!
@@ -1187,7 +1176,8 @@ type Draft {
   """
   Errors found while validating, testing, or publishing this draft.
   Staging and unstaging specifications do not clear these errors, so they
-  may describe an earlier version of the draft.
+  may describe an earlier version of the draft. A restricted token's masks
+  must also allow CatalogRead on each name an error is scoped to.
   """
   errors: [Error!]!
   id: Id!
@@ -1322,12 +1312,6 @@ type Error {
 type FieldProvenance {
   path: String!
   source: String
-}
-
-type FileRead {
-  base64: String!
-  offset: Int!
-  utf8: String!
 }
 
 """
@@ -1512,6 +1496,13 @@ type Invoice {
   invoiceType: InvoiceType!
   lineItems: JSON!
   paymentDetails: InvoicePaymentDetails
+
+  """
+  Daily subtotals and the month-end estimate for a preview invoice.
+  Current-month previews require usage on at least one UTC date
+  7 to 14 days ago, inclusive. Final and manual invoices return null.
+  """
+  projection: InvoiceProjection
   status: String
   subtotal: Int!
 }
@@ -1525,6 +1516,19 @@ type InvoiceConnection {
 
   """Information to aid in pagination."""
   pageInfo: PageInfo!
+}
+
+type InvoiceDay {
+  date: NaiveDate!
+
+  """
+  True for today and later UTC dates. Today's subtotal includes estimated
+  usage for the rest of the day.
+  """
+  projected: Boolean!
+
+  """Cumulative invoice subtotal in US cents through this day."""
+  subtotal: Int!
 }
 
 """An edge in a connection."""
@@ -1547,6 +1551,18 @@ type InvoicePaymentDetails {
   receiptUrl: String
   status: ChargeStatus!
   usBankAccount: UsBankAccountPaymentMethodDetails
+}
+
+"""
+Cumulative end-of-day subtotals for the UTC month. The estimate uses the
+last seven completed UTC days, including days with no usage.
+"""
+type InvoiceProjection {
+  """One entry per calendar day in the invoice month, in date order."""
+  days: [InvoiceDay!]!
+
+  """Invoice subtotal in US cents on the last day of the month."""
+  subtotal: Int!
 }
 
 enum InvoiceType {
@@ -1586,9 +1602,6 @@ type LegalTerms {
 enum LegalTermsType {
   """Master Services Agreement."""
   MSA
-
-  """Consent to use sandboxes."""
-  SANDBOX
 }
 
 type LiveSpec {
@@ -1908,6 +1921,29 @@ type MutationRoot {
   ): RefreshTokenResult!
 
   """
+  Mint an access token which acts for the authenticated user with
+  narrowed authority. Its capability bits are those of the user's grants
+  which `capabilityBundles` also contain, at only those prefixes under
+  `prefixes`.
+  
+  The token cannot be refreshed, and cannot mint other tokens. Only an
+  unrestricted user session may mint one: a restricted token or a service
+  account may not.
+  """
+  createRestrictedToken(
+    """Capability bundles of the token's capability mask; at least one"""
+    capabilityBundles: [CapabilityBundle!]!
+
+    """Catalog prefixes of the token's prefix mask; at least one"""
+    prefixes: [String!]!
+
+    """
+    ISO 8601 duration of token validity (e.g. PT30M); must be greater than zero and at most one hour
+    """
+    validFor: String! = "PT1H"
+  ): RestrictedToken!
+
+  """
   Create a service account homed at the specified catalog name, seeded
   with the given user_grants.
   
@@ -2060,22 +2096,6 @@ type MutationRoot {
   via createApiKey and revokeApiKey.
   """
   revokeRefreshToken(id: Id!): Boolean!
-  sandboxCancel(catalogName: Name!, id: Id!): Boolean!
-
-  """Returns after flowctl is installed."""
-  sandboxCreate(catalogName: Name!): Sandbox!
-  sandboxDelete(catalogName: Name!): Boolean!
-
-  """
-  Returns once the command has started - read its output by polling `sandboxFileRead`.
-  """
-  sandboxExecute(catalogName: Name!, command: String!, stdin: String): Command!
-
-  """
-  Restore the sandbox to its baseline, discarding all changes, past
-  commands, and their output.
-  """
-  sandboxReset(catalogName: Name!): Boolean!
   setBillingContact(
     address: BillingAddressInput!
 
@@ -2109,6 +2129,7 @@ type MutationRoot {
   fields under each name. Omitted `expectPubId` and `detail` are cleared.
   The batch is atomic; returns the distinct staged names in catalog-name order.
   Catalog edit permissions are checked when publishing.
+  A restricted token's masks must allow SpecEdit on each name.
   """
   stageDraftSpecs(draftId: Id!, specs: [DraftSpecInput!]!): [Name!]!
 
@@ -2144,6 +2165,7 @@ type MutationRoot {
   names actually dropped, in catalog-name order. This un-stages a pending
   change; it does not delete anything published. To stage a deletion of a
   live specification, use `stageDraftSpecs` with null `model` and `catalogType`.
+  A restricted token's masks must allow SpecEdit on each name.
   """
   unstageDraftSpecs(catalogNames: [Name!]!, draftId: Id!): [Name!]!
 
@@ -2701,18 +2723,6 @@ type QueryRoot {
 
   """List refresh tokens owned by the authenticated user."""
   refreshTokens(after: String, first: Int): RefreshTokenInfoConnection!
-  sandbox(catalogName: Name!): Sandbox
-  sandboxFileRead(
-    catalogName: Name!
-
-    """Max 1 MiB"""
-    limit: Int
-
-    """Byte offset"""
-    offset: Int! = 0
-    path: String!
-  ): FileRead!
-  sandboxes: [Sandbox!]!
 
   """
   List secrets the caller may view, in catalog-name order.
@@ -2802,21 +2812,16 @@ type RepublishRequested {
   receivedAt: DateTime!
 }
 
-"""A persistent Linux VM that runs the user's shell commands."""
-type Sandbox {
-  catalogName: Name!
+type RestrictedToken {
+  """Bearer access token carrying the requested masks."""
+  accessToken: Sensitive!
 
-  """A command started in this sandbox, or null if it does not exist."""
-  command(id: Id!): Command
+  """Capability bundles of the token's capability mask, each named once."""
+  capabilityBundles: [CapabilityBundle!]!
+  expiresAt: DateTime!
 
-  """Commands started in this sandbox"""
-  commands: [Command!]
-  createdAt: DateTime!
-
-  """
-  False until a new sandbox reaches its baseline state (flowctl installed).
-  """
-  ready: Boolean!
+  """Catalog prefixes of the token's prefix mask."""
+  prefixes: [String!]!
 }
 
 """
