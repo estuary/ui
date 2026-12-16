@@ -1,5 +1,7 @@
 import type { Invoice, InvoiceLineItem } from 'src/api/gql/billing';
 
+import { Fragment } from 'react';
+
 import {
     alpha,
     Link,
@@ -126,7 +128,7 @@ function InvoiceLinks({ invoice, label }: { invoice: Invoice; label: string }) {
 }
 
 function Details({ invoice, period }: { invoice: Invoice; period: string }) {
-    const { extra, subtotal } = invoice;
+    const { amountDue, appliedBalance, extra, subtotal, tax } = invoice;
     const label = `${period} (${invoice.invoiceType.toLowerCase()})`;
     const lines = Array.isArray(invoice.lineItems)
         ? displayLines(invoice.lineItems)
@@ -147,6 +149,14 @@ function Details({ invoice, period }: { invoice: Invoice; period: string }) {
     ]
         .filter(Boolean)
         .join(' · ');
+
+    // The row shows the amount due, so end with it whenever it isn't the subtotal.
+    const totals: [string, number][] = [['Subtotal', subtotal]];
+    if (tax) totals.push(['Tax', tax]);
+    if (appliedBalance) totals.push(['Applied balance', appliedBalance]);
+    if (amountDue != null && (totals.length > 1 || amountDue !== subtotal)) {
+        totals.push(['Amount due', amountDue]);
+    }
 
     return (
         <Stack
@@ -190,7 +200,12 @@ function Details({ invoice, period }: { invoice: Invoice; period: string }) {
             )}
             <Stack
                 direction="row"
-                sx={{ alignItems: 'baseline', py: 1, gap: 2 }}
+                sx={{
+                    alignItems: 'baseline',
+                    py: 1,
+                    gap: 2,
+                    flexWrap: totals.length > 1 ? 'wrap' : undefined,
+                }}
             >
                 <Stack
                     direction="row"
@@ -207,11 +222,35 @@ function Details({ invoice, period }: { invoice: Invoice; period: string }) {
                         <InvoiceLinks invoice={invoice} label={label} />
                     ) : null}
                 </Stack>
-                <Typography
-                    sx={{ ml: 'auto', fontWeight: 600, textAlign: 'right' }}
-                >
-                    Subtotal {formatCents(subtotal)}
-                </Typography>
+                {totals.length > 1 ? (
+                    <Typography
+                        component="dl"
+                        sx={{
+                            'display': 'grid',
+                            'gridTemplateColumns': 'auto auto',
+                            'columnGap': 2,
+                            'rowGap': 0.5,
+                            'ml': 'auto',
+                            'textAlign': 'right',
+                            'whiteSpace': 'nowrap',
+                            '& dd': { m: 0 },
+                            '& :last-of-type': { fontWeight: 600 },
+                        }}
+                    >
+                        {totals.map(([name, cents]) => (
+                            <Fragment key={name}>
+                                <dt>{name}</dt>
+                                <dd>{formatCents(cents)}</dd>
+                            </Fragment>
+                        ))}
+                    </Typography>
+                ) : (
+                    <Typography
+                        sx={{ ml: 'auto', fontWeight: 600, textAlign: 'right' }}
+                    >
+                        Subtotal {formatCents(subtotal)}
+                    </Typography>
+                )}
             </Stack>
         </Stack>
     );

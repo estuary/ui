@@ -25,6 +25,8 @@ export const TENANT_BILLING_INVOICES_QUERY = graphql(`
                             lineItems
                             extra
                             amountDue @include(if: $withStripe)
+                            tax @include(if: $withStripe)
+                            appliedBalance @include(if: $withStripe)
                             status @include(if: $withStripe)
                             invoicePdf @include(if: $withStripe)
                             hostedInvoiceUrl @include(if: $withStripe)

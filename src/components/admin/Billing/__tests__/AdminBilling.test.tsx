@@ -55,6 +55,8 @@ const invoice = (month: string, overrides = {}) => ({
     ],
     extra: { processed_data_gb: 1, task_usage_hours: 1 },
     amountDue: null,
+    tax: null,
+    appliedBalance: null,
     status: null,
     invoicePdf: null,
     hostedInvoiceUrl: null,
@@ -258,6 +260,76 @@ test('a viewer can open and close a preview with the keyboard', async () => {
     expect(track).toHaveBeenCalledTimes(1);
 });
 
+test.each([
+    {
+        state: 'no tax or credit',
+        stripe: { amountDue: 240000, tax: null, appliedBalance: 0 },
+        details: null,
+    },
+    {
+        state: 'credit',
+        stripe: { amountDue: 150000, tax: 0, appliedBalance: -90000 },
+        details:
+            'Subtotal $2,400.00 Applied balance -$900.00 Amount due $1,500.00',
+    },
+    {
+        state: 'credit that covers it',
+        stripe: { amountDue: 0, tax: null, appliedBalance: -240000 },
+        details:
+            'Subtotal $2,400.00 Applied balance -$2,400.00 Amount due $0.00',
+    },
+    {
+        state: 'tax',
+        stripe: { amountDue: 252000, tax: 12000, appliedBalance: 0 },
+        details: 'Subtotal $2,400.00 Tax $120.00 Amount due $2,520.00',
+    },
+    {
+        state: 'tax and credit',
+        stripe: { amountDue: 162000, tax: 12000, appliedBalance: -90000 },
+        details:
+            'Subtotal $2,400.00 Tax $120.00 Applied balance -$900.00 Amount due $1,620.00',
+    },
+    {
+        state: 'tax and credit that cancel out',
+        stripe: { amountDue: 240000, tax: 12000, appliedBalance: -12000 },
+        details:
+            'Subtotal $2,400.00 Tax $120.00 Applied balance -$120.00 Amount due $2,400.00',
+    },
+    {
+        state: 'an amount edited in Stripe',
+        stripe: { amountDue: 230000, tax: null, appliedBalance: 0 },
+        details: 'Subtotal $2,400.00 Amount due $2,300.00',
+    },
+])(
+    'ends the details of an invoice with $state on the amount in its row',
+    async ({ stripe, details }) => {
+        const paid = invoice('09', {
+            subtotal: 240000,
+            status: 'paid',
+            ...stripe,
+        });
+        server.use(
+            billingGraphql.query('TenantBillingInvoices', () =>
+                HttpResponse.json({ data: invoicesData([paid]) })
+            )
+        );
+        render(<AdminBilling />, { wrapper });
+
+        const amount = details?.split(' ').at(-1) ?? '$2,400.00';
+        fireEvent.click(
+            await findCollapsedInvoice(`September 2026 ${amount} Paid`)
+        );
+        const values = screen.queryAllByRole('definition');
+        const shown = screen
+            .queryAllByRole('term')
+            .map((term, i) => `${term.textContent} ${values[i].textContent}`);
+        expect(shown.join(' ')).toBe(details ?? '');
+        expect(screen.queryAllByText('Subtotal $2,400.00')).toHaveLength(
+            details ? 0 : 1
+        );
+    }
+);
+
 test('opens invoices independently and clears their details while paging', async () => {
     const next = Promise.withResolvers<void>();
     const reads: unknown[] = [];
@@ -319,7 +391,7 @@ test('opens invoices independently and clears their details while paging', async
     clickLink(/Download PDF for Sep/, 'https://pdf/09');
     expect(september.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByText('Usage in 09')).toBeTruthy();
-    expect(screen.getByText('Subtotal $1.00')).toBeTruthy();
+    expect(screen.getByText('$1.25', { selector: 'dd' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Jul.*\$1\.00/ }));
     fireEvent.click(screen.getByRole('button', { name: /Manual/ }));
