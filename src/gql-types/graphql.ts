@@ -1396,6 +1396,11 @@ export type InviteLinksFilter = {
 export type Invoice = {
   __typename?: 'Invoice';
   amountDue?: Maybe<Scalars['Int']['output']>;
+  /**
+   * Account balance applied to this invoice, in cents. Negative when credit
+   * reduced `amountDue`. Null until Stripe finalizes the invoice.
+   */
+  appliedBalance?: Maybe<Scalars['Int']['output']>;
   dateEnd: Scalars['String']['output'];
   dateStart: Scalars['String']['output'];
   extra: Scalars['JSON']['output'];
@@ -1412,6 +1417,11 @@ export type Invoice = {
   projection?: Maybe<InvoiceProjection>;
   status?: Maybe<Scalars['String']['output']>;
   subtotal: Scalars['Int']['output'];
+  /**
+   * Tax on this invoice, in cents. Null if Stripe added none or hasn't
+   * finalized the invoice.
+   */
+  tax?: Maybe<Scalars['Int']['output']>;
 };
 
 export type InvoiceConnection = {
@@ -1883,6 +1893,8 @@ export type MutationRoot = {
   deleteSecret: Array<Scalars['Name']['output']>;
   /** Accept the latest legal terms of their type. Requires a direct ManageLegal grant and an unrestricted user token. */
   legalAccept: LegalTerms;
+  /** Redeem a single-use coupon code. The full amount is added to the tenant's available credit. */
+  redeemCoupon: RedeemCouponPayload;
   /**
    * Redeem an invite link token, granting the caller the link's legacy tier
    * on its catalog prefix.
@@ -2174,6 +2186,12 @@ export type MutationRootDeleteSecretArgs = {
 export type MutationRootLegalAcceptArgs = {
   tenant: Scalars['String']['input'];
   termsId: Scalars['Id']['input'];
+};
+
+
+export type MutationRootRedeemCouponArgs = {
+  code: Scalars['Sensitive']['input'];
+  tenant: Scalars['String']['input'];
 };
 
 
@@ -2897,6 +2915,14 @@ export type QueryRootTenantArgs = {
   name: Scalars['String']['input'];
 };
 
+export type RedeemCouponPayload = {
+  __typename?: 'RedeemCouponPayload';
+  /** Credit added by this code, in cents. */
+  amount: Scalars['Int']['output'];
+  /** Credit available toward future invoices, in cents. */
+  creditBalance: Scalars['Int']['output'];
+};
+
 /** Result of redeeming an invite link. */
 export type RedeemInviteLinkResult = {
   __typename?: 'RedeemInviteLinkResult';
@@ -3413,6 +3439,8 @@ export type Tenant = {
 export type TenantBilling = {
   __typename?: 'TenantBilling';
   contact: BillingContact;
+  /** Credit available toward future invoices, in cents. Zero when there is none. */
+  creditBalance: Scalars['Int']['output'];
   invoices: InvoiceConnection;
   paymentMethods: Array<PaymentMethod>;
   plan: BillingPlan;

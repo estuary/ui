@@ -1488,6 +1488,12 @@ input InviteLinksFilter {
 
 type Invoice {
   amountDue: Int
+
+  """
+  Account balance applied to this invoice, in cents. Negative when credit
+  reduced `amountDue`. Null until Stripe finalizes the invoice.
+  """
+  appliedBalance: Int
   dateEnd: String!
   dateStart: String!
   extra: JSON!
@@ -1505,6 +1511,12 @@ type Invoice {
   projection: InvoiceProjection
   status: String
   subtotal: Int!
+
+  """
+  Tax on this invoice, in cents. Null if Stripe added none or hasn't
+  finalized the invoice.
+  """
+  tax: Int
 }
 
 type InvoiceConnection {
@@ -2013,6 +2025,11 @@ type MutationRoot {
   Accept the latest legal terms of their type. Requires a direct ManageLegal grant and an unrestricted user token.
   """
   legalAccept(tenant: String!, termsId: Id!): LegalTerms!
+
+  """
+  Redeem a single-use coupon code. The full amount is added to the tenant's available credit.
+  """
+  redeemCoupon(code: Sensitive!, tenant: String!): RedeemCouponPayload!
 
   """
   Redeem an invite link token, granting the caller the link's legacy tier
@@ -2745,6 +2762,14 @@ type QueryRoot {
   tenant(name: String!): Tenant
 }
 
+type RedeemCouponPayload {
+  """Credit added by this code, in cents."""
+  amount: Int!
+
+  """Credit available toward future invoices, in cents."""
+  creditBalance: Int!
+}
+
 """Result of redeeming an invite link."""
 type RedeemInviteLinkResult {
   """The legacy tier that was granted."""
@@ -3311,6 +3336,11 @@ type Tenant {
 
 type TenantBilling {
   contact: BillingContact!
+
+  """
+  Credit available toward future invoices, in cents. Zero when there is none.
+  """
+  creditBalance: Int!
   invoices(after: String, before: String, filter: InvoiceFilter, first: Int, last: Int): InvoiceConnection!
   paymentMethods: [PaymentMethod!]!
   plan: BillingPlan!
