@@ -80,6 +80,7 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
         history?.cursor &&
         !droppedOlder &&
         !pending.length;
+    const bytesRead = state.connected ? (history?.bytesRead ?? 0) : 0;
     const note = coverageNote(state);
     const canRetry =
         error &&
@@ -157,7 +158,10 @@ function SearchResults({ task, filter, apply, onDenied }: SearchProps) {
     return (
         <LogViewer>
             <div className="toolbar">
-                <LogSearch {...controls} />
+                <LogSearch
+                    {...controls}
+                    bytesRead={searching ? bytesRead : undefined}
+                />
                 {pending.length ? (
                     <button
                         type="button"

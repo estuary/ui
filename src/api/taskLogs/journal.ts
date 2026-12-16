@@ -132,7 +132,12 @@ export class WindowCache {
     private source?: string;
     private blocks: Block[] = [];
 
-    async *history(client: JournalClient, journal: string, cursor: Cursor) {
+    async *history(
+        client: JournalClient,
+        journal: string,
+        cursor: Cursor,
+        onProgress: (partial: number) => void
+    ) {
         const { source, floor } = cursor;
         if (source !== this.source) {
             this.blocks = [];
@@ -162,6 +167,7 @@ export class WindowCache {
                 for await (const part of chunks(client, journal, start, end)) {
                     bytes.set(part, offset);
                     offset += part.length;
+                    if (offset < bytes.length) onProgress(offset);
                 }
                 // Keep the newest ranges. A small append must not evict the
                 // preceding tail and trigger a full download on each filter.
@@ -173,9 +179,12 @@ export class WindowCache {
                 );
                 yield bytes;
             }
-            remaining -= Number(end - start);
+            const length = Number(end - start);
+            remaining -= length;
             end = start;
-            size = Math.min(size * 4, 1024 * 1024);
+            // A small append between searches can split a window at the cache
+            // boundary. Grow only after reading a full window.
+            if (length === size) size = Math.min(size * 4, 1024 * 1024);
         }
     }
 }

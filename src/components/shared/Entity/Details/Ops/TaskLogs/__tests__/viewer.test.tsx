@@ -158,7 +158,11 @@ test.each([true, false])(
         show('&logLevels=ERROR');
         await request(0);
         stream(0, open);
-        stream(0, progress);
+        stream(0, { ...progress, bytesRead: 1572864 });
+        expect(screen.getByRole('progressbar')).toHaveAttribute(
+            'aria-valuetext',
+            '1.5 MiB read'
+        );
         expect(readout()).toHaveTextContent('Searching logs…');
         stream(0, {
             ...stop,
@@ -168,11 +172,16 @@ test.each([true, false])(
         expect(readout()).toHaveTextContent(
             'No matches in the logs scanned so far.'
         );
+        expect(screen.queryByRole('progressbar')).toBeNull();
         byButton('Follow').focus();
         await userEvent.tab();
         expect(byButton('Continue searching')).toHaveFocus();
         click('Continue searching');
         expect((await request(1)).cursor).toEqual(cursor(45));
+        expect(screen.getByRole('progressbar')).toHaveAttribute(
+            'aria-valuetext',
+            'Reading…'
+        );
         stream(1, { ...progress, cursor: cursor(45) });
         stream(1, { ...stop, rows: hit ? [line] : [] });
         expect(readout()).toHaveTextContent(
@@ -193,6 +202,7 @@ test.each([true, false])(
         expect((await request(3)).cursor).toEqual(cursor(100));
         stream(3, { ...progress, cursor: cursor(101) });
         stream(3, { ...progress, cursor: cursor(103) });
+        expect(screen.queryByRole('progressbar')).toBeNull();
         click('Pause');
         click('Resume');
         expect((await request(4)).cursor).toEqual(cursor(103));

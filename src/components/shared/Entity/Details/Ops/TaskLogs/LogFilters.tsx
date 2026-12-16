@@ -4,6 +4,8 @@ import type { Filters } from 'src/components/shared/Entity/Details/Ops/TaskLogs/
 
 import { useEffect, useRef, useState } from 'react';
 
+import { CircularProgress } from '@mui/material';
+
 import {
     Check,
     Clock,
@@ -15,6 +17,7 @@ import {
     Xmark,
 } from 'iconoir-react';
 import { DateTime } from 'luxon';
+import prettyBytes from 'pretty-bytes';
 
 import {
     levels,
@@ -27,12 +30,19 @@ interface ControlProps {
     apply: (filter: Filters) => void;
 }
 
-export function LogSearch({ filter, apply }: ControlProps) {
+export function LogSearch({
+    filter,
+    apply,
+    bytesRead,
+}: ControlProps & { bytesRead?: number }) {
     const input = useRef<HTMLInputElement>(null);
     const [draft, setDraft] = useState<string | null>(null);
     const text = draft ?? filter.text ?? '';
     const changed = text !== (filter.text ?? '');
     const tooLong = new TextEncoder().encode(text).length > 256;
+    const progress = bytesRead
+        ? prettyBytes(bytesRead, { binary: true }) + ' read'
+        : 'Reading…';
 
     useEffect(() => {
         function focusSearch(event: KeyboardEvent) {
@@ -77,7 +87,16 @@ export function LogSearch({ filter, apply }: ControlProps) {
             }}
         >
             <label>
-                <Search aria-hidden="true" />
+                {bytesRead === undefined ? (
+                    <Search aria-hidden="true" />
+                ) : (
+                    <CircularProgress
+                        size={16}
+                        color="inherit"
+                        aria-label="Reading task logs"
+                        aria-valuetext={progress}
+                    />
+                )}
                 <input
                     ref={input}
                     type="text"
@@ -109,6 +128,14 @@ export function LogSearch({ filter, apply }: ControlProps) {
                     Type <kbd>/</kbd> to search logs
                 </span>
             </label>
+            {bytesRead !== undefined ? (
+                <span
+                    className="read-progress"
+                    title="Log data read for this page, including cached data"
+                >
+                    {progress}
+                </span>
+            ) : null}
             {tooLong ? (
                 <span role="alert">Use at most 256 UTF-8 bytes.</span>
             ) : null}

@@ -161,6 +161,8 @@ export const LogMenu = styled(Popover)`
 export const LogViewer = styled('div')`
     ${consoleStyles}
     container-type: inline-size;
+    flex: 1;
+    min-height: 0;
     width: 100%;
     min-width: 0;
     overflow: hidden;
@@ -171,6 +173,7 @@ export const LogViewer = styled('div')`
     flex-direction: column;
 
     .toolbar {
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         gap: 4px;
@@ -266,6 +269,22 @@ export const LogViewer = styled('div')`
         z-index: 1;
     }
 
+    .read-progress {
+        min-width: 12ch;
+        text-align: right;
+        font-size: 12px;
+        color: var(--soft);
+    }
+    .finder [role='progressbar'] {
+        color: var(--focus);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .finder [role='progressbar'],
+        .finder circle {
+            animation: none;
+        }
+    }
+
     .toolbar .down {
         width: 13px;
         color: var(--dim);
@@ -321,6 +340,7 @@ export const LogViewer = styled('div')`
     .older {
         /* Keep paging beside the toolbar in the tab order, ahead of the row actions. */
         order: 1;
+        flex-shrink: 0;
         border-top: 1px solid var(--edge);
         border-radius: 0;
         height: 38px;
@@ -336,7 +356,9 @@ export const LogViewer = styled('div')`
 
     .readout {
         position: relative;
-        height: clamp(280px, 100dvh - 298px, 1080px);
+        flex: 1;
+        min-height: 0;
+        overscroll-behavior: contain;
         padding: 14px 0;
         overflow: auto;
         overflow-anchor: none;

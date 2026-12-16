@@ -7,6 +7,7 @@ import { useUnmount } from 'react-use';
 
 import { createEditorStore } from 'src/components/editor/Store/create';
 import LiveSpecsHydrator from 'src/components/editor/Store/LiveSpecsHydrator';
+import { useDetailsPage } from 'src/components/shared/Entity/Details/context';
 import RenderTab from 'src/components/shared/Entity/Details/RenderTab';
 import DetailTabs from 'src/components/shared/Entity/Details/Tabs';
 import DetailsToolBar from 'src/components/shared/Entity/Details/ToolBar';
@@ -26,6 +27,7 @@ import { EditorStoreNames } from 'src/stores/names';
 //   the needs of components dependent on its state.
 function EntityDetails() {
     useBrowserTitle('routeTitle.details');
+    const logs = useDetailsPage() === 'ops';
 
     // Generate the local store
     const localStore = useMemo(
@@ -60,14 +62,25 @@ function EntityDetails() {
                             catalogName={catalogName}
                             lastChecked={lastChecked}
                         >
-                            <Stack spacing={2} sx={{ mb: 1 }}>
+                            <Stack
+                                spacing={2}
+                                sx={logs ? { height: '100%' } : { mb: 1 }}
+                            >
                                 <DetailsToolBar />
                                 <DetailTabs />
 
-                                {/* Boxed: the ops tab renders two children,
-                                    which would otherwise each take the Stack's
-                                    spacing. */}
-                                <Box>
+                                <Box
+                                    sx={
+                                        logs
+                                            ? {
+                                                  display: 'flex',
+                                                  flexDirection: 'column',
+                                                  flex: 1,
+                                                  minHeight: 0,
+                                              }
+                                            : undefined
+                                    }
+                                >
                                     <RenderTab />
                                 </Box>
                             </Stack>

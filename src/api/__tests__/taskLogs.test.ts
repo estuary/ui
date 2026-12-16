@@ -78,6 +78,7 @@ function journal(initial: string, step = 8191) {
                 batches.push(b)
             );
             return {
+                batches,
                 open: batches[0],
                 last: batches.at(-1)!,
                 rows: batches.flatMap((b) => b.rows),
@@ -136,6 +137,38 @@ test('searches decoded fields, retains exact offsets, ignores acknowledgements a
             ([, init]) => !String(init.body).includes('filter')
         )
     ).toBe(true);
+});
+
+test('reports partial reads without moving the cursor and counts cached bytes once', async () => {
+    const data = row('☀️');
+    const log = journal(data, 32);
+    let now = 0;
+    const clock = vi
+        .spyOn(performance, 'now')
+        .mockImplementation(() => (now += 200));
+    const { batches, open, last } = await log.read();
+    clock.mockRestore();
+    expect(batches[1]).toMatchObject({
+        bytesRead: 32,
+        cursor: open.cursor,
+        rows: [],
+    });
+    expect(last.bytesRead).toBe(Buffer.byteLength(data));
+    expect((await log.read()).last.bytesRead).toBe(last.bytesRead);
+    expect(log.sent()).toBe(last.bytesRead);
+});
+
+test('a small append keeps the next history read small', async () => {
+    const pad = row('x'.repeat(8192));
+    const log = journal(pad.repeat(128) + row('match') + pad.repeat(10));
+    await log.read({ limit: 1 });
+    log.append(row('new'));
+    const result = await log.read({
+        filter: { levels: [], text: 'match' },
+        limit: 1,
+    });
+    expect(result.rows[0].message).toBe('match');
+    expect(log.sent()).toBe((64 + 256) * 1024 + row('new').length);
 });
 
 test('paginates across ranges, reuses bytes after appends, and follows from the original head', async () => {
@@ -224,6 +257,7 @@ test('bounds a miss, resumes across the partial line and reuses the head after a
     const filter = { levels: [], text: 'hit' };
     const page = await log.read({ filter });
     expect(page.last.stoppedBy).toBe('BYTES');
+    expect(page.last.bytesRead).toBe(scanBytes);
     expect(log.sent()).toBe(scanBytes);
     const next = await log.read({ filter, cursor: page.last.cursor });
     expect(next.last).toMatchObject({

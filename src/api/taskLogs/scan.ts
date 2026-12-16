@@ -85,7 +85,13 @@ export async function scan(
     let rows: LogRecord[] = [];
     let flush: ReturnType<typeof setTimeout> | undefined;
 
-    function send(stoppedBy?: LogBatch['stoppedBy'], followCursor?: Cursor) {
+    let nextProgress = 0;
+    function send(
+        stoppedBy?: LogBatch['stoppedBy'],
+        followCursor?: Cursor,
+        bytesRead = scanned
+    ) {
+        nextProgress = performance.now() + 150;
         clearTimeout(flush);
         flush = undefined;
         const final =
@@ -94,6 +100,7 @@ export async function scan(
             stoppedBy === 'STALLED';
         emit({
             rows: history ? rows : rows.reverse(),
+            bytesRead,
             cursor: final ? undefined : { ...cursor },
             followCursor,
             skippedRecords: cursor.skipped,
@@ -120,7 +127,13 @@ export async function scan(
 
     try {
         const blocks = history
-            ? cache.history(client, journal, cursor)
+            ? cache.history(client, journal, cursor, (partial) => {
+                  // History scans each range backwards. Report incoming bytes
+                  // while it fills, keeping the cursor at the last whole line.
+                  if (performance.now() >= nextProgress) {
+                      send(undefined, undefined, scanned + partial);
+                  }
+              })
             : chunks(client, journal, initial);
         for await (const block of blocks) {
             scanned += block.length;

@@ -49,6 +49,8 @@ export type Scan = Omit<LogRequest, 'task'> &
 
 export interface LogBatch {
     rows: LogRecord[];
+    // Journal bytes read for this request, including ranges served from cache.
+    bytesRead: number;
     cursor?: Cursor;
     followCursor?: Cursor;
     skippedRecords: number;
