@@ -32,13 +32,7 @@ export enum SHARD_LABELS {
     TASK_TYPE = 'estuary.dev/task-type',
 }
 
-enum ErrorFlags {
-    // DEBUGGING = 'parsing jwt:', // useful for testing just add it to the onError
-    OPERATION_INVALID = 'Unauthorized',
-    TOKEN_EXPIRED = 'token is expired',
-    TOKEN_INVALID = 'Authentication failed',
-    TOKEN_NOT_FOUND = 'Unauthenticated',
-}
+export { shouldRefreshToken } from 'src/hooks/gatewayAuth/shouldRefreshToken';
 
 export const DATA_PLANE_OPTION_TEMPLATE: DataPlaneOption = {
     dataPlaneName: {
@@ -52,15 +46,6 @@ export const DATA_PLANE_OPTION_TEMPLATE: DataPlaneOption = {
     isDefault: false,
     reactorAddress: '',
     scope: 'public',
-};
-
-export const shouldRefreshToken = (errorMessage?: string | null) => {
-    return (
-        errorMessage &&
-        (errorMessage.includes(ErrorFlags.TOKEN_INVALID) ||
-            errorMessage.includes(ErrorFlags.TOKEN_NOT_FOUND) ||
-            errorMessage.includes(ErrorFlags.TOKEN_EXPIRED))
-    );
 };
 
 // Nothing special on selecting here other than making a hypothesis on

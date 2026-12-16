@@ -1,4 +1,4 @@
-import { hasAckTxnFlag } from 'src/hooks/journals/shared';
+import { hasAckTxnFlag } from 'src/hooks/journals/ack';
 
 // Acknowledgement documents are runtime bookkeeping written into collection and
 // ops journals at every transaction commit. They carry no collection key, so the
