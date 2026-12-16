@@ -28,7 +28,8 @@ function useAlertTypeContent() {
             if (alertType && ALERT_SETTING[alertType]) {
                 let detail: AlertDetail | null = null;
 
-                const { detailKey } = ALERT_SETTING[alertType];
+                const { detailKey, docLink, humanReadableIntlKey, label } =
+                    ALERT_SETTING[alertType];
                 if (detailKey) {
                     let dataVal = alertDetails[detailKey];
                     // This is an older alert so needs special handling.
@@ -51,10 +52,10 @@ function useAlertTypeContent() {
 
                 const response: AlertTypeContent = {
                     detail,
-                    docLink: ALERT_SETTING[alertType].docLink,
-                    humanReadable: intl.formatMessage({
-                        id: ALERT_SETTING[alertType].humanReadableIntlKey,
-                    }),
+                    docLink,
+                    humanReadable:
+                        label ??
+                        intl.formatMessage({ id: humanReadableIntlKey }),
                     recipientList:
                         alertDetails.recipients &&
                         alertDetails.recipients.length > 0

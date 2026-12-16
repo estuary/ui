@@ -8,11 +8,13 @@ interface TableSettings {
     headerIntlKey: string;
 }
 
-export interface AlertSetting {
+export type AlertSetting = {
     detailKey: keyof Pick<AlertDetails, 'error' | 'evaluation_interval'> | null;
     docLink: string;
-    humanReadableIntlKey: string;
-}
+} & (
+    | { label: string; humanReadableIntlKey?: never }
+    | { label?: never; humanReadableIntlKey: string }
+);
 
 export interface EntitySetting {
     Icon: React.ForwardRefExoticComponent<

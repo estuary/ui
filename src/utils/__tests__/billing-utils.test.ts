@@ -1,4 +1,4 @@
-import { stripTimeFromDate } from 'src/utils/billing-utils';
+import { parseDollars, stripTimeFromDate } from 'src/utils/billing-utils';
 
 describe('stripTimeFromDate', () => {
     test('strips time component and returns a Date', () => {
@@ -23,4 +23,28 @@ describe('stripTimeFromDate', () => {
         expect(result.getMonth()).toBe(11); // December
         expect(result.getDate()).toBe(31);
     });
+});
+
+test.each([
+    ['2500', 250000],
+    ['$2,500', 250000],
+    [' 2,500.5 ', 250050],
+    ['1,234,567.89', 123456789],
+    ['500.25', 50025],
+    // Both are off by a cent when multiplied by 100 and truncated.
+    ['19.99', 1999],
+    ['1.15', 115],
+    ['0', 0],
+    ['', null],
+    ['0.009', null],
+    ['500.251', null],
+    ['1,2', null],
+    ['12,34.00', null],
+    ['1,2345', null],
+    ['2.500,00', null],
+    ['-5', null],
+    ['1e3', null],
+    ['twenty', null],
+])('parseDollars(%j) is %j', (input, cents) => {
+    expect(parseDollars(input)).toBe(cents);
 });

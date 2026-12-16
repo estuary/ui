@@ -15,6 +15,12 @@ export const ALERT_SETTING: { [k in AlertType]: AlertSetting } = {
         humanReadableIntlKey:
             'alerts.alertType.humanReadable.background_publication_failed',
     },
+    billing_threshold_exceeded: {
+        detailKey: null,
+        docLink:
+            'https://docs.estuary.dev/reference/notifications/#billing-alerts',
+        label: 'Billing Threshold Exceeded',
+    },
     bindings_auto_disabled: {
         detailKey: null,
         docLink: 'https://docs.estuary.dev/reference/notifications',
