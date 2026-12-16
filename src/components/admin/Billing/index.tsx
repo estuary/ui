@@ -149,7 +149,11 @@ function PlanAndCharges({
         <Stack spacing={2} useFlexGap>
             <ActivePlan tenant={tenant} />
             <UrqlConfigProvider>
-                <ThisMonth plan={plan} planLoading={fetching ? !plan : false} />
+                <ThisMonth
+                    plan={plan}
+                    planLoading={fetching ? !plan : false}
+                    alertCents={spendAlert.activeCents}
+                />
                 {plan?.__typename === 'InternalPlan' ? null : (
                     <SpendAlert tenant={tenant} spendAlert={spendAlert} />
                 )}

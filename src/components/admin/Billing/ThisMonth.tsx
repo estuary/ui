@@ -301,9 +301,10 @@ interface ChargesProps {
     invoice: Invoice;
     plan: BillingPlan | undefined;
     today: string;
+    alertCents: number | null;
 }
 
-function Charges({ invoice, plan, today }: ChargesProps) {
+function Charges({ invoice, plan, today, alertCents }: ChargesProps) {
     const colors = useUsageColors();
     const lineItems: InvoiceLineItem[] = invoice.lineItems;
     const row = (label: string) =>
@@ -382,6 +383,7 @@ function Charges({ invoice, plan, today }: ChargesProps) {
                     today={today}
                     subtotal={total}
                     color={colors.data}
+                    alertCents={alertCents}
                 />
             )}
             <Box
@@ -452,9 +454,16 @@ interface Props {
     // reports. The charges then show without price tiers.
     plan: BillingPlan | undefined;
     planLoading: boolean;
+    // Null unless a spend alert is on.
+    alertCents: number | null;
 }
 
-function MonthCard({ plan, planLoading, today }: Props & { today: string }) {
+function MonthCard({
+    plan,
+    planLoading,
+    alertCents,
+    today,
+}: Props & { today: string }) {
     const { invoices, fetching, error } = useMonthPreview(today);
     const now = new Date(today);
 
@@ -489,6 +498,7 @@ function MonthCard({ plan, planLoading, today }: Props & { today: string }) {
                     invoice={invoices.edges[0].node}
                     plan={plan}
                     today={today}
+                    alertCents={alertCents}
                 />
             </ErrorBoundary>
         );
