@@ -47,12 +47,10 @@ const MONOSPACE_FONT = [
 const ChoiceDetail = ({ choice }: { choice: DataPlaneChoice }) =>
     choice.detail ? (
         <Typography
-            component="span"
+            variant="caption"
             sx={{
                 display: 'block',
                 fontFamily: MONOSPACE_FONT,
-                fontSize: 12,
-                lineHeight: 1.35,
                 whiteSpace: 'nowrap',
             }}
         >
@@ -91,10 +89,7 @@ const GroupHeader = ({
         sx={{
             pt: 1.5,
             pb: 0.5,
-            lineHeight: 1.4,
-            fontSize: 13,
-            fontWeight: 600,
-            letterSpacing: '0.01em',
+            typography: 'subtitle2',
             color: 'text.muted',
             borderTop: divider ? 1 : 0,
             borderColor: 'divider',
@@ -200,12 +195,7 @@ export const DataPlanePicker = ({
                     >
                         <ChoiceIcons choice={choice} />
                         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                            <Typography
-                                noWrap
-                                sx={{ fontSize: 15, lineHeight: 1.35 }}
-                            >
-                                {choice.label}
-                            </Typography>
+                            <Typography noWrap>{choice.label}</Typography>
                             <ChoiceDetail choice={choice} />
                             <ProviderName label={group.label} />
                         </Box>
