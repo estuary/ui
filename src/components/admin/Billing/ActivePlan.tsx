@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { BillingPlan } from 'src/api/gql/billing';
 import type { UseQueryExecute } from 'urql';
 
@@ -126,9 +127,20 @@ export function useBillingPlan(tenant: string) {
     };
 }
 
-type Props = ReturnType<typeof useBillingPlan> & { onAdd?: () => void };
+type Props = ReturnType<typeof useBillingPlan> & {
+    onAdd?: () => void;
+    children?: ReactNode;
+};
 
-function PlanCard({ plan, summary, refreshing, loading, retry, onAdd }: Props) {
+function PlanCard({
+    plan,
+    summary,
+    refreshing,
+    loading,
+    retry,
+    onAdd,
+    children,
+}: Props) {
     const { ref } = useLeaf('Add Payment Method');
     if (refreshing) {
         return (
@@ -237,6 +249,7 @@ function PlanCard({ plan, summary, refreshing, loading, retry, onAdd }: Props) {
                     </Typography>
                 </Box>
             ) : null}
+            {children}
         </CardWrapper>
     );
 }

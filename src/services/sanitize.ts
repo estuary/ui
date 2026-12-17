@@ -19,6 +19,7 @@ const isMaskedKey = (key: string) => {
     return (
         normalized.endsWith('token') ||
         normalized.endsWith('secret') ||
+        normalized.endsWith('couponcode') ||
         normalized.includes('password')
     );
 };

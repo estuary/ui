@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { BillingPlan } from 'src/api/gql/billing';
 import type {
     CapabilityBundle,
+    RedeemCouponMutation,
     TenantBillingPlanQuery,
 } from 'src/gql-types/graphql';
 
@@ -23,6 +24,7 @@ import AdminBilling from 'src/components/admin/Billing';
 import ContentProvider from 'src/context/Content';
 import { UrqlConfigProvider } from 'src/context/URQL';
 import * as pageVisibility from 'src/hooks/usePageVisibility';
+import { sanitizeRecordedValue } from 'src/services/sanitize';
 import { useTenantStore } from 'src/stores/Tenant';
 import {
     billing,
@@ -462,6 +464,7 @@ test.each([
         /There was an error loading your billing information/
     );
     expect(screen.queryByText('Invoices')).toBeNull();
+    expect(screen.queryByText('Have a coupon code?')).toBeNull();
 });
 
 test('reads no billing data until access loads', async () => {
@@ -716,6 +719,157 @@ test('opens the same contact-first Add flow from Plan and Payment on a trial', a
     expect(operations).not.toContain('CreateBillingSetupIntent acme/');
 });
 
+const creditQuery = (creditBalance: number) =>
+    methodsQuery({ ...billing(), creditBalance });
+const planRegion = () => within(screen.getByRole('region', { name: 'Plan' }));
+const couponCode = () => screen.getByLabelText<HTMLInputElement>('Coupon code');
+const openRedeem = async () =>
+    fireEvent.click(
+        await screen.findByRole('button', { name: 'Redeem coupon' })
+    );
+const redeemCode = (code: string) => {
+    fireEvent.change(couponCode(), { target: { value: code } });
+    fireEvent.submit(couponCode());
+};
+const redeemed = (creditBalance: number) =>
+    HttpResponse.json<{ data: RedeemCouponMutation }>({
+        data: {
+            redeemCoupon: {
+                __typename: 'RedeemCouponPayload',
+                creditBalance,
+            },
+        },
+    });
+
+test.each([
+    ['an editor without credit', 0, 'Have a coupon code?', true],
+    ['an editor with credit', 150000, 'Available credit', true],
+    ['a viewer with credit', 150000, 'Available credit', false],
+    ['a viewer without credit', 0, undefined, false],
+])('shows the credit row for %s', async (who, credit, row, canRedeem) => {
+    if (who.startsWith('a viewer')) grant({ 'acme/': ['ViewBilling'] });
+    server.use(creditQuery(credit));
+    render(<AdminBilling />, { wrapper });
+    await screen.findByText('Billing contact');
+
+    const label = planRegion().queryByText(/coupon code\?|Available credit/);
+    expect(label?.textContent).toBe(row);
+    expect(planRegion().queryByText('$1,500.00') !== null).toBe(credit > 0);
+    expect(
+        planRegion().queryByRole('button', { name: 'Redeem coupon' }) !== null
+    ).toBe(canRedeem);
+});
+
+test('redeems a code once, updates the balance and never exposes the code', async () => {
+    const user = userEvent.setup();
+    const code = 'ACME-SAMPLE-CODE';
+    const requests: { variables: Record<string, string> }[] = [];
+    const logs = (['log', 'warn', 'error'] as const).map((level) =>
+        vi.spyOn(console, level)
+    );
+    server.use(
+        creditQuery(150000),
+        billingGraphql.mutation('RedeemCoupon', (request) => {
+            requests.push({ variables: request.variables });
+            return redeemed(350000);
+        })
+    );
+    render(<AdminBilling />, { wrapper });
+    await openRedeem();
+
+    expect(document.activeElement).toBe(couponCode());
+    expect(couponCode().hasAttribute('data-private')).toBe(true);
+    expect(couponCode().classList.contains('ph-no-capture')).toBe(true);
+    expect(couponCode().getAttribute('autocomplete')).toBe('off');
+    expect(couponCode().getAttribute('spellcheck')).toBe('false');
+
+    await user.keyboard(` ${code} {Enter}`);
+    await screen.findByText('$3,500.00');
+    expect(screen.queryByLabelText('Coupon code')).toBeNull();
+    expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Redeem coupon' })
+    );
+    expect(
+        operations.filter((name) =>
+            name.startsWith('TenantBillingPaymentMethods')
+        )
+    ).toHaveLength(1);
+
+    expect(requests.map(({ variables }) => Object.values(variables))).toEqual([
+        ['acme/', code],
+    ]);
+    // What LogRocket, semantic tracking and the console would record.
+    const recorded = [
+        sanitizeRecordedValue(requests),
+        track.mock.calls,
+        logs.map((log) => log.mock.calls),
+    ];
+    expect(JSON.stringify(recorded)).not.toContain(code);
+});
+
+test('keeps a rejected code to correct, and skips the request for an empty one', async () => {
+    const invalid = "This code isn't valid or has already been used.";
+    let message = invalid;
+    server.use(
+        billingGraphql.mutation('RedeemCoupon', () =>
+            HttpResponse.json({ data: null, errors: [{ message }] })
+        )
+    );
+    render(<AdminBilling />, { wrapper });
+    await openRedeem();
+
+    redeemCode('  ');
+    await screen.findByText('Enter a code.');
+    expect(operations).not.toContain('RedeemCoupon acme/');
+
+    redeemCode('acme-typo');
+    await screen.findByText(invalid);
+    expect(couponCode().value).toBe('acme-typo');
+
+    message = 'internal details';
+    redeemCode('acme-typo');
+    await screen.findByText('Unable to redeem the code. Please try again.');
+    expect(screen.queryByText(message)).toBeNull();
+
+    fireEvent.keyDown(couponCode(), { key: 'Escape' });
+    expectInPlan('Have a coupon code?');
+    expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Redeem coupon' })
+    );
+});
+
+test('sends a double submit once and credits only the tenant that redeemed', async () => {
+    const response = Promise.withResolvers<void>();
+    server.use(
+        billingGraphql.mutation('RedeemCoupon', async () => {
+            await response.promise;
+            return redeemed(200000);
+        })
+    );
+    render(<AdminBilling />, { wrapper });
+    await openRedeem();
+    redeemCode('acme-sample');
+    fireEvent.submit(couponCode());
+    expect(screen.getByRole('button', { name: 'Redeeming…' })).toHaveProperty(
+        'disabled',
+        true
+    );
+    await waitFor(() => expect(operations).toContain('RedeemCoupon acme/'));
+
+    const select = (selectedTenant: string) =>
+        act(() => useTenantStore.setState({ selectedTenant }));
+    select('other/');
+    await screen.findByText('Have a coupon code?');
+    await act(async () => response.resolve());
+    // Returning reads the cache, which holds the result for acme/ alone.
+    expect(screen.queryByText('$2,000.00')).toBeNull();
+    select('acme/');
+    await screen.findByText('$2,000.00');
+    expect(
+        operations.filter((name) => name.startsWith('RedeemCoupon'))
+    ).toEqual(['RedeemCoupon acme/']);
+});
+
 test.each(['view only', 'invoice', 'saved method', 'unavailable contact'])(
     'omits the trial shortcut for %s',
     async (state) => {
@@ -755,6 +909,7 @@ test('skips the payment section and setup entirely for internal tenants', async 
     render(<AdminBilling showAddPayment />, { wrapper });
     await screen.findByRole('heading', { name: 'Internal' });
     expect(screen.queryByRole('region', { name: 'Payment' })).toBeNull();
+    expect(screen.queryByText('Have a coupon code?')).toBeNull();
     expect(operations).not.toContain('TenantBillingContact acme/');
     expect(operations).not.toContain('TenantBillingPaymentMethods acme/');
     expect(operations).not.toContain('CreateBillingSetupIntent acme/');

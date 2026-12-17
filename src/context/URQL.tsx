@@ -2,8 +2,10 @@ import type { Cache } from '@urql/exchange-graphcache';
 import type {
     DeleteBillingPaymentMethodMutation,
     QueryRoot,
+    RedeemCouponMutation,
     SetBillingContactMutation,
     SetBillingPaymentMethodMutation,
+    TenantBillingPaymentMethodsQuery,
 } from 'src/gql-types/graphql';
 import type { BaseComponentProps } from 'src/types';
 
@@ -33,7 +35,9 @@ function invalidateQuery(
 function updateBillingPaymentMethods(
     cache: Cache,
     tenant: string,
-    billing: SetBillingPaymentMethodMutation['setBillingPaymentMethod']
+    changes: Partial<
+        NonNullable<TenantBillingPaymentMethodsQuery['tenant']>['billing']
+    >
 ) {
     cache.updateQuery(
         {
@@ -46,12 +50,7 @@ function updateBillingPaymentMethods(
                       ...data,
                       tenant: {
                           ...data.tenant,
-                          billing: {
-                              ...data.tenant.billing,
-                              primaryPaymentMethod:
-                                  billing.primaryPaymentMethod,
-                              paymentMethods: billing.paymentMethods,
-                          },
+                          billing: { ...data.tenant.billing, ...changes },
                       },
                   }
                 : data
@@ -170,6 +169,7 @@ export function UrqlConfigProvider({ children }: BaseComponentProps) {
                         CardPaymentMethodDetails: (_data) => null,
                         UsBankAccountPaymentMethodDetails: (_data) => null,
                         BillingPaymentMethodPayload: (_data) => null,
+                        RedeemCouponPayload: (_data) => null,
                         CreateBillingSetupIntentPayload: (_data) => null,
                         BillingContact: (_data) => null,
                         BillingAddress: (_data) => null,
@@ -182,20 +182,34 @@ export function UrqlConfigProvider({ children }: BaseComponentProps) {
                     updates: {
                         Mutation: {
                             setBillingPaymentMethod(result, args, cache) {
+                                const { primaryPaymentMethod, paymentMethods } =
+                                    (result as SetBillingPaymentMethodMutation)
+                                        .setBillingPaymentMethod;
                                 updateBillingPaymentMethods(
                                     cache,
                                     args.tenant as string,
-                                    (result as SetBillingPaymentMethodMutation)
-                                        .setBillingPaymentMethod
+                                    { primaryPaymentMethod, paymentMethods }
                                 );
                             },
                             deleteBillingPaymentMethod(result, args, cache) {
+                                const { primaryPaymentMethod, paymentMethods } =
+                                    (
+                                        result as DeleteBillingPaymentMethodMutation
+                                    ).deleteBillingPaymentMethod;
                                 updateBillingPaymentMethods(
                                     cache,
                                     args.tenant as string,
-                                    (
-                                        result as DeleteBillingPaymentMethodMutation
-                                    ).deleteBillingPaymentMethod
+                                    { primaryPaymentMethod, paymentMethods }
+                                );
+                            },
+                            redeemCoupon(result, args, cache) {
+                                const { creditBalance } = (
+                                    result as RedeemCouponMutation
+                                ).redeemCoupon;
+                                updateBillingPaymentMethods(
+                                    cache,
+                                    args.tenant as string,
+                                    { creditBalance }
                                 );
                             },
                             setBillingContact(result, args, cache) {
