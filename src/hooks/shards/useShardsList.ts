@@ -18,6 +18,13 @@ type CacheKey = [string, TaskAuthorizationResponse[]];
 const INTERVAL = 30000;
 const MAX_FAILURES = 3;
 
+// `${entity_type}/${catalog_name}/${pub_id}/` → catalog_name
+const catalogNameOfShardIdPrefix = (shardIdPrefix: string) =>
+    shardIdPrefix.slice(
+        shardIdPrefix.indexOf('/') + 1,
+        shardIdPrefix.lastIndexOf('/', shardIdPrefix.length - 2)
+    );
+
 const useShardsList = (catalogNames: string[]) => {
     const session = useUserStore((state) => state.session);
     const { data: taskAuthorizationData } = useTaskAuthorization(catalogNames);
@@ -47,17 +54,20 @@ const useShardsList = (catalogNames: string[]) => {
         }
 
         const shardPromises = targetCatalogNames.map(async (name) => {
-            const reactorAuthorization = taskAuthorizations
-                .filter((authorization) =>
-                    authorization.shardIdPrefix.includes(name)
-                )
-                .map((authorization) => ({
+            // Match the name exactly, as it can be a prefix of another task's
+            const authorization = taskAuthorizations.find(
+                ({ shardIdPrefix }) =>
+                    catalogNameOfShardIdPrefix(shardIdPrefix) === name
+            );
+
+            return fetchShardList(
+                name,
+                session,
+                authorization && {
                     address: authorization.reactorAddress,
                     token: authorization.reactorToken,
-                }))
-                .at(0);
-
-            return fetchShardList(name, session, reactorAuthorization);
+                }
+            );
         });
 
         // We have no clue if those worked so assume everything failed until proven otherwise
