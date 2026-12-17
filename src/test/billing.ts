@@ -60,6 +60,7 @@ export const billing = (
 ) =>
     ({
         __typename: 'TenantBilling' as const,
+        creditBalance: 0,
         paymentMethods: methods,
         primaryPaymentMethod:
             methods.find((method) => method.id === primaryId) ?? null,

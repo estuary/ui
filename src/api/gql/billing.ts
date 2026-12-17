@@ -70,6 +70,7 @@ export const TENANT_BILLING_PAYMENT_METHODS_QUERY = graphql(`
     query TenantBillingPaymentMethods($tenant: String!) {
         tenant(name: $tenant) {
             billing {
+                creditBalance
                 primaryPaymentMethod {
                     ...BillingPaymentMethodFields
                 }
@@ -123,6 +124,16 @@ export const DELETE_BILLING_PAYMENT_METHOD = graphql(`
             paymentMethods {
                 ...BillingPaymentMethodFields
             }
+        }
+    }
+`);
+
+// LogRocket records requests. `sanitizeRecordedValue` masks `couponCode`, but
+// not a variable named `code`.
+export const REDEEM_COUPON = graphql(`
+    mutation RedeemCoupon($tenant: String!, $couponCode: Sensitive!) {
+        redeemCoupon(tenant: $tenant, code: $couponCode) {
+            creditBalance
         }
     }
 `);
