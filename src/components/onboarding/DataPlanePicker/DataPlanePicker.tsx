@@ -1,4 +1,3 @@
-import type { Theme } from '@mui/material';
 import type { Ref } from 'react';
 import type {
     DataPlaneChoice,
@@ -34,10 +33,6 @@ interface DataPlanePickerProps {
     name?: string;
     onBlur?: () => void;
 }
-
-// `text.secondary` is navy in light mode.
-const mutedText = (theme: Theme) =>
-    theme.palette.grey[theme.palette.mode === 'light' ? 700 : 500];
 
 // Bare `monospace` renders as Courier in Chrome on macOS.
 const MONOSPACE_FONT = [
@@ -100,7 +95,7 @@ const GroupHeader = ({
             fontSize: 13,
             fontWeight: 600,
             letterSpacing: '0.01em',
-            color: mutedText,
+            color: 'text.muted',
             borderTop: divider ? 1 : 0,
             borderColor: 'divider',
         }}
@@ -157,7 +152,7 @@ export const DataPlanePicker = ({
                     <Typography
                         component="span"
                         variant="inherit"
-                        sx={{ color: mutedText }}
+                        sx={{ color: 'text.muted' }}
                     >
                         {loading
                             ? 'Loading data planes…'
