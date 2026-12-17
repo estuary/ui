@@ -1,4 +1,4 @@
-import type { MaterializationQueryWithStats } from 'src/api/liveSpecsExt';
+import type { MaterializationQuery } from 'src/api/liveSpecsExt';
 import type { TableStats } from 'src/hooks/catalogStats/useTableStats';
 import type { ShardEntityTypes } from 'src/stores/ShardDetail/types';
 
@@ -21,14 +21,14 @@ import { SelectTableStoreNames } from 'src/stores/names';
 const MATERIALIZATION_STATUS_TYPES: ShardEntityTypes[] = ['materialization'];
 
 interface RowsProps {
-    data: MaterializationQueryWithStats[];
+    data: MaterializationQuery[];
     showEntityStatus: boolean;
 }
 
 interface RowProps {
     stats?: TableStats;
     statsFailed?: boolean;
-    row: MaterializationQueryWithStats;
+    row: MaterializationQuery;
     setRow: any;
     isSelected: boolean;
     showEntityStatus: boolean;

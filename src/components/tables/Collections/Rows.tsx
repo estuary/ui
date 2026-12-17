@@ -1,4 +1,4 @@
-import type { CollectionQueryWithStats } from 'src/api/liveSpecsExt';
+import type { CollectionQuery } from 'src/api/liveSpecsExt';
 import type { TableStats } from 'src/hooks/catalogStats/useTableStats';
 import type { ShardEntityTypes } from 'src/stores/ShardDetail/types';
 
@@ -23,7 +23,7 @@ const COLLECTION_STATUS_TYPES: ShardEntityTypes[] = [
 
 interface RowProps {
     isSelected: boolean;
-    row: CollectionQueryWithStats;
+    row: CollectionQuery;
     setRow: any;
     showEntityStatus: boolean;
     stats?: TableStats;
@@ -31,7 +31,7 @@ interface RowProps {
 }
 
 interface RowsProps {
-    data: CollectionQueryWithStats[];
+    data: CollectionQuery[];
     showEntityStatus: boolean;
 }
 

@@ -1,5 +1,5 @@
 import type { Columns } from 'react-csv-downloader/dist/esm/lib/csv';
-import type { CollectionQueryWithStats } from 'src/api/liveSpecsExt';
+import type { CaptureQuery } from 'src/api/liveSpecsExt';
 
 import { useCallback, useMemo } from 'react';
 
@@ -10,7 +10,7 @@ import useExportColumns from 'src/components/tables/useExportColumns';
 import { SelectTableStoreNames } from 'src/stores/names';
 import { hasLength } from 'src/utils/misc-utils';
 
-function useCaptureExport(data: CollectionQueryWithStats[]) {
+function useCaptureExport(data: CaptureQuery[]) {
     const exportColumns = useExportColumns();
 
     const { stats } = useRowsWithStatsState(

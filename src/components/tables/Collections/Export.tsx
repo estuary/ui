@@ -1,10 +1,10 @@
-import type { CollectionQueryWithStats } from 'src/api/liveSpecsExt';
+import type { CollectionQuery } from 'src/api/liveSpecsExt';
 
 import useCollectionExport from 'src/components/tables/Collections/useCollectionExport';
 import ExportButton from 'src/components/tables/shared/ExportButton';
 
 interface Props {
-    data: CollectionQueryWithStats[];
+    data: CollectionQuery[];
 }
 
 function CollectionExportButton({ data }: Props) {

@@ -53,16 +53,13 @@ export interface CaptureQuery extends LiveSpecsExtBaseQuery {
 interface CaptureQueryWithSpec extends CaptureQuery {
     spec: any;
 }
-export type CaptureQueryWithStats = CaptureQuery;
-interface MaterializationQuery extends LiveSpecsExtBaseQuery {
+export interface MaterializationQuery extends LiveSpecsExtBaseQuery {
     reads_from: string[];
 }
 interface MaterializationQueryWithSpec extends MaterializationQuery {
     spec: any;
 }
-export type MaterializationQueryWithStats = MaterializationQuery;
-type CollectionQuery = LiveSpecsExtBaseQuery;
-export type CollectionQueryWithStats = CollectionQuery;
+export type CollectionQuery = LiveSpecsExtBaseQuery;
 
 const captureColumns = commonColumns.concat(['writes_to']).join(',');
 const captureColumnsWithSpec = captureColumns.concat(',spec');

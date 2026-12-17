@@ -1,7 +1,7 @@
 import type {
-    CaptureQueryWithStats,
-    CollectionQueryWithStats,
-    MaterializationQueryWithStats,
+    CaptureQuery,
+    CollectionQuery,
+    MaterializationQuery,
 } from 'src/api/liveSpecsExt';
 import type { SelectTableStoreNames } from 'src/stores/names';
 import type { SelectableTableStore } from 'src/stores/Tables/Store';
@@ -13,10 +13,7 @@ import { useZustandStore } from 'src/context/Zustand/provider';
 import useShardHydration from 'src/hooks/shards/useShardHydration';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
 
-type Data =
-    | CaptureQueryWithStats[]
-    | MaterializationQueryWithStats[]
-    | CollectionQueryWithStats[];
+type Data = CaptureQuery[] | MaterializationQuery[] | CollectionQuery[];
 
 function useRowsWithStatsState(
     selectTableStoreName: SelectTableStoreNames,
