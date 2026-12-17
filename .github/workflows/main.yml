@@ -19,10 +19,10 @@ jobs:
               uses: styfle/cancel-workflow-action@0.12.1
 
             - name: Checkout
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
 
             - name: Setup Node
-              uses: actions/setup-node@v6
+              uses: actions/setup-node@v6.5.0
               with:
                   node-version-file: '.nvmrc'
                   cache: 'npm'
@@ -41,10 +41,10 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
 
             - name: Setup Node
-              uses: actions/setup-node@v6
+              uses: actions/setup-node@v6.5.0
               with:
                   node-version-file: '.nvmrc'
                   cache: 'npm'
@@ -65,10 +65,10 @@ jobs:
               uses: styfle/cancel-workflow-action@0.12.1
 
             - name: Checkout
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
 
             - name: Setup Node
-              uses: actions/setup-node@v6
+              uses: actions/setup-node@v6.5.0
               with:
                   node-version-file: '.nvmrc'
                   cache: 'npm'
@@ -112,10 +112,10 @@ jobs:
               uses: styfle/cancel-workflow-action@0.12.1
 
             - name: Checkout
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
 
             - name: Setup Node
-              uses: actions/setup-node@v6
+              uses: actions/setup-node@v6.5.0
               with:
                   node-version-file: '.nvmrc'
                   cache: 'npm'
@@ -129,14 +129,14 @@ jobs:
 
             # This was generated via `setup-workload-ident.sh` in the ops repo.
             - name: Set up Google Cloud SDK
-              uses: google-github-actions/auth@v2
+              uses: google-github-actions/auth@v2.1.13
               with:
                   service_account: cd-github-ui@estuary-control.iam.gserviceaccount.com
                   workload_identity_provider: projects/1084703453822/locations/global/workloadIdentityPools/github-actions/providers/github-actions-provider
 
             # Based on https://github.com/google-github-actions/example-workflows/blob/main/workflows/deploy-cloudrun/cloudrun-source.yml
             - name: Update Dashboard Deployment
-              uses: 'google-github-actions/deploy-cloudrun@v2'
+              uses: 'google-github-actions/deploy-cloudrun@v2.7.6'
               with:
                   service: 'dashboard'
                   project_id: 'estuary-control'
