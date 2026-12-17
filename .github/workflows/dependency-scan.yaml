@@ -25,7 +25,7 @@ jobs:
     name: Dependency Scan
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5.1.0
+      - uses: actions/checkout@v7.0.1
 
       - name: Install Trivy
         uses: aquasecurity/setup-trivy@v0.3.1
