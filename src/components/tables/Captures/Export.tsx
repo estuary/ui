@@ -1,10 +1,10 @@
-import type { CaptureQueryWithStats } from 'src/api/liveSpecsExt';
+import type { CaptureQuery } from 'src/api/liveSpecsExt';
 
 import useCaptureExport from 'src/components/tables/Captures/useCaptureExport';
 import ExportButton from 'src/components/tables/shared/ExportButton';
 
 interface Props {
-    data: CaptureQueryWithStats[];
+    data: CaptureQuery[];
 }
 
 function CaptureExportButton({ data }: Props) {

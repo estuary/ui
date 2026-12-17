@@ -1,22 +1,4 @@
-import type { PostgrestResponse } from '@supabase/postgrest-js';
-import type { CatalogStats } from 'src/types';
-
-import { UTCDate } from '@date-fns/utc';
-import {
-    isSaturday,
-    isSunday,
-    nextSaturday,
-    parseISO,
-    previousSunday,
-    subDays,
-    subMonths,
-    subWeeks,
-} from 'date-fns';
-import pLimit from 'p-limit';
-
-import { TABLES } from 'src/services/supabase';
-import { supabaseClient } from 'src/services/supabaseClient';
-import { CHUNK_SIZE } from 'src/utils/misc-utils';
+import type { CatalogStatsBy } from 'src/gql-types/graphql';
 
 export type StatsFilter =
     | 'today'
@@ -27,150 +9,67 @@ export type StatsFilter =
     | 'thisMonth'
     | 'allTime';
 
-const BASE_QUERY = `
-    catalog_name,
-    grain,
-    ts
-`;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-const DEFAULT_COLS = [
-    'bytes_written_by_me',
-    'docs_written_by_me',
-    'bytes_read_by_me',
-    'docs_read_by_me',
-    'bytes_written_to_me',
-    'docs_written_to_me',
-    'bytes_read_from_me',
-    'docs_read_from_me',
-];
-const DEFAULT_QUERY = `${BASE_QUERY},${DEFAULT_COLS.join(',')}`;
+// Precedes all stored stats, so an `allTime` window covers every month
+const ALL_TIME_START = Date.UTC(2020, 0, 1);
 
-const hourlyGrain = 'hourly';
-const dailyGrain = 'daily';
-const monthlyGrain = 'monthly';
-type Grains = typeof hourlyGrain | typeof dailyGrain | typeof monthlyGrain;
-type AllowedDates = Date | string | number;
-
-// Make sure that this matched the derivation closely
+// The `catalogStats` window for a stats filter. Stats are bucketed by UTC day
+// and month, so every filter follows the UTC calendar:
 //      Function : grainsFromTS
 //      Source : https://github.com/estuary/flow/blob/master/ops-catalog/catalog-stats.ts
-// TODO (typing)
-const convertToUTC = (
-    date: AllowedDates,
-    grain: Grains,
-    skipConversion?: boolean
-): any => {
-    const isoUTC = new UTCDate(
-        typeof date === 'string' ? parseISO(date) : date
+export function toTableStatsBy(
+    names: string[],
+    filter: StatsFilter
+): CatalogStatsBy {
+    const now = new Date();
+    const today = Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate()
     );
 
-    isoUTC.setUTCMilliseconds(0);
-    isoUTC.setUTCSeconds(0);
-    isoUTC.setUTCMinutes(0);
+    // TODO (locale) allow users to have proper locale settings used for start and end of weeks
+    // Weeks run Sunday through Saturday.
+    const week = today - now.getUTCDay() * DAY_MS;
 
-    if (grain === dailyGrain) {
-        isoUTC.setUTCHours(0);
+    // `Date.UTC` carries a month before January or after December into the
+    // adjoining year.
+    const month = (offset: number) =>
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1);
+
+    switch (filter) {
+        case 'today':
+            return toWindow(names, 'DAILY', today, today + DAY_MS);
+        case 'yesterday':
+            return toWindow(names, 'DAILY', today - DAY_MS, today);
+
+        case 'thisWeek':
+            return toWindow(names, 'DAILY', week, week + 7 * DAY_MS);
+        case 'lastWeek':
+            return toWindow(names, 'DAILY', week - 7 * DAY_MS, week);
+
+        case 'thisMonth':
+            return toWindow(names, 'MONTHLY', month(0), month(1));
+        case 'lastMonth':
+            return toWindow(names, 'MONTHLY', month(-1), month(0));
+
+        case 'allTime':
+            return toWindow(names, 'MONTHLY', ALL_TIME_START, month(1));
     }
+}
 
-    if (grain === monthlyGrain) {
-        isoUTC.setUTCHours(0);
-        isoUTC.setUTCDate(1);
-    }
-
-    return skipConversion ? isoUTC : isoUTC.toISOString();
-};
-
-// TODO (stats) add support for which stats columns each entity wants
-//  Right now all tables run the same query even though they only need
-//  2 - 4 columns. However, not a huge deal perf wise because the other cols
-//  are all 0.
-const getStatsByName = async (names: string[], filter?: StatsFilter) => {
-    const limiter = pLimit(3);
-    const promises: Array<Promise<PostgrestResponse<CatalogStats>>> = [];
-    let index = 0;
-
-    // TODO (retry) promise generator
-    const promiseGenerator = (idx: number) => {
-        let queryBuilder = supabaseClient
-            .from(TABLES.CATALOG_STATS)
-            .select(DEFAULT_QUERY)
-            .in('catalog_name', names.slice(idx, idx + CHUNK_SIZE))
-            .order('catalog_name');
-
-        const today = new Date();
-
-        // TODO (locale) allow users to have proper locale settings used for start and end of weeks
-        // startOf/endOf functions can give some odd results so just forcing exactly
-        //  what days we want to say are the start and end of a week based on the
-        //  current day.
-        const weekStart = isSunday(today) ? today : previousSunday(today);
-        const weekEnd = isSaturday(today) ? today : nextSaturday(today);
-
-        switch (filter) {
-            // Day Range
-            case 'today':
-                queryBuilder = queryBuilder
-                    .eq('ts', convertToUTC(today, dailyGrain))
-                    .eq('grain', dailyGrain);
-                break;
-            case 'yesterday':
-                queryBuilder = queryBuilder
-                    .eq('ts', convertToUTC(subDays(today, 1), dailyGrain))
-                    .eq('grain', dailyGrain);
-                break;
-
-            // Week Range
-            case 'thisWeek':
-                queryBuilder = queryBuilder
-                    .gte('ts', convertToUTC(weekStart, dailyGrain))
-                    .lte('ts', convertToUTC(weekEnd, dailyGrain))
-                    .eq('grain', dailyGrain);
-                break;
-            case 'lastWeek':
-                queryBuilder = queryBuilder
-                    .gte('ts', convertToUTC(subWeeks(weekStart, 1), dailyGrain))
-                    .lte('ts', convertToUTC(subWeeks(weekEnd, 1), dailyGrain))
-                    .eq('grain', dailyGrain);
-                break;
-
-            // Month Range
-            case 'thisMonth':
-                queryBuilder = queryBuilder
-                    .eq('ts', convertToUTC(today, monthlyGrain))
-                    .eq('grain', monthlyGrain);
-
-                break;
-            case 'lastMonth':
-                queryBuilder = queryBuilder
-                    .eq('ts', convertToUTC(subMonths(today, 1), monthlyGrain))
-                    .eq('grain', monthlyGrain);
-                break;
-
-            case 'allTime':
-                queryBuilder = queryBuilder.eq('grain', monthlyGrain);
-                break;
-
-            default:
-                throw new Error('Unsupported filter used in Stats Query');
-        }
-
-        return queryBuilder.returns<CatalogStats[]>();
+// `start` is inclusive and `end` is exclusive, both in milliseconds
+function toWindow(
+    names: string[],
+    grain: 'DAILY' | 'MONTHLY',
+    start: number,
+    end: number
+): CatalogStatsBy {
+    return {
+        names,
+        grain,
+        start: new Date(start).toISOString(),
+        end: new Date(end).toISOString(),
     };
-
-    // This could probably be written in a fancy functional-programming way with
-    // clever calls to concat and map and slice and stuff,
-    // but I want it to be dead obvious what's happening here.
-    while (index < names.length) {
-        // Have to do this to capture `index` correctly
-        const prom = promiseGenerator(index);
-        promises.push(limiter(() => prom));
-
-        index = index + CHUNK_SIZE;
-    }
-
-    const response = await Promise.all(promises);
-    const errors = response.filter((r) => r.error);
-    return errors[0] ?? { data: response.flatMap((r) => r.data) };
-};
-
-export { getStatsByName };
+}
