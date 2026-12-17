@@ -9,10 +9,10 @@ workflows:
     '.github/workflows/health.yml':
         - 'actions/checkout@v4.4.0'
         - 'actions/github-script@v7.1.0'
-        - 'actions/setup-node@v6.5.0'
+        - 'actions/setup-node@v7.2.0'
     '.github/workflows/main.yml':
         - 'actions/checkout@v4.4.0'
-        - 'actions/setup-node@v6.5.0'
+        - 'actions/setup-node@v7.2.0'
         - 'google-github-actions/auth@v2.1.13'
         - 'google-github-actions/deploy-cloudrun@v2.7.6'
         - 'styfle/cancel-workflow-action@0.12.1'
@@ -44,9 +44,9 @@ dependencies:
         commit: 'sha1-f28e40c7f34bde8b3046d885e986cb6290c5673b'
         owner_id: 44036562
         repo_id: 205262760
-    'actions/setup-node@v6.5.0':
-        ref: 'v6.5.0'
-        commit: 'sha1-249970729cb0ef3589644e2896645e5dc5ba9c38'
+    'actions/setup-node@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
     'aquasecurity/setup-trivy@v0.3.1':
