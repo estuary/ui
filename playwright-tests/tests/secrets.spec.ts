@@ -56,11 +56,6 @@ const getDraftedPointers = async (nameSegment: string) => {
 const setUpPage = async (browser: any) => {
     const page: Page = await browser.newPage();
 
-    // New tasks use secrets only when the flow is enabled
-    await page.context().addInitScript(() => {
-        window.localStorage.setItem('estuary.secrets-flow', 'true');
-    });
-
     const { email, tenant } = await defaultPageSetup(page, test, USERS.secrets);
     await raiseTaskQuota(tenant);
 
@@ -123,6 +118,28 @@ const clearSecret = async (page: Page, field: Locator) =>
 const expectSops = (config: any, spec: any) => {
     expect(config.sops).toBeDefined();
     expect(spec.secrets).toBeUndefined();
+};
+
+// Encrypts `config` as the UI does for a task on sops, with the local
+// config-encryption service
+const encryptConfig = async (image: string, config: object) => {
+    const [{ schema }] = await query<{ schema: object }>(
+        `select t.endpoint_spec_schema as schema
+        from connector_tags t join connectors c on c.id = t.connector_id
+        where c.image_name || t.image_tag = $1`,
+        [image]
+    );
+    const response = await fetch(
+        process.env.ENCRYPTION_URL ?? 'http://localhost:8765/v1/encrypt-config',
+        {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ config, schema }),
+        }
+    );
+    expect(response.ok).toBe(true);
+
+    return response.json();
 };
 
 // A capture's draft is written before its discover, which may then fail
@@ -632,7 +649,7 @@ test.describe.serial('Secrets: editing a task with a stored secret', () => {
     });
 });
 
-// Tasks that keep their secrets sealed with sops though the flow is enabled:
+// Tasks that keep their secrets sealed with sops:
 // each drafts a sops encrypted config with no `secrets` stanza, and its secret
 // fields aren't the secrets flow's. (No local connector uses OAuth.)
 test.describe.serial('Secrets: tasks that stay on sops', () => {
@@ -943,51 +960,45 @@ test.describe.serial('Secrets: editing a materialization on sops', () => {
     test.beforeAll(async ({ browser }) => {
         ({ page, email, tenant } = await setUpPage(browser));
         catalogName = `${tenant}/${uuid}/materialize-postgres`;
+
+        // The UI creates new tasks using first-class secrets, so this publishes
+        // a task using sops directly so we can test that editing a sops tasks migrates
+        // it to secrets automatically.
+        const collection = await ensureSourceCollection(page, tenant);
+        const image = 'ghcr.io/estuary/materialize-postgres:dev';
+        const config = await encryptConfig(image, {
+            address: process.env.postgres_path,
+            user: process.env.postgres_user,
+            database: process.env.postgres_db,
+            credentials: {
+                auth_type: 'UserPassword',
+                password: process.env.postgres_pass,
+            },
+        });
+        await publishDraftSpecs(
+            email,
+            [
+                {
+                    catalogName,
+                    spec: {
+                        endpoint: { connector: { image, config } },
+                        bindings: [
+                            {
+                                resource: { table: `events_${uuid}` },
+                                source: collection,
+                            },
+                        ],
+                    },
+                    specType: 'materialization',
+                    expectPubId: NEW_TASK_PUB_ID,
+                },
+            ],
+            'playwright sops materialization'
+        );
     });
 
     test.afterAll(async () => {
         await deleteLiveSpecs(email, `${tenant}/${uuid}`);
-    });
-
-    test('publishes on sops with the flow off', async () => {
-        const collection = await ensureSourceCollection(page, tenant);
-
-        // The flag is remembered until the next page load, which turns it on
-        await page.goto(
-            'http://localhost:3000/materializations/create?secrets=false'
-        );
-        await page
-            .getByRole('button', { name: /PostgreSQL/ })
-            .first()
-            .click();
-        await page
-            .getByRole('textbox', { name: 'Name', exact: true })
-            .fill(uuid);
-        // Waits for each field to commit, as filling them back to back left
-        // one empty by Next
-        const fields: [string, string][] = [
-            ['Address', process.env.postgres_path!],
-            ['User', process.env.postgres_user!],
-            ['Database', process.env.postgres_db!],
-            ['Password', process.env.postgres_pass!],
-        ];
-        for (const [label, value] of fields) {
-            await page
-                .getByRole('textbox', { name: label, exact: true })
-                .fill(value);
-            await waitForCommit(page);
-        }
-        await addCollection(page, collection);
-        await confirmDestinationLayout(page);
-        await page
-            .getByRole('textbox', { name: 'Table', exact: true })
-            .fill(`events_${uuid}`);
-        await waitForCommit(page);
-        await clickNext(page);
-        await publish(page, catalogName);
-
-        const { spec } = (await getLiveTask(catalogName))!;
-        expectSops(spec.endpoint.connector.config, spec);
     });
 
     test('an edit stores its secrets in the stanza when on runtime v2', async () => {

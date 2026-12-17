@@ -87,6 +87,13 @@ export type AbandonStatus = {
 export type ActivationStatus = {
   __typename?: 'ActivationStatus';
   /**
+   * The start of the task's current healthy period, used to resolve a
+   * `ShardFailed` alert. An `Ok` shard status check sets it, and an observed
+   * shard failure clears it. When shards return to `Ok` from `Pending`, it
+   * moves forward by the time they spent `Pending`.
+   */
+  healthySince?: Maybe<Scalars['DateTime']['output']>;
+  /**
    * The build id that was last activated in the data plane.
    * If this is less than the `last_build_id` of the controlled spec,
    * then an activation is still pending.
@@ -429,7 +436,6 @@ export type CapabilityBit =
   | 'CatalogRead'
   | 'CreateApiKey'
   | 'CreateGrant'
-  | 'CreateSandbox'
   | 'CreateServiceAccount'
   | 'DecryptSecret'
   | 'Delegate'
@@ -459,7 +465,6 @@ export type CapabilityBundle =
   | 'Assume'
   | 'Billing'
   | 'CatalogRead'
-  | 'CreateSandbox'
   | 'Delegate'
   | 'EditBilling'
   | 'EditSecret'
@@ -638,20 +643,6 @@ export type ChargeStatus =
 export type CollectionMethod =
   | 'CHARGE_DEFAULT_PAYMENT_METHOD'
   | 'SEND_INVOICE';
-
-/** A command run in a sandbox. */
-export type Command = {
-  __typename?: 'Command';
-  command: Scalars['String']['output'];
-  /** Null until the command exits (crashed commands may not record their exit code) */
-  exitCode?: Maybe<Scalars['Int']['output']>;
-  id: Scalars['Id']['output'];
-  requestedAt: Scalars['DateTime']['output'];
-  /** Poll stderr with this `path` and `sandboxFileRead`. */
-  stderrPath: Scalars['String']['output'];
-  /** Poll stdout with this `path` and `sandboxFileRead`. */
-  stdoutPath: Scalars['String']['output'];
-};
 
 /** Result of checking storage health for a catalog prefix. */
 export type ConnectionHealthTestResult = {
@@ -1095,8 +1086,9 @@ export type DocsAndBytes = {
 
 /**
  * A draft change-set of Flow catalog specifications.
- * Only its owner can access it; catalog edit permissions are checked when
- * publishing.
+ * Only its owner can access it; catalog permissions are checked when
+ * publishing. A restricted token may use it only while its masks cover every
+ * name it holds, with CatalogRead to read it and SpecEdit to change it.
  */
 export type Draft = {
   __typename?: 'Draft';
@@ -1106,7 +1098,8 @@ export type Draft = {
   /**
    * Errors found while validating, testing, or publishing this draft.
    * Staging and unstaging specifications do not clear these errors, so they
-   * may describe an earlier version of the draft.
+   * may describe an earlier version of the draft. A restricted token's masks
+   * must also allow CatalogRead on each name an error is scoped to.
    */
   errors: Array<Error>;
   id: Scalars['Id']['output'];
@@ -1120,8 +1113,9 @@ export type Draft = {
 
 /**
  * A draft change-set of Flow catalog specifications.
- * Only its owner can access it; catalog edit permissions are checked when
- * publishing.
+ * Only its owner can access it; catalog permissions are checked when
+ * publishing. A restricted token may use it only while its masks cover every
+ * name it holds, with CatalogRead to read it and SpecEdit to change it.
  */
 export type DraftSpecsArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
@@ -1242,13 +1236,6 @@ export type FieldProvenance = {
   __typename?: 'FieldProvenance';
   path: Scalars['String']['output'];
   source?: Maybe<Scalars['String']['output']>;
-};
-
-export type FileRead = {
-  __typename?: 'FileRead';
-  base64: Scalars['String']['output'];
-  offset: Scalars['Int']['output'];
-  utf8: Scalars['String']['output'];
 };
 
 /**
@@ -1417,6 +1404,12 @@ export type Invoice = {
   invoiceType: InvoiceType;
   lineItems: Scalars['JSON']['output'];
   paymentDetails?: Maybe<InvoicePaymentDetails>;
+  /**
+   * Daily subtotals and the month-end estimate for a preview invoice.
+   * Current-month previews require usage on at least one UTC date
+   * 7 to 14 days ago, inclusive. Final and manual invoices return null.
+   */
+  projection?: Maybe<InvoiceProjection>;
   status?: Maybe<Scalars['String']['output']>;
   subtotal: Scalars['Int']['output'];
 };
@@ -1429,6 +1422,18 @@ export type InvoiceConnection = {
   nodes: Array<Invoice>;
   /** Information to aid in pagination. */
   pageInfo: PageInfo;
+};
+
+export type InvoiceDay = {
+  __typename?: 'InvoiceDay';
+  date: Scalars['NaiveDate']['output'];
+  /**
+   * True for today and later UTC dates. Today's subtotal includes estimated
+   * usage for the rest of the day.
+   */
+  projected: Scalars['Boolean']['output'];
+  /** Cumulative invoice subtotal in US cents through this day. */
+  subtotal: Scalars['Int']['output'];
 };
 
 /** An edge in a connection. */
@@ -1452,6 +1457,18 @@ export type InvoicePaymentDetails = {
   receiptUrl?: Maybe<Scalars['String']['output']>;
   status: ChargeStatus;
   usBankAccount?: Maybe<UsBankAccountPaymentMethodDetails>;
+};
+
+/**
+ * Cumulative end-of-day subtotals for the UTC month. The estimate uses the
+ * last seven completed UTC days, including days with no usage.
+ */
+export type InvoiceProjection = {
+  __typename?: 'InvoiceProjection';
+  /** One entry per calendar day in the invoice month, in date order. */
+  days: Array<InvoiceDay>;
+  /** Invoice subtotal in US cents on the last day of the month. */
+  subtotal: Scalars['Int']['output'];
 };
 
 export type InvoiceType =
@@ -1485,9 +1502,7 @@ export type LegalTerms = {
 
 export type LegalTermsType =
   /** Master Services Agreement. */
-  | 'MSA'
-  /** Consent to use sandboxes. */
-  | 'SANDBOX';
+  | 'MSA';
 
 export type LiveSpec = {
   __typename?: 'LiveSpec';
@@ -1798,6 +1813,17 @@ export type MutationRoot = {
    */
   createRefreshToken: RefreshTokenResult;
   /**
+   * Mint an access token which acts for the authenticated user with
+   * narrowed authority. Its capability bits are those of the user's grants
+   * which `capabilityBundles` also contain, at only those prefixes under
+   * `prefixes`.
+   *
+   * The token cannot be refreshed, and cannot mint other tokens. Only an
+   * unrestricted user session may mint one: a restricted token or a service
+   * account may not.
+   */
+  createRestrictedToken: RestrictedToken;
+  /**
    * Create a service account homed at the specified catalog name, seeded
    * with the given user_grants.
    *
@@ -1933,17 +1959,6 @@ export type MutationRoot = {
    * via createApiKey and revokeApiKey.
    */
   revokeRefreshToken: Scalars['Boolean']['output'];
-  sandboxCancel: Scalars['Boolean']['output'];
-  /** Returns after flowctl is installed. */
-  sandboxCreate: Sandbox;
-  sandboxDelete: Scalars['Boolean']['output'];
-  /** Returns once the command has started - read its output by polling `sandboxFileRead`. */
-  sandboxExecute: Command;
-  /**
-   * Restore the sandbox to its baseline, discarding all changes, past
-   * commands, and their output.
-   */
-  sandboxReset: Scalars['Boolean']['output'];
   setBillingContact: SetBillingContactPayload;
   setBillingPaymentMethod: BillingPaymentMethodPayload;
   /**
@@ -1968,6 +1983,7 @@ export type MutationRoot = {
    * fields under each name. Omitted `expectPubId` and `detail` are cleared.
    * The batch is atomic; returns the distinct staged names in catalog-name order.
    * Catalog edit permissions are checked when publishing.
+   * A restricted token's masks must allow SpecEdit on each name.
    */
   stageDraftSpecs: Array<Scalars['Name']['output']>;
   /**
@@ -1990,6 +2006,7 @@ export type MutationRoot = {
    * names actually dropped, in catalog-name order. This un-stages a pending
    * change; it does not delete anything published. To stage a deletion of a
    * live specification, use `stageDraftSpecs` with null `model` and `catalogType`.
+   * A restricted token's masks must allow SpecEdit on each name.
    */
   unstageDraftSpecs: Array<Scalars['Name']['output']>;
   /**
@@ -2106,6 +2123,13 @@ export type MutationRootCreateRefreshTokenArgs = {
 };
 
 
+export type MutationRootCreateRestrictedTokenArgs = {
+  capabilityBundles: Array<CapabilityBundle>;
+  prefixes: Array<Scalars['String']['input']>;
+  validFor?: Scalars['String']['input'];
+};
+
+
 export type MutationRootCreateServiceAccountArgs = {
   catalogName: Scalars['Name']['input'];
   grants: Array<UserGrantInput>;
@@ -2186,34 +2210,6 @@ export type MutationRootRevokeApiKeyArgs = {
 
 export type MutationRootRevokeRefreshTokenArgs = {
   id: Scalars['Id']['input'];
-};
-
-
-export type MutationRootSandboxCancelArgs = {
-  catalogName: Scalars['Name']['input'];
-  id: Scalars['Id']['input'];
-};
-
-
-export type MutationRootSandboxCreateArgs = {
-  catalogName: Scalars['Name']['input'];
-};
-
-
-export type MutationRootSandboxDeleteArgs = {
-  catalogName: Scalars['Name']['input'];
-};
-
-
-export type MutationRootSandboxExecuteArgs = {
-  catalogName: Scalars['Name']['input'];
-  command: Scalars['String']['input'];
-  stdin?: InputMaybe<Scalars['String']['input']>;
-};
-
-
-export type MutationRootSandboxResetArgs = {
-  catalogName: Scalars['Name']['input'];
 };
 
 
@@ -2717,9 +2713,6 @@ export type QueryRoot = {
   publication?: Maybe<Publication>;
   /** List refresh tokens owned by the authenticated user. */
   refreshTokens: RefreshTokenInfoConnection;
-  sandbox?: Maybe<Sandbox>;
-  sandboxFileRead: FileRead;
-  sandboxes: Array<Sandbox>;
   /**
    * List secrets the caller may view, in catalog-name order.
    *
@@ -2872,19 +2865,6 @@ export type QueryRootRefreshTokensArgs = {
 };
 
 
-export type QueryRootSandboxArgs = {
-  catalogName: Scalars['Name']['input'];
-};
-
-
-export type QueryRootSandboxFileReadArgs = {
-  catalogName: Scalars['Name']['input'];
-  limit?: InputMaybe<Scalars['Int']['input']>;
-  offset?: Scalars['Int']['input'];
-  path: Scalars['String']['input'];
-};
-
-
 export type QueryRootSecretsArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   filter?: InputMaybe<SecretsFilter>;
@@ -2984,23 +2964,15 @@ export type RepublishRequested = {
   receivedAt: Scalars['DateTime']['output'];
 };
 
-/** A persistent Linux VM that runs the user's shell commands. */
-export type Sandbox = {
-  __typename?: 'Sandbox';
-  catalogName: Scalars['Name']['output'];
-  /** A command started in this sandbox, or null if it does not exist. */
-  command?: Maybe<Command>;
-  /** Commands started in this sandbox */
-  commands?: Maybe<Array<Command>>;
-  createdAt: Scalars['DateTime']['output'];
-  /** False until a new sandbox reaches its baseline state (flowctl installed). */
-  ready: Scalars['Boolean']['output'];
-};
-
-
-/** A persistent Linux VM that runs the user's shell commands. */
-export type SandboxCommandArgs = {
-  id: Scalars['Id']['input'];
+export type RestrictedToken = {
+  __typename?: 'RestrictedToken';
+  /** Bearer access token carrying the requested masks. */
+  accessToken: Scalars['Sensitive']['output'];
+  /** Capability bundles of the token's capability mask, each named once. */
+  capabilityBundles: Array<CapabilityBundle>;
+  expiresAt: Scalars['DateTime']['output'];
+  /** Catalog prefixes of the token's prefix mask. */
+  prefixes: Array<Scalars['String']['output']>;
 };
 
 /**
@@ -3596,7 +3568,7 @@ export type TenantBillingInvoicesQueryVariables = Exact<{
 }>;
 
 
-export type TenantBillingInvoicesQuery = { __typename?: 'QueryRoot', tenant?: { __typename?: 'Tenant', billing: { __typename?: 'TenantBilling', invoices: { __typename?: 'InvoiceConnection', edges: Array<{ __typename?: 'InvoiceEdge', node: { __typename?: 'Invoice', dateStart: string, dateEnd: string, invoiceType: InvoiceType, subtotal: number, lineItems: any, extra: any, status?: string | null, invoicePdf?: string | null, hostedInvoiceUrl?: string | null } }>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } } } | null };
+export type TenantBillingInvoicesQuery = { __typename?: 'QueryRoot', tenant?: { __typename?: 'Tenant', billing: { __typename?: 'TenantBilling', invoices: { __typename?: 'InvoiceConnection', edges: Array<{ __typename?: 'InvoiceEdge', node: { __typename?: 'Invoice', dateStart: string, dateEnd: string, invoiceType: InvoiceType, subtotal: number, lineItems: any, extra: any, amountDue?: number | null, status?: string | null, invoicePdf?: string | null, hostedInvoiceUrl?: string | null } }>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } } } | null };
 
 export type BillingPaymentMethodFieldsFragment = { __typename?: 'PaymentMethod', id: string, type: string, billingDetails: { __typename?: 'PaymentMethodBillingDetails', name?: string | null }, card?: { __typename?: 'CardPaymentMethodDetails', brand?: string | null, last4?: string | null, expMonth: number, expYear: number } | null, usBankAccount?: { __typename?: 'UsBankAccountPaymentMethodDetails', bankName?: string | null, last4?: string | null } | null };
 
@@ -3995,7 +3967,7 @@ export const AlertSubscriptionsDocument = {"kind":"Document","definitions":[{"ki
 export const UpdateAlertSubscriptionMutationDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateAlertSubscriptionMutation"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"prefix"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Prefix"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"email"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"alertTypes"}},"type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AlertType"}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"detail"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateAlertSubscription"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"prefix"},"value":{"kind":"Variable","name":{"kind":"Name","value":"prefix"}}},{"kind":"Argument","name":{"kind":"Name","value":"email"},"value":{"kind":"Variable","name":{"kind":"Name","value":"email"}}},{"kind":"Argument","name":{"kind":"Name","value":"alertTypes"},"value":{"kind":"Variable","name":{"kind":"Name","value":"alertTypes"}}},{"kind":"Argument","name":{"kind":"Name","value":"detail"},"value":{"kind":"Variable","name":{"kind":"Name","value":"detail"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"catalogPrefix"}},{"kind":"Field","name":{"kind":"Name","value":"email"}}]}}]}}]} as unknown as DocumentNode<UpdateAlertSubscriptionMutationMutation, UpdateAlertSubscriptionMutationMutationVariables>;
 export const AlertTypeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AlertType"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"alertTypes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"alertType"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"isDefault"}},{"kind":"Field","name":{"kind":"Name","value":"isSystem"}}]}}]}}]} as unknown as DocumentNode<AlertTypeQuery, AlertTypeQueryVariables>;
 export const EffectiveAlertConfigDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"EffectiveAlertConfig"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"catalogPrefixOrName"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"effectiveAlertConfig"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"catalogPrefixOrName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"catalogPrefixOrName"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"config"}}]}}]}}]} as unknown as DocumentNode<EffectiveAlertConfigQuery, EffectiveAlertConfigQueryVariables>;
-export const TenantBillingInvoicesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"TenantBillingInvoices"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"tenant"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"InvoiceFilter"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"withStripe"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"tenant"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"name"},"value":{"kind":"Variable","name":{"kind":"Name","value":"tenant"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"billing"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invoices"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"dateStart"}},{"kind":"Field","name":{"kind":"Name","value":"dateEnd"}},{"kind":"Field","name":{"kind":"Name","value":"invoiceType"}},{"kind":"Field","name":{"kind":"Name","value":"subtotal"}},{"kind":"Field","name":{"kind":"Name","value":"lineItems"}},{"kind":"Field","name":{"kind":"Name","value":"extra"}},{"kind":"Field","name":{"kind":"Name","value":"status"},"directives":[{"kind":"Directive","name":{"kind":"Name","value":"include"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"if"},"value":{"kind":"Variable","name":{"kind":"Name","value":"withStripe"}}}]}]},{"kind":"Field","name":{"kind":"Name","value":"invoicePdf"},"directives":[{"kind":"Directive","name":{"kind":"Name","value":"include"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"if"},"value":{"kind":"Variable","name":{"kind":"Name","value":"withStripe"}}}]}]},{"kind":"Field","name":{"kind":"Name","value":"hostedInvoiceUrl"},"directives":[{"kind":"Directive","name":{"kind":"Name","value":"include"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"if"},"value":{"kind":"Variable","name":{"kind":"Name","value":"withStripe"}}}]}]}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<TenantBillingInvoicesQuery, TenantBillingInvoicesQueryVariables>;
+export const TenantBillingInvoicesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"TenantBillingInvoices"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"tenant"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"InvoiceFilter"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"withStripe"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"tenant"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"name"},"value":{"kind":"Variable","name":{"kind":"Name","value":"tenant"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"billing"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invoices"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"dateStart"}},{"kind":"Field","name":{"kind":"Name","value":"dateEnd"}},{"kind":"Field","name":{"kind":"Name","value":"invoiceType"}},{"kind":"Field","name":{"kind":"Name","value":"subtotal"}},{"kind":"Field","name":{"kind":"Name","value":"lineItems"}},{"kind":"Field","name":{"kind":"Name","value":"extra"}},{"kind":"Field","name":{"kind":"Name","value":"amountDue"},"directives":[{"kind":"Directive","name":{"kind":"Name","value":"include"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"if"},"value":{"kind":"Variable","name":{"kind":"Name","value":"withStripe"}}}]}]},{"kind":"Field","name":{"kind":"Name","value":"status"},"directives":[{"kind":"Directive","name":{"kind":"Name","value":"include"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"if"},"value":{"kind":"Variable","name":{"kind":"Name","value":"withStripe"}}}]}]},{"kind":"Field","name":{"kind":"Name","value":"invoicePdf"},"directives":[{"kind":"Directive","name":{"kind":"Name","value":"include"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"if"},"value":{"kind":"Variable","name":{"kind":"Name","value":"withStripe"}}}]}]},{"kind":"Field","name":{"kind":"Name","value":"hostedInvoiceUrl"},"directives":[{"kind":"Directive","name":{"kind":"Name","value":"include"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"if"},"value":{"kind":"Variable","name":{"kind":"Name","value":"withStripe"}}}]}]}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<TenantBillingInvoicesQuery, TenantBillingInvoicesQueryVariables>;
 export const TenantBillingPaymentMethodsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"TenantBillingPaymentMethods"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"tenant"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"tenant"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"name"},"value":{"kind":"Variable","name":{"kind":"Name","value":"tenant"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"billing"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"primaryPaymentMethod"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paymentMethods"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"BillingPaymentMethodFields"}}]}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"BillingPaymentMethodFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PaymentMethod"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"billingDetails"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}}]}},{"kind":"Field","name":{"kind":"Name","value":"card"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"brand"}},{"kind":"Field","name":{"kind":"Name","value":"last4"}},{"kind":"Field","name":{"kind":"Name","value":"expMonth"}},{"kind":"Field","name":{"kind":"Name","value":"expYear"}}]}},{"kind":"Field","name":{"kind":"Name","value":"usBankAccount"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bankName"}},{"kind":"Field","name":{"kind":"Name","value":"last4"}}]}}]}}]} as unknown as DocumentNode<TenantBillingPaymentMethodsQuery, TenantBillingPaymentMethodsQueryVariables>;
 export const CreateBillingSetupIntentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateBillingSetupIntent"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"tenant"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createBillingSetupIntent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"tenant"},"value":{"kind":"Variable","name":{"kind":"Name","value":"tenant"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"clientSecret"}}]}}]}}]} as unknown as DocumentNode<CreateBillingSetupIntentMutation, CreateBillingSetupIntentMutationVariables>;
 export const SetBillingPaymentMethodDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetBillingPaymentMethod"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"tenant"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"paymentMethodId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setBillingPaymentMethod"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"tenant"},"value":{"kind":"Variable","name":{"kind":"Name","value":"tenant"}}},{"kind":"Argument","name":{"kind":"Name","value":"paymentMethodId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"paymentMethodId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"primaryPaymentMethod"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paymentMethods"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"BillingPaymentMethodFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"BillingPaymentMethodFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PaymentMethod"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"billingDetails"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}}]}},{"kind":"Field","name":{"kind":"Name","value":"card"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"brand"}},{"kind":"Field","name":{"kind":"Name","value":"last4"}},{"kind":"Field","name":{"kind":"Name","value":"expMonth"}},{"kind":"Field","name":{"kind":"Name","value":"expYear"}}]}},{"kind":"Field","name":{"kind":"Name","value":"usBankAccount"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bankName"}},{"kind":"Field","name":{"kind":"Name","value":"last4"}}]}}]}}]} as unknown as DocumentNode<SetBillingPaymentMethodMutation, SetBillingPaymentMethodMutationVariables>;

@@ -15,7 +15,13 @@ export const stripTimeFromDate = (date: string) => {
     return parseISO(truncatedDateStr);
 };
 
-export type InvoiceId = string;
-export const invoiceId = (invoice: Invoice): InvoiceId => {
+export const invoiceId = (invoice: Invoice) => {
     return `${invoice.dateStart}-${invoice.dateEnd}-${invoice.invoiceType}`;
 };
+
+const usd = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+});
+
+export const formatCents = (cents: number) => usd.format(cents / 100);
