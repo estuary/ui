@@ -18,6 +18,7 @@ import {
     ActivePlan,
     useBillingPlan,
 } from 'src/components/admin/Billing/ActivePlan';
+import { CreditRow } from 'src/components/admin/Billing/CreditRow';
 import { Invoices } from 'src/components/admin/Billing/Invoices';
 import { Payment } from 'src/components/admin/Billing/Payment';
 import { usePayment } from 'src/components/admin/Billing/usePayment';
@@ -163,7 +164,15 @@ function BillingOverview({
     const payment = usePayment({ ...props, ...planState });
     return (
         <>
-            <ActivePlan {...planState} onAdd={payment.onTrialAdd} />
+            <ActivePlan {...planState} onAdd={payment.onTrialAdd}>
+                {payment.details ? (
+                    <CreditRow
+                        tenant={payment.details.tenant}
+                        canEdit={payment.details.canEdit}
+                        creditBalance={payment.details.billing.creditBalance}
+                    />
+                ) : null}
+            </ActivePlan>
             <BillingDetails />
             <Payment {...payment} />
         </>
