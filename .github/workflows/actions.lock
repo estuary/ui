@@ -15,7 +15,7 @@ workflows:
         - 'actions/setup-node@v6.5.0'
         - 'google-github-actions/auth@v2.1.13'
         - 'google-github-actions/deploy-cloudrun@v2.7.6'
-        - 'styfle/cancel-workflow-action@0.12.1'
+        - 'styfle/cancel-workflow-action@0.13.1'
     '.github/workflows/verify-actions-lock.yaml':
         - 'actions/checkout@v5.1.0'
 dependencies:
@@ -67,8 +67,8 @@ dependencies:
         commit: 'sha1-251330ba9a8a34bfbc1622895f42e1d53fd14522'
         owner_id: 71461757
         repo_id: 308778047
-    'styfle/cancel-workflow-action@0.12.1':
-        ref: '0.12.1'
-        commit: 'sha1-85880fa0301c86cca9da44039ee3bb12d3bedbfa'
+    'styfle/cancel-workflow-action@0.13.1':
+        ref: '0.13.1'
+        commit: 'sha1-d07a454dad7609a92316b57b23c9ccfd4f59af66'
         owner_id: 229881
         repo_id: 237695528
