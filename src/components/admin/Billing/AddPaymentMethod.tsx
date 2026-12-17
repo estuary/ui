@@ -1,120 +1,126 @@
-import { useState } from 'react';
+import type { BillingContact } from 'src/utils/billing-contact-utils';
 
-import { Box, Button, DialogTitle } from '@mui/material';
+import { useEffect, useRef, useState } from 'react';
+
+import {
+    Button,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    LinearProgress,
+} from '@mui/material';
 
 import { usePostHog } from '@posthog/react';
 import { Elements } from '@stripe/react-stripe-js';
-import { Plus } from 'iconoir-react';
-import { useLeaf } from 'react-semantic-tree';
+import { useMutation } from 'urql';
 
+import { CREATE_BILLING_SETUP_INTENT } from 'src/api/gql/billing';
 import { BillingContactDialog } from 'src/components/admin/Billing/BillingContactDialog';
 import { PaymentForm } from 'src/components/admin/Billing/CapturePaymentMethod';
 import {
     getStripe,
     useStripeAppearance,
 } from 'src/components/admin/Billing/stripe';
+import AlertBox from 'src/components/shared/AlertBox';
 import { SemanticDialog as Dialog } from 'src/components/shared/Semantic/Dialog';
-import { useBillingContact } from 'src/hooks/billing/useBillingContact';
 import { fireGtmEvent } from 'src/services/gtm';
 import { getContactStatus } from 'src/utils/billing-contact-utils';
 
 interface Props {
-    // The add-payment route starts adding a payment method on arrival.
-    autoOpen: boolean;
-    setupIntentSecret?: string;
-    loading: boolean;
-    onAdded: (id?: string) => Promise<void>;
+    contact: BillingContact;
     tenant: string;
+    onClose: () => void;
+    onAdded: (id?: string) => Promise<void>;
 }
 
-function AddPaymentMethod({
-    autoOpen,
-    onAdded,
-    loading,
-    setupIntentSecret,
-    tenant,
-}: Props) {
-    const { ref: semanticAddPaymentMethodRef } = useLeaf('Add Payment Method');
-
-    const [show, setOpen] = useState(autoOpen);
-    const postHog = usePostHog();
-    const appearance = useStripeAppearance();
-    const { contact, isLoading: contactLoading } = useBillingContact(tenant);
-
-    // Adding a payment method starts with the billing contact when it is
-    // incomplete, once the contact loads.
-    const ready = show && !contactLoading;
-    const complete = getContactStatus(contact) === 'complete';
-    const contactOpen = ready && !complete;
-    const paymentOpen = ready && complete;
-
-    return (
-        <>
-            <Box>
-                <Button
-                    ref={semanticAddPaymentMethodRef}
-                    loadingPosition="start"
-                    disabled={!setupIntentSecret}
-                    loading={loading}
-                    onClick={() => setOpen(true)}
-                    startIcon={<Plus style={{ fontSize: 15 }} />}
-                    sx={{ whiteSpace: 'nowrap' }}
-                    variant="contained"
-                >
-                    Add Payment Method
-                </Button>
-            </Box>
-
+export function AddPaymentMethod(props: Props) {
+    const { tenant, contact, onClose } = props;
+    if (getContactStatus(contact) !== 'complete') {
+        return (
             <BillingContactDialog
-                open={contactOpen}
+                open
                 tenant={tenant}
                 contact={contact}
                 mode="continue"
-                onClose={() => setOpen(false)}
-                // Saving completes the contact, which opens the payment form.
+                onClose={onClose}
+                // The saved contact updates the query and opens the next step.
                 onSaved={() => undefined}
             />
+        );
+    }
 
-            <Dialog
-                semantic={{ label: 'Add Dialog' }}
-                maxWidth="sm"
-                fullWidth
-                sx={{ padding: 2 }}
-                open={paymentOpen}
-                onClose={() => setOpen(false)}
-                data-private
-            >
-                <DialogTitle>Add a payment method</DialogTitle>
-                {setupIntentSecret ? (
-                    <Elements
-                        stripe={getStripe()}
-                        options={{
-                            clientSecret: setupIntentSecret,
-                            loader: 'auto',
-                            appearance,
-                        }}
-                    >
-                        <PaymentForm
-                            contact={contact}
-                            onSuccess={async (id) => {
-                                await onAdded(id);
-                                if (id) {
-                                    fireGtmEvent('Payment_Entered', {
-                                        tenant,
-                                    });
-                                    postHog.capture('Payment_Entered', {
-                                        tenant,
-                                    });
-                                }
-                                setOpen(false);
-                            }}
-                            onError={console.log}
-                        />
-                    </Elements>
-                ) : null}
-            </Dialog>
-        </>
-    );
+    return <PaymentSetup {...props} />;
 }
 
-export default AddPaymentMethod;
+// Each visit to this step gets its own intent, after the contact is saved.
+function PaymentSetup({ tenant, contact, onClose, onAdded }: Props) {
+    const postHog = usePostHog();
+    const appearance = useStripeAppearance();
+    const [{ data, error, fetching, operation }, create] = useMutation(
+        CREATE_BILLING_SETUP_INTENT
+    );
+    const [submitting, setSubmitting] = useState(false);
+    const started = useRef(false);
+    useEffect(() => {
+        if (started.current) return;
+        started.current = true;
+        void create({ tenant });
+    }, [create, tenant]);
+
+    const clientSecret = data?.createBillingSetupIntent.clientSecret;
+    const failed = !fetching && (error || (operation && !clientSecret));
+    return (
+        <Dialog
+            semantic={{ label: 'Add Dialog' }}
+            maxWidth="sm"
+            fullWidth
+            open
+            onClose={submitting ? undefined : onClose}
+            data-private
+        >
+            <DialogTitle>Add a payment method</DialogTitle>
+            {clientSecret ? (
+                <Elements
+                    stripe={getStripe()}
+                    options={{ clientSecret, loader: 'auto', appearance }}
+                >
+                    <PaymentForm
+                        tenant={tenant}
+                        contact={contact}
+                        loading={submitting}
+                        setLoading={setSubmitting}
+                        onClose={onClose}
+                        onSuccess={async (id) => {
+                            await onAdded(id);
+                            if (id) {
+                                fireGtmEvent('Payment_Entered', { tenant });
+                                postHog.capture('Payment_Entered', { tenant });
+                            }
+                            onClose();
+                        }}
+                    />
+                </Elements>
+            ) : (
+                <>
+                    <DialogContent>
+                        {failed ? (
+                            <AlertBox short severity="error">
+                                Unable to start payment setup. Please try again.
+                            </AlertBox>
+                        ) : (
+                            <LinearProgress aria-label="Preparing payment form" />
+                        )}
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={onClose}>Cancel</Button>
+                        {failed ? (
+                            <Button onClick={() => void create({ tenant })}>
+                                Retry
+                            </Button>
+                        ) : null}
+                    </DialogActions>
+                </>
+            )}
+        </Dialog>
+    );
+}

@@ -8,12 +8,13 @@ import {
     within,
 } from '@testing-library/react';
 import { ErrorBoundary } from 'react-error-boundary';
-import { IntlProvider } from 'react-intl';
 import { SemanticConfig } from 'react-semantic-tree';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { BillingContactSection } from 'src/components/admin/Billing/BillingContactSection';
+import { Payment } from 'src/components/admin/Billing/Payment';
 import { STRIPE_LOAD_ERROR } from 'src/components/admin/Billing/stripe';
+import { usePayment } from 'src/components/admin/Billing/usePayment';
+import ContentProvider from 'src/context/Content';
 import { UrqlConfigProvider } from 'src/context/URQL';
 import {
     austin,
@@ -23,6 +24,7 @@ import {
     emptyContact,
     handleContactSaves,
     incompleteContact,
+    paymentMethodsData,
 } from 'src/test/billing';
 import { HttpResponse, server } from 'src/test/server/test-server';
 import { dropFetchSignals } from 'src/test/shared';
@@ -31,11 +33,6 @@ const stripe = vi.hoisted(() => ({
     getValue: vi.fn(),
     loaded: true,
     promise: Promise.resolve(null),
-}));
-vi.mock('src/stores/Tenant', () => ({
-    useTenantStore: (
-        selector: (state: { selectedTenant: string }) => unknown
-    ) => selector({ selectedTenant: 'acme/' }),
 }));
 vi.mock('@stripe/stripe-js', () => ({
     loadStripe: () => Promise.resolve(null),
@@ -58,14 +55,23 @@ let contactReads = 0;
 
 const wrapper = ({ children }: { children: ReactNode }) => (
     <SemanticConfig adapter={() => {}}>
-        <IntlProvider locale="en">
+        <ContentProvider>
             <UrqlConfigProvider>{children}</UrqlConfigProvider>
-        </IntlProvider>
+        </ContentProvider>
     </SemanticConfig>
 );
 
+function ContactSection() {
+    const payment = usePayment({
+        tenant: 'acme/',
+        canEdit: true,
+        loading: false,
+    });
+    return <Payment {...payment} />;
+}
+
 const openEditDialog = async () => {
-    render(<BillingContactSection canEdit />, { wrapper });
+    render(<ContactSection />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     return screen.findByRole('dialog');
 };
@@ -78,6 +84,9 @@ beforeEach(() => {
     stripe.loaded = true;
     stripe.promise = Promise.resolve(null);
     server.use(
+        billingGraphql.query('TenantBillingPaymentMethods', () =>
+            HttpResponse.json({ data: paymentMethodsData() })
+        ),
         billingGraphql.query('TenantBillingContact', () => {
             contactReads++;
             return HttpResponse.json({ data: contactData(contact) });
@@ -112,7 +121,7 @@ test.each([
     },
 ])('offers $action for a $status contact', async ({ value, text, action }) => {
     contact = value;
-    render(<BillingContactSection canEdit />, { wrapper });
+    render(<ContactSection />, { wrapper });
     await screen.findByRole('button', { name: action });
     text.forEach((line) => expect(screen.getByText(line)).toBeTruthy());
 });
@@ -137,7 +146,7 @@ test.each([false, true])(
                 key={key}
                 fallbackRender={({ error }) => <div>{error.message}</div>}
             >
-                <BillingContactSection canEdit />
+                <ContactSection />
             </ErrorBoundary>
         );
         const { rerender } = render(section('first'), { wrapper });

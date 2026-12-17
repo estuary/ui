@@ -1,114 +1,79 @@
-import type { AdminBillingProps } from 'src/components/admin/Billing/types';
-import type { TableColumns } from 'src/types';
+import type { PaymentState } from 'src/components/admin/Billing/usePayment';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import {
-    Box,
-    Stack,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Typography,
-} from '@mui/material';
+import { Button, Divider, Stack, Typography } from '@mui/material';
 
-import { withBranch } from 'react-semantic-tree';
+import { useLeaf, withBranch } from 'react-semantic-tree';
 import { useMutation } from 'urql';
 
 import {
-    CREATE_BILLING_SETUP_INTENT,
     DELETE_BILLING_PAYMENT_METHOD,
     SET_BILLING_PAYMENT_METHOD,
 } from 'src/api/gql/billing';
-import AddPaymentMethod from 'src/components/admin/Billing/AddPaymentMethod';
-import { PaymentMethod } from 'src/components/admin/Billing/PaymentMethodRow';
+import { AddPaymentMethod } from 'src/components/admin/Billing/AddPaymentMethod';
+import {
+    PaymentMethodDetails,
+    PaymentMethodRow,
+} from 'src/components/admin/Billing/PaymentMethodRow';
+import { PaymentSummaryRow } from 'src/components/admin/Billing/PaymentSummaryRow';
 import AlertBox from 'src/components/shared/AlertBox';
-import TableLoadingRows from 'src/components/tables/Loading';
-import { useBillingPaymentMethods } from 'src/hooks/billing/useBillingPaymentMethods';
-import { useTenantStore } from 'src/stores/Tenant';
-import { getColumnKeyList } from 'src/utils/table-utils';
 
-const columns: (TableColumns & { header: string })[] = [
-    {
-        field: 'type',
-        header: 'Type',
-        width: 200,
-    },
-    {
-        field: 'name',
-        header: 'Name',
-    },
-    {
-        field: 'last_four_digits',
-        header: 'Last 4 Digits',
-    },
-    {
-        field: 'details',
-        header: 'Details',
-    },
-    {
-        field: 'primary',
-        header: 'Primary',
-    },
-    {
-        field: 'actions',
-        header: 'Actions',
-    },
-];
+type Details = NonNullable<PaymentState['details']>;
 
-interface PaymentMethodsProps extends AdminBillingProps {
-    canEdit: boolean;
+interface Props {
+    details: Details;
+    managing: boolean;
+    onToggle: () => void;
 }
 
-function PaymentMethods({ canEdit, showAddPayment }: PaymentMethodsProps) {
-    const tenant = useTenantStore((state) => state.selectedTenant);
-    const {
-        billing,
-        isLoading,
-        error,
-        refresh: refreshPaymentMethods,
-    } = useBillingPaymentMethods(tenant);
-    const [
-        { fetching: creatingSetup, error: setupError, data: setupData },
-        createSetupIntent,
-    ] = useMutation(CREATE_BILLING_SETUP_INTENT);
-    const [{ fetching: settingPrimary }, setPrimary] = useMutation(
-        SET_BILLING_PAYMENT_METHOD
+function planPaidByInvoice(plan: Details['plan']) {
+    return (
+        plan?.collectionMethod === 'SEND_INVOICE' &&
+        (plan.__typename === 'ContractPlan' || plan.phase === 'PAID')
     );
-    const [{ fetching: deleting }, deleteMethod] = useMutation(
-        DELETE_BILLING_PAYMENT_METHOD
+}
+
+function Summary({ plan, billing }: Details) {
+    const primary = billing.primaryPaymentMethod;
+    const hasMethods = billing.paymentMethods.length > 0;
+    const phase = plan?.__typename === 'SelfServePlan' ? plan.phase : undefined;
+    if (phase === 'FREE' && !primary && !hasMethods) {
+        return <Typography>None needed on the free tier</Typography>;
+    }
+    if (planPaidByInvoice(plan)) {
+        return <Typography>Paid by invoice</Typography>;
+    }
+    if (primary) return <PaymentMethodDetails method={primary} />;
+    return (
+        <Typography>
+            {hasMethods ? 'No primary payment method' : 'None yet'}
+        </Typography>
     );
+}
+
+function Methods({ details, managing, onToggle }: Props) {
+    const { tenant, billing, canEdit, adding, contact, refresh } = details;
+    const { ref: addRef } = useLeaf('Add Payment Method');
+    const { ref: changeRef } = useLeaf('Manage Payment Methods');
+    const { ref: doneRef } = useLeaf('Done');
+    const [, setPrimary] = useMutation(SET_BILLING_PAYMENT_METHOD);
+    const [, deleteMethod] = useMutation(DELETE_BILLING_PAYMENT_METHOD);
     const [actionError, setActionError] = useState<string>();
     const [pending, setPending] = useState<{
         id: string;
         action: 'delete' | 'primary';
     } | null>(null);
-    const methods = billing?.paymentMethods ?? [];
-    const primaryId = billing?.primaryPaymentMethod?.id;
-    const setupIntentSecret =
-        creatingSetup || setupError
-            ? undefined
-            : setupData?.createBillingSetupIntent.clientSecret;
 
-    // Without EditBilling the server refuses setup intents, so skip the request.
-    useEffect(() => {
-        if (canEdit) {
-            void createSetupIntent({ tenant });
-        }
-    }, [canEdit, createSetupIntent, tenant]);
-
-    // Also finishes adding a payment method. Stripe may not report the new
-    // method's id, which leaves only the table to refresh.
+    // Stripe can save a method without reporting its id. Refresh even if we
+    // couldn't make the new method primary so it stays available in Change.
     const makePrimary = async (id?: string) => {
         if (id) setPending({ id, action: 'primary' });
         setActionError(undefined);
         const result =
             id && (await setPrimary({ tenant, paymentMethodId: id }));
         if (!result || result.error) {
-            refreshPaymentMethods();
+            refresh();
             if (result) {
                 setActionError(
                     result.error?.graphQLErrors[0]?.message ??
@@ -132,125 +97,125 @@ function PaymentMethods({ canEdit, showAddPayment }: PaymentMethodsProps) {
         setPending(null);
     };
 
-    if (error) {
-        throw error;
-    }
+    const { paymentMethods: methods, primaryPaymentMethod: primary } = billing;
+    // Viewers only need to open the list if the summary leaves something out.
+    const showList =
+        methods.length > 0 &&
+        (canEdit ||
+            planPaidByInvoice(details.plan) ||
+            methods.some((method) => method.id !== primary?.id));
+    const busy = Boolean(pending);
+    const add = details.add ? (
+        <Button
+            ref={addRef}
+            variant="text"
+            disabled={busy}
+            onClick={details.add}
+        >
+            Add Payment Method
+        </Button>
+    ) : null;
 
     return (
-        <Stack spacing={3}>
-            {setupError ? (
-                <AlertBox short severity="error">
-                    <Typography component="div">
-                        There was an issue attempting to get a token from
-                        Stripe. You cannot currently add a payment method. Try
-                        again and if the issue persists please contact support.
-                    </Typography>
-                </AlertBox>
-            ) : null}
+        <>
             {actionError ? (
                 <AlertBox short severity="error">
                     {actionError}
                 </AlertBox>
             ) : null}
-            <Stack
-                spacing={2}
-                direction="row"
-                sx={{ mb: 1, justifyContent: 'space-between' }}
-            >
-                <Box>
-                    <Typography
+            {managing ? (
+                <>
+                    <Stack
+                        component="ul"
+                        aria-label="Saved payment methods"
                         sx={{
-                            mb: 1,
-                            fontSize: 18,
-                            fontWeight: '400',
+                            'm': 0,
+                            'p': 0,
+                            'listStyle': 'none',
+                            '& > li + li': {
+                                borderTop: 1,
+                                borderColor: 'divider',
+                            },
                         }}
                     >
-                        Payment Information
-                    </Typography>
-
-                    <Typography>
-                        Enter your payment information. You won&apos;t be
-                        charged until your account usage exceeds free tier
-                        limits.
-                    </Typography>
-                </Box>
-
-                {canEdit ? (
-                    <AddPaymentMethod
-                        autoOpen={Boolean(showAddPayment)}
-                        tenant={tenant}
-                        loading={creatingSetup}
-                        setupIntentSecret={setupIntentSecret}
-                        onAdded={async (id) => {
-                            await makePrimary(id);
-                            void createSetupIntent({ tenant });
+                        {methods.map((method) => (
+                            <PaymentMethodRow
+                                key={method.id}
+                                method={method}
+                                primary={method.id === primary?.id}
+                                canEdit={canEdit}
+                                busy={busy}
+                                pendingAction={
+                                    pending?.id === method.id
+                                        ? pending.action
+                                        : undefined
+                                }
+                                onDelete={() => void remove(method.id)}
+                                onPrimary={() => void makePrimary(method.id)}
+                            />
+                        ))}
+                    </Stack>
+                    {!methods.length ? (
+                        <Typography sx={{ px: 3, py: 2 }}>
+                            No payment methods available.
+                        </Typography>
+                    ) : null}
+                    <Divider />
+                    <Stack
+                        direction="row"
+                        sx={{
+                            px: { xs: 2, sm: 3 },
+                            py: 1.5,
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: 1,
                         }}
-                    />
-                ) : null}
-            </Stack>
-
-            <TableContainer>
-                <Table
-                    sx={{ minWidth: 650 }}
-                    aria-label="simple table"
-                    size="small"
-                >
-                    <TableHead>
-                        <TableRow
-                            sx={{
-                                background: (theme) =>
-                                    theme.palette.background.default,
+                    >
+                        {add}
+                        <Button
+                            ref={doneRef}
+                            variant="text"
+                            disabled={busy}
+                            onClick={() => {
+                                onToggle();
+                                setActionError(undefined);
                             }}
                         >
-                            {columns.map((column, index) => (
-                                <TableCell
-                                    key={`${column.field}-${index}`}
-                                    width={column.width ?? 'auto'}
-                                >
-                                    {column.header}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                    </TableHead>
-
-                    <TableBody>
-                        {isLoading ? (
-                            <TableLoadingRows
-                                columnKeys={getColumnKeyList(columns)}
-                            />
-                        ) : methods.length > 0 ? (
-                            methods.map((method) => (
-                                <PaymentMethod
-                                    canEdit={canEdit}
-                                    busy={settingPrimary || deleting}
-                                    pendingAction={
-                                        pending?.id === method.id
-                                            ? pending.action
-                                            : undefined
-                                    }
-                                    onDelete={() => void remove(method.id)}
-                                    onPrimary={() =>
-                                        void makePrimary(method.id)
-                                    }
-                                    key={method.id}
-                                    method={method}
-                                    primary={method.id === primaryId}
-                                />
-                            ))
+                            Done
+                        </Button>
+                    </Stack>
+                </>
+            ) : (
+                <PaymentSummaryRow
+                    label="Payment method"
+                    action={
+                        showList ? (
+                            <Button
+                                ref={changeRef}
+                                variant="text"
+                                disabled={busy}
+                                onClick={onToggle}
+                            >
+                                {canEdit ? 'Change' : 'View'}
+                            </Button>
                         ) : (
-                            <TableRow>
-                                <TableCell colSpan={6}>
-                                    <Typography sx={{ textAlign: 'center' }}>
-                                        No payment methods available.
-                                    </Typography>
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-        </Stack>
+                            add
+                        )
+                    }
+                >
+                    <Summary {...details} />
+                </PaymentSummaryRow>
+            )}
+            {adding && canEdit ? (
+                <AddPaymentMethod
+                    tenant={tenant}
+                    contact={contact}
+                    onClose={details.close}
+                    onAdded={makePrimary}
+                />
+            ) : null}
+        </>
     );
 }
 
-export default withBranch('Payment Methods')(PaymentMethods);
+export const PaymentMethods = withBranch('Payment Methods')(Methods);

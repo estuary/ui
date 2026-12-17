@@ -5,13 +5,13 @@ import { Fragment, useEffect } from 'react';
 
 import { Box, Button, Chip, Skeleton, Stack, Typography } from '@mui/material';
 
+import { useLeaf } from 'react-semantic-tree';
 import { useQuery } from 'urql';
 
 import { TENANT_BILLING_PLAN_QUERY } from 'src/api/gql/billing';
 import { planSummary, rateRows } from 'src/components/admin/Billing/plan';
 import AlertBox from 'src/components/shared/AlertBox';
 import CardWrapper from 'src/components/shared/CardWrapper';
-import { UrqlConfigProvider } from 'src/context/URQL';
 import { usePageVisibility } from 'src/hooks/usePageVisibility';
 
 const planPadding = { xs: 2, sm: 3 };
@@ -105,11 +105,7 @@ function usePlanRefresh(
     }, [refreshAt, refresh, visible]);
 }
 
-interface Props {
-    tenant: string;
-}
-
-function PlanCard({ tenant }: Props) {
+export function useBillingPlan(tenant: string) {
     const [{ data, fetching, error }, retry] = useQuery({
         query: TENANT_BILLING_PLAN_QUERY,
         variables: { tenant },
@@ -121,14 +117,27 @@ function PlanCard({ tenant }: Props) {
 
     // urql retains the previous response while the next one is in flight.
     const expired = refreshAt !== undefined && refreshAt <= Date.now();
-    if (expired && fetching) {
+    return {
+        plan: error || expired ? undefined : plan,
+        summary,
+        refreshing: expired && fetching,
+        loading: fetching && !plan,
+        retry: () => retry({ requestPolicy: 'network-only' }),
+    };
+}
+
+type Props = ReturnType<typeof useBillingPlan> & { onAdd?: () => void };
+
+function PlanCard({ plan, summary, refreshing, loading, retry, onAdd }: Props) {
+    const { ref } = useLeaf('Add Payment Method');
+    if (refreshing) {
         return (
             <CardWrapper disableMinWidth sx={{ px: planPadding }}>
                 <Typography component="output">Updating your plan…</Typography>
             </CardWrapper>
         );
     }
-    if (fetching && !plan) {
+    if (loading) {
         return (
             <CardWrapper disableMinWidth sx={{ px: planPadding, rowGap: 0.25 }}>
                 <Skeleton width={120} height={24} />
@@ -136,14 +145,11 @@ function PlanCard({ tenant }: Props) {
             </CardWrapper>
         );
     }
-    if (error || !plan || !summary || expired) {
+    if (!plan || !summary) {
         return (
             <AlertBox severity="error" short>
                 Unable to load your billing plan.{' '}
-                <Button
-                    size="small"
-                    onClick={() => retry({ requestPolicy: 'network-only' })}
-                >
+                <Button size="small" onClick={retry}>
                     Retry
                 </Button>
             </AlertBox>
@@ -153,32 +159,53 @@ function PlanCard({ tenant }: Props) {
     const { name, badge, description, note, billing } = summary;
     return (
         <CardWrapper disableMinWidth sx={{ p: 0, rowGap: 0 }}>
-            <Stack spacing={0.25} sx={{ px: planPadding, py: 2 }}>
-                <Stack
-                    direction="row"
-                    sx={{
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 1.25,
-                    }}
-                >
-                    <Typography
-                        component="h2"
-                        sx={{ fontWeight: 600, fontSize: 16 }}
+            <Stack
+                direction="row"
+                sx={{
+                    px: planPadding,
+                    py: 2,
+                    gap: 2,
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                }}
+            >
+                <Stack spacing={0.25}>
+                    <Stack
+                        direction="row"
+                        sx={{
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: 1.25,
+                        }}
                     >
-                        {name}
-                    </Typography>
-                    {badge ? (
-                        <Chip size="small" variant="outlined" label={badge} />
+                        <Typography
+                            component="h2"
+                            sx={{ fontWeight: 600, fontSize: 16 }}
+                        >
+                            {name}
+                        </Typography>
+                        {badge ? (
+                            <Chip
+                                size="small"
+                                variant="outlined"
+                                label={badge}
+                            />
+                        ) : null}
+                    </Stack>
+                    {description ? (
+                        <Typography sx={{ opacity: 0.85 }}>
+                            {description}
+                        </Typography>
+                    ) : null}
+                    {note ? (
+                        <Typography sx={{ opacity: 0.85 }}>{note}</Typography>
                     ) : null}
                 </Stack>
-                {description ? (
-                    <Typography sx={{ opacity: 0.85 }}>
-                        {description}
-                    </Typography>
-                ) : null}
-                {note ? (
-                    <Typography sx={{ opacity: 0.85 }}>{note}</Typography>
+                {onAdd ? (
+                    <Button ref={ref} variant="contained" onClick={onAdd}>
+                        Add Payment Method
+                    </Button>
                 ) : null}
             </Stack>
             <PlanRates plan={plan} />
@@ -214,14 +241,10 @@ function PlanCard({ tenant }: Props) {
     );
 }
 
-export function ActivePlan({ tenant }: Props) {
-    // A failed Stripe field can null the whole tenant in graphcache. Scope
-    // this read to the selected tenant so neither result erases the other.
+export function ActivePlan(props: Props) {
     return (
         <section aria-label="Plan">
-            <UrqlConfigProvider>
-                <PlanCard tenant={tenant} />
-            </UrqlConfigProvider>
+            <PlanCard {...props} />
         </section>
     );
 }
