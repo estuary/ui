@@ -20,12 +20,22 @@ const defaultColumns: ColumnProps[] = [
     {
         field: null,
         cols: 2,
-        renderHeader: (index, selectableTableStoreName) => {
+        renderHeader: (index, selectableTableStoreName, sort) => {
             return (
                 <StatsHeader
                     key={`materializations-statsHeader-${index}`}
-                    firstHeaderSuffix="data.read"
+                    columns={[
+                        {
+                            field: 'bytes_read_by_me',
+                            label: 'Data Read',
+                        },
+                        {
+                            field: 'docs_read_by_me',
+                            label: 'Docs Read',
+                        },
+                    ]}
                     selectableTableStoreName={selectableTableStoreName}
+                    sort={sort}
                 />
             );
         },

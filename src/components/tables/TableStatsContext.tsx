@@ -10,13 +10,20 @@ import { useZustandStore } from 'src/context/Zustand/provider';
 import { useTableStats } from 'src/hooks/catalogStats/useTableStats';
 import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
 
-type TableStatsContextValue = ReturnType<typeof useTableStats>;
+interface TableStatsFilterProps {
+    filter: StatsFilter;
+    setFilter: (filter: StatsFilter) => void;
+}
+
+type TableStatsContextValue = ReturnType<typeof useTableStats> &
+    TableStatsFilterProps;
 
 const TableStatsContext = createContext<TableStatsContextValue | null>(null);
 
-interface TableStatsQueryProps extends BaseComponentProps {
+interface TableStatsQueryProps
+    extends BaseComponentProps,
+        TableStatsFilterProps {
     catalogNames: string[];
-    filter: StatsFilter;
     pause: boolean;
 }
 
@@ -29,8 +36,13 @@ const TableStatsQuery = ({
     children,
     filter,
     pause,
+    setFilter,
 }: TableStatsQueryProps) => {
-    const value = useTableStats(catalogNames, filter, pause);
+    const stats = useTableStats(catalogNames, filter, pause);
+    const value = useMemo(
+        () => ({ ...stats, filter, setFilter }),
+        [filter, setFilter, stats]
+    );
 
     return (
         <TableStatsContext.Provider value={value}>
@@ -39,14 +51,18 @@ const TableStatsQuery = ({
     );
 };
 
-interface TableStatsProviderProps extends BaseComponentProps {
+interface TableStatsProviderProps
+    extends BaseComponentProps,
+        TableStatsFilterProps {
     selectableTableStoreName: SelectTableStoreNames;
 }
 
-// Provides stats for the rows the table shows, over its stats filter's window
+// Provides stats for the rows the table shows, over the window of `filter`
 const TableStatsProvider = ({
     children,
+    filter,
     selectableTableStoreName,
+    setFilter,
 }: TableStatsProviderProps) => {
     const hasAnyAccess = useUserInfoSummaryStore((state) => state.hasAnyAccess);
 
@@ -54,11 +70,6 @@ const TableStatsProvider = ({
         SelectableTableStore,
         SelectableTableStore['query']['response']
     >(selectableTableStoreName, selectableTableStoreSelectors.query.response);
-
-    const statsFilter = useZustandStore<
-        SelectableTableStore,
-        SelectableTableStore['statsFilter']
-    >(selectableTableStoreName, selectableTableStoreSelectors.statsFilter.get);
 
     const catalogNames = useMemo<string[]>(
         () =>
@@ -71,8 +82,9 @@ const TableStatsProvider = ({
     return (
         <TableStatsQuery
             catalogNames={catalogNames}
-            filter={statsFilter}
+            filter={filter}
             pause={!hasAnyAccess}
+            setFilter={setFilter}
         >
             {children}
         </TableStatsQuery>

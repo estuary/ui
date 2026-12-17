@@ -21,6 +21,8 @@ import { debounce } from 'lodash';
 import { useIntl } from 'react-intl';
 import { useEffectOnce, useUnmount } from 'react-use';
 
+import { toCatalogStat } from 'src/api/stats';
+import AlertBox from 'src/components/shared/AlertBox';
 import EntityTableBody from 'src/components/tables/EntityTable/TableBody';
 import EntityTableFooter from 'src/components/tables/EntityTable/TableFooter';
 import EntityTableHeader from 'src/components/tables/EntityTable/TableHeader';
@@ -87,6 +89,12 @@ function EntityTable({
         SelectableTableStore,
         SelectableTableStore['query']['response']
     >(selectableTableStoreName, selectableTableStoreSelectors.query.response);
+
+    // Set along with rows when they could not be sorted as requested
+    const queryError = useZustandStore<
+        SelectableTableStore,
+        SelectableTableStore['query']['error']
+    >(selectableTableStoreName, selectableTableStoreSelectors.query.error);
 
     const hydrate = useZustandStore<
         SelectableTableStore,
@@ -205,11 +213,25 @@ function EntityTable({
             },
             750
         ),
+        restart: () => {
+            selectionResetHandler();
+            setPagination(getPagination(0, rowsPerPage));
+            setPage(0);
+        },
         sortRequest: (_event: React.MouseEvent<unknown>, column: any) => {
             const isAsc = columnToSort === column && sortDirection === 'asc';
 
-            selectionResetHandler();
-            setSortDirection(isAsc ? 'desc' : 'asc');
+            if (toCatalogStat(column)) {
+                const isDesc =
+                    columnToSort === column && sortDirection === 'desc';
+
+                // Stats are sorted to find the largest, so those come first
+                handlers.restart();
+                setSortDirection(isDesc ? 'asc' : 'desc');
+            } else {
+                selectionResetHandler();
+                setSortDirection(isAsc ? 'desc' : 'asc');
+            }
             setColumnToSort(column);
         },
         sort: (column: any) => (event: React.MouseEvent<unknown>) => {
@@ -294,6 +316,12 @@ function EntityTable({
                 </Box>
             )}
 
+            {queryError && selectData ? (
+                <AlertBox short severity="warning" sx={{ mb: 1 }}>
+                    {`Couldn't sort by stats: ${queryError.message}. Showing the most recently published first.`}
+                </AlertBox>
+            ) : null}
+
             <Box sx={hideHeaderAndFooter ? {} : { mb: 2 }}>
                 <TableContainer component={Box}>
                     <Table
@@ -309,6 +337,7 @@ function EntityTable({
                             columnToSort={columnToSort}
                             headerClick={handlers.sort}
                             hide={hideHeaderAndFooter}
+                            restart={handlers.restart}
                             selectData={selectData}
                             selectableTableStoreName={selectableTableStoreName}
                             sortDirection={sortDirection}

@@ -1,3 +1,5 @@
+import type { StatsColumn } from 'src/api/stats';
+import type { ColumnSort } from 'src/components/tables/EntityTable/types';
 import type { SelectTableStoreNames } from 'src/stores/names';
 
 export interface BaseStatsProps {
@@ -12,9 +14,8 @@ export interface StatsCellProps extends BaseStatsProps {
 }
 
 export interface StatsHeaderProps {
+    columns: { field: StatsColumn; label: string }[];
     selectableTableStoreName: SelectTableStoreNames;
-    header?: string;
+    sort: ColumnSort;
     hideFilter?: boolean;
-    firstHeaderSuffix?: 'data.written' | 'data.read' | 'data.in';
-    secondHeaderSuffix?: 'data.written' | 'data.out';
 }

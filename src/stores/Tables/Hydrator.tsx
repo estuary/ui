@@ -1,4 +1,3 @@
-import type { PostgrestFilterBuilder } from '@supabase/postgrest-js';
 import type { SelectTableStoreNames } from 'src/stores/names';
 import type { SelectableTableStore } from 'src/stores/Tables/Store';
 import type { BaseComponentProps } from 'src/types';
@@ -12,7 +11,7 @@ import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
 
 // Hydrator
 interface TableHydratorProps extends BaseComponentProps {
-    query: PostgrestFilterBuilder<any, any, any> | null;
+    query: SelectableTableStore['query']['fetcher'];
     selectableTableStoreName: SelectTableStoreNames;
     disableMultiSelect?: boolean;
     disableQueryParamHack?: boolean;

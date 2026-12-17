@@ -1,6 +1,4 @@
 import type { StatsFilter } from 'src/api/stats';
-import type { SelectTableStoreNames } from 'src/stores/names';
-import type { SelectableTableStore } from 'src/stores/Tables/Store';
 
 import React, { useState } from 'react';
 
@@ -9,36 +7,33 @@ import {
     Divider,
     ListItem,
     Menu,
-    Stack,
+    MenuItem,
     Typography,
 } from '@mui/material';
 
 import { Calendar } from 'iconoir-react';
-import { FormattedMessage } from 'react-intl';
 
-import DateFilterOption from 'src/components/filters/Date/FilterOption';
-import { useZustandStore } from 'src/context/Zustand/provider';
-import { selectableTableStoreSelectors } from 'src/stores/Tables/Store';
+import { STATS_FILTERS } from 'src/api/stats';
+
+const LABELS: Record<StatsFilter, string> = {
+    today: 'Today',
+    yesterday: 'Yesterday',
+    thisWeek: 'This Week',
+    lastWeek: 'Last Week',
+    thisMonth: 'This Month',
+    lastMonth: 'Last Month',
+    allTime: 'All Time',
+};
 
 interface Props {
-    header: string;
     disabled: boolean;
-    selectableTableStoreName: SelectTableStoreNames;
+    filter: StatsFilter;
+    onChange: (filter: StatsFilter) => void;
 }
 
-function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
+function DateFilter({ disabled, filter, onChange }: Props) {
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
-
-    const statsFilter = useZustandStore<
-        SelectableTableStore,
-        SelectableTableStore['statsFilter']
-    >(selectableTableStoreName, selectableTableStoreSelectors.statsFilter.get);
-
-    const setStatsFilter = useZustandStore<
-        SelectableTableStore,
-        SelectableTableStore['setStatsFilter']
-    >(selectableTableStoreName, selectableTableStoreSelectors.statsFilter.set);
 
     const handlers = {
         closeMenu: () => {
@@ -48,25 +43,13 @@ function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
             setAnchorEl(event.currentTarget);
         },
         setFilter: (option: StatsFilter) => {
-            setStatsFilter(option);
+            onChange(option);
             handlers.closeMenu();
         },
     };
 
-    const optionProps = {
-        currentOption: statsFilter,
-        onClick: handlers.setFilter,
-    };
-
     return (
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', pr: 2 }}>
-            <Typography
-                component="span"
-                sx={{ mt: 0.5, fontWeight: 500, whiteSpace: 'nowrap' }}
-            >
-                {header}
-            </Typography>
-
+        <>
             <Button
                 id="stat-filter-selector-button"
                 aria-controls={open ? 'stat-filter-selector-menu' : undefined}
@@ -80,7 +63,7 @@ function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
                 sx={{ whiteSpace: 'nowrap' }}
                 endIcon={<Calendar style={{ fontSize: 13 }} />}
             >
-                <FormattedMessage id={`filter.time.${statsFilter}`} />
+                {LABELS[filter]}
             </Button>
 
             <Menu
@@ -99,15 +82,17 @@ function DateFilter({ disabled, header, selectableTableStoreName }: Props) {
                     </Typography>
                 </ListItem>
                 <Divider />
-                <DateFilterOption {...optionProps} option="today" />
-                <DateFilterOption {...optionProps} option="yesterday" />
-                <DateFilterOption {...optionProps} option="thisWeek" />
-                <DateFilterOption {...optionProps} option="lastWeek" />
-                <DateFilterOption {...optionProps} option="thisMonth" />
-                <DateFilterOption {...optionProps} option="lastMonth" />
-                <DateFilterOption {...optionProps} option="allTime" />
+                {STATS_FILTERS.map((option) => (
+                    <MenuItem
+                        key={option}
+                        onClick={() => handlers.setFilter(option)}
+                        selected={option === filter}
+                    >
+                        {LABELS[option]}
+                    </MenuItem>
+                ))}
             </Menu>
-        </Stack>
+        </>
     );
 }
 
