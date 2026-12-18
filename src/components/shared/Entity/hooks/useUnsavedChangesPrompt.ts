@@ -6,6 +6,9 @@ export default function useUnsavedChangesPrompt(
     when: boolean,
     callback: Function
 ) {
-    usePrompt('confirm.loseData', when);
+    usePrompt(
+        'You have unsaved work. If you continue, you will lose your changes.',
+        when
+    );
     useUnmount(() => callback());
 }

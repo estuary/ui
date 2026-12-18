@@ -18,32 +18,19 @@ import {
     Switch,
 } from '@mui/material';
 
-import { useIntl } from 'react-intl';
-
 import { logRocketEvent } from 'src/services/shared';
 
 const LABEL_ID = 'alert-dialog-title';
 const DESCRIPTION_ID = 'alert-dialog-description';
 const SKIP_CONFIRMATION_VALUE = 'yes';
 
-const getDefaultSettings = (): IConfirmationModalOptions => {
-    return {
-        title: 'confirm.title',
-        message: '',
-        confirmText: 'cta.continue',
-        cancelText: 'cta.cancel',
-        doNotShowAgainText: 'confirm.doNotShowAgain',
-    };
-};
-
 const ConfirmationModalContext =
     createContext<IConfirmationModalContext | null>(null);
 
 const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
-    const intl = useIntl();
-
-    const [settings, setSettings] =
-        useState<IConfirmationModalOptions>(getDefaultSettings());
+    const [settings, setSettings] = useState<IConfirmationModalOptions>({
+        message: null,
+    });
     const [showConfirmationModal, setShowConfirmationModal] =
         useState<boolean>(false);
     const resolver = useRef<any>();
@@ -93,10 +80,7 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
             }
 
             setContinueAllowed(continueAllowedDefault);
-            setSettings({
-                ...getDefaultSettings(),
-                ...userSettings,
-            });
+            setSettings(userSettings);
             setDisableClick(false);
             setDoNotShowAgain(false);
             setShowConfirmationModal(true);
@@ -125,15 +109,12 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
                 {...(settings.dialogProps ?? {})}
             >
                 <DialogTitle id={LABEL_ID}>
-                    {intl.formatMessage({ id: settings.title })}
+                    {settings.title ?? 'Are you sure?'}
                 </DialogTitle>
 
                 <DialogContent>
                     <Box id={DESCRIPTION_ID} color="text.primary">
-                        {typeof settings.message === 'string' &&
-                        settings.message.length > 0
-                            ? intl.formatMessage({ id: settings.message })
-                            : settings.message}
+                        {settings.message}
                     </Box>
                 </DialogContent>
 
@@ -158,9 +139,10 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
                                     }}
                                 />
                             }
-                            label={intl.formatMessage({
-                                id: settings.doNotShowAgainText,
-                            })}
+                            label={
+                                settings.doNotShowAgainText ??
+                                'Do not show again'
+                            }
                         />
                     ) : null}
 
@@ -173,7 +155,7 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
                         }}
                     >
                         <Button variant="text" onClick={handlers.dismiss}>
-                            {intl.formatMessage({ id: settings.cancelText })}
+                            {settings.cancelText ?? 'Cancel'}
                         </Button>
 
                         <Button
@@ -182,7 +164,7 @@ const ConfirmationModalContextProvider = ({ children }: BaseComponentProps) => {
                             autoFocus
                             disabled={disableClick || !continueAllowed}
                         >
-                            {intl.formatMessage({ id: settings.confirmText })}
+                            {settings.confirmText ?? 'Continue'}
                         </Button>
                     </Stack>
                 </DialogActions>

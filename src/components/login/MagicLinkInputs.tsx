@@ -7,7 +7,6 @@ import { Box, Button, TextField, Typography } from '@mui/material';
 
 import { isEmpty } from 'lodash';
 import { useSnackbar } from 'notistack';
-import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 
 import { authenticatedRoutes } from 'src/app/routes';
@@ -21,26 +20,19 @@ interface Props {
 const MagicLinkInputs = ({ onSubmit, showToken }: Props) => {
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
-    const intl = useIntl();
-
     const [showErrors, setShowErrors] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const [submitError, setSubmitError] = useState<AuthApiError | null>(null);
 
-    const displayNotification = (id: string, variant: VariantType) => {
-        enqueueSnackbar(
-            intl.formatMessage({
-                id,
-            }),
-            {
-                anchorOrigin: {
-                    vertical: 'top',
-                    horizontal: 'center',
-                },
-                variant,
-            }
-        );
+    const displayNotification = (message: string, variant: VariantType) => {
+        enqueueSnackbar(message, {
+            anchorOrigin: {
+                vertical: 'top',
+                horizontal: 'center',
+            },
+            variant,
+        });
     };
 
     const handlers = {
@@ -74,7 +66,10 @@ const MagicLinkInputs = ({ onSubmit, showToken }: Props) => {
             if (showToken) {
                 navigate(authenticatedRoutes.home.path, { replace: true });
             } else {
-                displayNotification('login.magicLink', 'success');
+                displayNotification(
+                    'Magic link sent. Please check your email.',
+                    'success'
+                );
                 setLoading(false);
             }
         },

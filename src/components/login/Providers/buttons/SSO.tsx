@@ -4,14 +4,12 @@ import type { LoginProps } from 'src/components/login/Providers/types';
 import { Button, Typography, useTheme } from '@mui/material';
 
 import { Lock, OpenNewWindow } from 'iconoir-react';
-import { useIntl } from 'react-intl';
 
 import { unauthenticatedRoutes } from 'src/app/routes';
 import { loginButtonStyling } from 'src/context/Theme';
 import useLinkWithGrantToken from 'src/hooks/login/useLinkWithGrantToken';
 
 function SSOButton({ isRegister }: LoginProps) {
-    const intl = useIntl();
     const theme = useTheme();
 
     let href: string = useLinkWithGrantToken(
@@ -19,7 +17,7 @@ function SSOButton({ isRegister }: LoginProps) {
     );
     let endIcon: ReactNode | undefined;
     let startIcon: ReactNode | undefined = <Lock />;
-    let labelMessageId: string = 'cta.login.sso';
+    let label = 'Sign in with SSO';
     let target: HTMLAttributeAnchorTarget = '_self';
     if (isRegister) {
         endIcon = (
@@ -29,7 +27,7 @@ function SSOButton({ isRegister }: LoginProps) {
         );
         href = 'https://estuary.dev/contact-us';
         startIcon = undefined;
-        labelMessageId = 'login.sso.register.message.help';
+        label = 'Contact Us';
         target = '_blank';
     }
 
@@ -44,7 +42,7 @@ function SSOButton({ isRegister }: LoginProps) {
             variant="text"
             sx={loginButtonStyling[theme.palette.mode]}
         >
-            {intl.formatMessage({ id: labelMessageId })}
+            {label}
         </Button>
     );
 }

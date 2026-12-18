@@ -22,8 +22,7 @@ export interface SelectorOptionProps<T> {
 export interface SpecPropInputProps extends BaseFormProps {
     updateDraftedSetting: (selectedOption?: any) => Promise<any>;
     setErrorExists: (errorExists: boolean, scope: FormScope) => void;
-    inputLabelId?: string;
-    invalidSettingsMessageId?: string;
+    inputLabel?: string;
 }
 
 export interface SpecPropAutoCompleteProps extends SpecPropInputProps {
@@ -38,6 +37,6 @@ export interface SpecPropAutoCompleteProps extends SpecPropInputProps {
 
 export interface SpecPropInvalidSettingProps {
     currentSetting: BaseFormProps['currentSetting'];
-    invalidSettingsMessageId: string;
+    showResetHint?: boolean;
     updateDraftedSetting?: BaseFormProps['updateDraftedSetting'];
 }

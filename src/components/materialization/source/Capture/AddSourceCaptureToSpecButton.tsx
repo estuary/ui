@@ -159,8 +159,8 @@ function AddSourceCaptureToSpecButton({ toggle }: AddCollectionDialogCTAProps) {
 
             const confirmed = await confirmationContext?.showConfirmation(
                 {
-                    title: 'destinationLayout.dialog.title',
-                    confirmText: 'destinationLayout.dialog.cta.sourceCapture',
+                    title: 'Destination Layout',
+                    confirmText: 'Set Source Capture',
                     dialogProps: {
                         maxWidth: 'md',
                     },

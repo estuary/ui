@@ -10,7 +10,7 @@ import { INVALID_DATE } from 'src/components/shared/pickers/shared';
 import { Patterns } from 'src/types/jsonforms';
 
 function DatePickerCTA(props: PickerProps) {
-    const { enabled, state, value, onChange } = props;
+    const { buttonRef, enabled, label, state, value, onChange } = props;
 
     const formatDate = (formatValue: Date) => {
         try {
@@ -23,8 +23,10 @@ function DatePickerCTA(props: PickerProps) {
     return (
         <DateOrTimePickerWrapper
             icon={<Calendar />}
-            iconAriaId="datePicker.button.ariaLabel"
-            {...props}
+            iconAriaLabel={`Open date picker for ${label}`}
+            buttonRef={buttonRef}
+            enabled={enabled}
+            state={state}
         >
             <StaticDatePicker
                 displayStaticWrapperAs="desktop"

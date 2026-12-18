@@ -3,13 +3,31 @@ import type { BaseComponentProps, TargetNamingStrategy } from 'src/types';
 
 import { Box, FormControlLabel, Radio, Stack, Typography } from '@mui/material';
 
-import { useIntl } from 'react-intl';
-
 import { ExampleRow } from 'src/components/materialization/targetNaming/ExampleRow';
 import StrategyOptionWrapper from 'src/components/materialization/targetNaming/StrategyOptionWrapper';
 import PreformattedBlock from 'src/components/shared/PreformattedBlock';
 
 export type StrategyKey = TargetNamingStrategy['strategy'];
+
+const strategyCopy: Record<
+    StrategyKey,
+    { label: string; description: string }
+> = {
+    matchSourceStructure: {
+        label: 'Match source structure',
+        description:
+            'Preserve the original table and schema names. Tables keep their original names.',
+    },
+    singleSchema: {
+        label: 'Set a default schema',
+        description:
+            'Place all your tables in one schema. Only the table name is used.',
+    },
+    prefixTableNames: {
+        label: 'Prefix table names',
+        description: 'The schema name is added as a table name prefix.',
+    },
+};
 
 export interface StrategyOptionProps extends BaseComponentProps {
     value: StrategyKey;
@@ -31,7 +49,7 @@ export function StrategyOption({
     readOnly,
     disabled,
 }: StrategyOptionProps) {
-    const intl = useIntl();
+    const { label, description } = strategyCopy[value];
     return (
         <StrategyOptionWrapper
             onClick={selected || readOnly || disabled ? undefined : onSelect}
@@ -41,22 +59,14 @@ export function StrategyOption({
         >
             {readOnly ? (
                 <Typography sx={{ mb: 0.5, fontWeight: 500 }}>
-                    {intl.formatMessage({
-                        id: `destinationLayout.strategy.${value}.label`,
-                    })}
+                    {label}
                 </Typography>
             ) : (
                 <FormControlLabel
                     value={value}
                     disabled={disabled}
                     control={<Radio size="small" />}
-                    label={
-                        <Typography fontWeight={500}>
-                            {intl.formatMessage({
-                                id: `destinationLayout.strategy.${value}.label`,
-                            })}
-                        </Typography>
-                    }
+                    label={<Typography fontWeight={500}>{label}</Typography>}
                     sx={{ mb: 0.5, pointerEvents: 'none' }}
                 />
             )}
@@ -66,9 +76,7 @@ export function StrategyOption({
                     color="text.secondary"
                     sx={{ mb: 1 }}
                 >
-                    {intl.formatMessage({
-                        id: `destinationLayout.strategy.${value}.description`,
-                    })}
+                    {description}
                 </Typography>
 
                 {children}

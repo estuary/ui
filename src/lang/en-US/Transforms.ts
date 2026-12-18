@@ -1,22 +1,11 @@
 import { CommonMessages } from 'src/lang/en-US/CommonMessages';
-import { CTAs } from 'src/lang/en-US/CTAs';
 
 export const Transforms: Record<string, string> = {
     'newTransform.language.ts': `Typescript`,
 
-    'newTransform.errors.collection': `Select source collections`,
-    'newTransform.errors.name': `Name your Derived Collection`,
-
-    'newTransform.errors.draftSpecCreateFailed': `Creating Specification Failed`,
-    'newTransform.errors.draftSpecUpdateFailed': `Updating Specification Failed`,
-
     'newTransform.config.description': `This is a placeholder for a section description`,
-    'newTransform.config.tab.advancedSettings': `Advanced`,
-    'newTransform.config.tab.basicSettings': `General`,
 
     'newTransform.schema.description': `Edit the templated derivation schema below.`,
-
-    'newTransform.finalReview.instructions': `The following ${CommonMessages.spec} was generated from the details you provided. To make changes, you can enter new values in the form above and click "${CTAs['cta.next']}" again. You can also edit the specification file directly below. Click "${CTAs['cta.saveEntity']}" to proceed.`,
 
     'newTransform.save.failedErrorTitle': `Derivation Save Failed`,
     'newTransform.save.failure.errorTitle': `Derivation Save Failed`,

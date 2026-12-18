@@ -17,7 +17,7 @@ export interface BaseFieldOutcomeProps {
 export interface FieldActionButtonProps extends ToggleButtonProps {
     bindingUUID: string;
     field: string;
-    labelId: string;
+    label: string;
     outcome: FieldOutcome;
     selection: FieldSelection | null;
     tooltipProps?: Omit<TooltipProps, 'children' | 'title'>;

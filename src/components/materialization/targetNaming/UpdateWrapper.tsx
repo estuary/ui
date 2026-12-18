@@ -2,7 +2,7 @@ import type { StrategyKey } from 'src/components/materialization/targetNaming/St
 
 import { Box, Button, Stack, Typography } from '@mui/material';
 
-import TargetNamingDialog from 'src/components/materialization/targetNaming/Dialog';
+import { TargetNamingDialog } from 'src/components/materialization/targetNaming/Dialog';
 import { ExampleRow } from 'src/components/materialization/targetNaming/ExampleRow';
 import {
     buildExample,
@@ -95,7 +95,6 @@ export default function TargetNamingUpdateWrapper() {
             {strategyInvalid ? (
                 <SpecPropInvalidSetting
                     currentSetting={targetNamingStrategy?.strategy}
-                    invalidSettingsMessageId="specPropUpdater.error.message"
                     updateDraftedSetting={() => updateStrategy(null)}
                 />
             ) : null}
@@ -142,7 +141,7 @@ export default function TargetNamingUpdateWrapper() {
 
             {targetNamingDialogOpen ? (
                 <TargetNamingDialog
-                    confirmIntlKey="cta.save"
+                    confirmLabel="Save"
                     open={targetNamingDialogOpen}
                     initialStrategy={targetNamingStrategy}
                     onCancel={closeNamingDialog}
