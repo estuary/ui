@@ -1,10 +1,10 @@
-import type { ProtocolStatus } from 'data-plane-gateway/types/gen/broker/protocol/broker';
 import type { Align } from 'react-window';
 import type { FetchMoreLogsFunction } from 'src/components/tables/Logs/types';
 import type {
     LoadDocumentsOffsets,
     UseOpsLogsDocs,
 } from 'src/hooks/journals/types';
+import type { ProtocolStatus } from 'src/services/gazette/gen/broker';
 import type { StoreWithHydration } from 'src/stores/extensions/Hydration';
 import type { OpsLogFlowDocument } from 'src/types';
 

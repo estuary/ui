@@ -1,5 +1,5 @@
-import type { JournalClient } from 'data-plane-gateway';
-import type { ProtocolStatus } from 'data-plane-gateway/types/gen/broker/protocol/broker';
+import type { ProtocolStatus } from 'src/services/gazette/gen/broker';
+import type { JournalClient } from 'src/services/gazette/journalClient';
 import type { OpsLogFlowDocument } from 'src/types';
 
 export type JournalRecord<B extends {} = Record<string, any>> = B & {

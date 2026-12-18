@@ -1,6 +1,6 @@
-import type { Shard } from 'data-plane-gateway/types/shard_client';
-import type { ResponseError } from 'data-plane-gateway/types/util';
 import type { SemanticColor } from 'src/context/Theme';
+import type { Shard } from 'src/services/gazette/shardClient';
+import type { ResponseError } from 'src/services/gazette/util';
 import type { Entity } from 'src/types';
 
 export enum ShardStatusMessageIds {
@@ -80,7 +80,7 @@ type SetShards = (shards: Shard[]) => void;
 // Represents an endpoint that is exposed by a connector. Connectors may expose 0 or more
 // endpoints, and each one will have a unique hostname that is a subdomain of the data-plane.
 // An endpoint _may_ be served by multiple task processing shards if you have a task with split
-// shards, in which case the data-plane-gateway would decide which shard to use for each
+// shards, in which case the data plane's reactor decides which shard to use for each
 // connection. But an endpoint may also be specific to a single shard, even if that shard is
 // just one member of a split task group.
 export interface Endpoint {

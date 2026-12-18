@@ -1,5 +1,5 @@
-import type { ReplicaStatusCode } from 'data-plane-gateway/types/gen/consumer/protocol/consumer';
-import type { Shard } from 'data-plane-gateway/types/shard_client';
+import type { ReplicaStatusCode } from 'src/services/gazette/gen/consumer';
+import type { Shard } from 'src/services/gazette/shardClient';
 import type { ShardDetailStoreNames } from 'src/stores/names';
 import type {
     EndpointsDictionary,

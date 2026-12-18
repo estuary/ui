@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { Shard } from 'data-plane-gateway/types/shard_client';
 import type { ReactNode } from 'react';
+import type { Shard } from 'src/services/gazette/shardClient';
 import type { ShardEntityTypes } from 'src/stores/ShardDetail/types';
 
 import { useEffect } from 'react';

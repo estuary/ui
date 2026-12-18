@@ -1,5 +1,5 @@
 import type { PostgrestFilterBuilder } from '@supabase/postgrest-js';
-import type { ProtocolStatus } from 'data-plane-gateway/types/gen/broker/protocol/broker';
+import type { ProtocolStatus } from 'src/services/gazette/gen/broker';
 import type { NamedSet } from 'zustand/middleware';
 
 import produce from 'immer';
