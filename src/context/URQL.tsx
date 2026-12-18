@@ -177,6 +177,8 @@ export function UrqlConfigProvider({ children }: BaseComponentProps) {
                         TrialPeriod: (_data) => null,
                         PricingTier: (_data) => null,
                         Invoice: (_data) => null,
+                        InvoiceProjection: (_data) => null,
+                        InvoiceDay: (_data) => null,
                         PaymentMethodBillingDetails: (_data) => null,
                         CardPaymentMethodDetails: (_data) => null,
                         UsBankAccountPaymentMethodDetails: (_data) => null,
