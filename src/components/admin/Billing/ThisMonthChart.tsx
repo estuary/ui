@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 
 import {
+    alpha,
     Box,
+    darken,
     lighten,
     Skeleton,
     Stack,
@@ -9,8 +11,9 @@ import {
     useTheme,
 } from '@mui/material';
 
-import { diminishedTextColor } from 'src/context/Theme';
+import { diminishedTextColor, warningMain } from 'src/context/Theme';
 import { useMonthProjection } from 'src/hooks/billing/useMonthPreview';
+import { formatDollars } from 'src/utils/billing-utils';
 
 const day = new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -61,9 +64,54 @@ interface Props {
     // The month's charges so far.
     subtotal: number;
     color: string;
+    // Null unless a spend alert is on.
+    alertCents: number | null;
 }
 
-export function ThisMonthChart({ today, subtotal, color }: Props) {
+// The alert line grows the scale only until the tallest bar fills a third of
+// the chart. The label alone then marks an amount further above.
+const MAX_ALERT_SCALE = 3;
+
+function AlertLine({
+    cents,
+    bottom,
+}: {
+    cents: number;
+    // Undefined when the amount is off the scale.
+    bottom: string | undefined;
+}) {
+    const { palette } = useTheme();
+    const dark = palette.mode === 'dark';
+    // The warning color is too light for small text on white.
+    const color = dark ? warningMain : darken(palette.warning.main, 0.25);
+    const halo = palette.background[dark ? 'default' : 'paper'];
+
+    return (
+        <Box
+            aria-hidden
+            sx={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: bottom ?? '100%',
+                borderBottom: bottom ? `1px dashed ${alpha(color, 0.75)}` : 0,
+                color,
+                fontSize: 11,
+                lineHeight: '16px',
+                pr: 0.25,
+                textAlign: 'right',
+                // Keeps the label readable where it crosses bars.
+                textShadow: Array(6).fill(`0 0 2px ${halo}`).join(),
+                pointerEvents: 'none',
+            }}
+        >
+            Alert {formatDollars(cents)}
+            {bottom ? null : ' ↑'}
+        </Box>
+    );
+}
+
+export function ThisMonthChart({ today, subtotal, color, alertCents }: Props) {
     const theme = useTheme();
     const projection = useMonthProjection(today);
 
@@ -86,8 +134,11 @@ export function ThisMonthChart({ today, subtotal, color }: Props) {
         ) : null;
     }
     // Trial and free tier credits cancel every day's charges.
-    const top = Math.max(...days.map((item) => item.subtotal)) * 1.08;
-    if (top <= 0) return null;
+    const tallest = Math.max(...days.map((item) => item.subtotal));
+    if (tallest <= 0) return null;
+    const alertFits =
+        alertCents !== null && alertCents <= tallest * MAX_ALERT_SCALE;
+    const top = Math.max(tallest, alertFits ? alertCents : 0) * 1.08;
 
     const [first, last] = [days[0], days[days.length - 1]];
     const projectedColor = theme.palette.action.disabledBackground;
@@ -96,9 +147,9 @@ export function ThisMonthChart({ today, subtotal, color }: Props) {
         <Box sx={{ px: 3, pt: 2.5 }}>
             <Stack
                 component="figure"
-                aria-label={`Charges by day: ${wholeDollars(subtotal)} to date, about ${wholeDollars(last.subtotal)} projected by ${formatDay(last.date)}`}
+                aria-label={`Charges by day: ${wholeDollars(subtotal)} to date, about ${wholeDollars(last.subtotal)} projected by ${formatDay(last.date)}${alertCents === null ? '' : `, alert at ${formatDollars(alertCents)}`}`}
                 direction="row"
-                sx={{ height: 120, m: 0, pt: 0.5 }}
+                sx={{ height: 116, m: 0, mt: 0.5, position: 'relative' }}
             >
                 {days.map(({ date, subtotal: cents, projected }) => (
                     <Tooltip
@@ -135,6 +186,16 @@ export function ThisMonthChart({ today, subtotal, color }: Props) {
                         </Stack>
                     </Tooltip>
                 ))}
+                {alertCents === null ? null : (
+                    <AlertLine
+                        cents={alertCents}
+                        bottom={
+                            alertFits
+                                ? `${(alertCents / top) * 100}%`
+                                : undefined
+                        }
+                    />
+                )}
             </Stack>
             <Stack
                 direction="row"

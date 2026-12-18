@@ -1,7 +1,9 @@
 import type {
     DataProcessingAlert,
     AlertSubscription as LegacyAlertSubscription,
+    Schema,
 } from 'src/types';
+import type { Client } from 'urql';
 
 import { graphql } from 'src/gql-types';
 import {
@@ -62,6 +64,35 @@ const AlertConfigUpdateMutation = graphql(`
         }
     }
 `);
+
+// `updateAlertConfig` replaces the prefix's whole config. Read it again right
+// before writing, so settings changed elsewhere since it loaded are kept. A
+// failed read is returned as the result and nothing is written.
+const updateAlertConfig = async (
+    client: Client,
+    catalogPrefixOrName: string,
+    update: (config: Schema) => Schema
+) => {
+    const latest = await client
+        .query(
+            AlertConfigQuery,
+            { filter: { catalogPrefixOrName: { in: [catalogPrefixOrName] } } },
+            { requestPolicy: 'network-only' }
+        )
+        .toPromise();
+    if (latest.error || !latest.data) {
+        return latest;
+    }
+
+    return client
+        .mutation(AlertConfigUpdateMutation, {
+            catalogPrefixOrName,
+            config: update(
+                latest.data.alertConfigs.edges[0]?.node.config ?? {}
+            ),
+        })
+        .toPromise();
+};
 
 const AlertSubscriptionCreateMutation = graphql(`
     mutation CreateAlertSubscriptionMutation(
@@ -214,7 +245,6 @@ const getTaskNotification = async (catalogName: string) => {
 
 export {
     AlertConfigQuery,
-    AlertConfigUpdateMutation,
     AlertSubscriptionCreateMutation,
     AlertSubscriptionDeleteMutation,
     AlertSubscriptionQuery,
@@ -225,5 +255,6 @@ export {
     EffectiveAlertConfigQuery,
     getNotificationSubscriptionForUser,
     getTaskNotification,
+    updateAlertConfig,
     updateDataProcessingNotificationInterval,
 };
