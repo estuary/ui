@@ -5,13 +5,13 @@
     "main": "index.js",
     "private": true,
     "engines": {
-        "node": ">=26.14.0",
+        "node": ">=26.15.1",
         "npm": "^11.21.3"
     },
     "devEngines": {
         "runtime": {
             "name": "node",
-            "version": ">=26.14.0",
+            "version": ">=26.15.1",
             "onFail": "error"
         },
         "packageManager": {
