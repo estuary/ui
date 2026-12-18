@@ -24,6 +24,7 @@ import {
     tabsClasses,
     useMediaQuery,
 } from '@mui/material';
+import { grey } from '@mui/material/colors';
 import CssBaseline from '@mui/material/CssBaseline';
 import { gridClasses as dataGridClasses } from '@mui/x-data-grid';
 
@@ -87,6 +88,10 @@ declare module '@mui/material/styles' {
         alpha_12?: string;
         alpha_26?: string;
         alpha_50?: string;
+    }
+
+    interface TypeText {
+        muted: string;
     }
 }
 
@@ -270,6 +275,8 @@ const lightMode: PaletteOptions = {
     text: {
         primary: sample_grey[900],
         secondary: sample_blue[800],
+        // `secondary` is navy here, so this is the neutral grey.
+        muted: grey[700],
     },
     tonalOffset,
     warning: {
@@ -331,6 +338,7 @@ const darkMode: PaletteOptions = {
     text: {
         primary: sample_grey[300],
         secondary: sample_grey[500],
+        muted: grey[500],
     },
     tonalOffset,
     warning: {
