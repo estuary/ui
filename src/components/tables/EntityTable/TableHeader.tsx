@@ -28,6 +28,7 @@ function EntityTableHeader({
     headerClick,
     height,
     hide,
+    restart,
     selectData,
     selectableTableStoreName,
     sortDirection,
@@ -110,7 +111,15 @@ function EntityTableHeader({
                     if (column.renderHeader && selectableTableStoreName) {
                         return column.renderHeader(
                             index,
-                            selectableTableStoreName
+                            selectableTableStoreName,
+                            {
+                                columnToSort,
+                                headerClick: selectData
+                                    ? headerClick
+                                    : undefined,
+                                restart,
+                                sortDirection,
+                            }
                         );
                     }
 

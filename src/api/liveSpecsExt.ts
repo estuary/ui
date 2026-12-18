@@ -9,6 +9,7 @@ import type {
     Schema,
 } from 'src/types';
 
+import { chunk, sortBy } from 'lodash';
 import { DateTime } from 'luxon';
 import pLimit from 'p-limit';
 
@@ -128,6 +129,41 @@ const getLiveSpecs_collections = (
         sorting,
         pagination
     );
+};
+
+const entityTableColumns: Record<Entity, string> = {
+    capture: captureColumns,
+    collection: collectionColumns,
+    materialization: materializationsColumns,
+};
+
+// Entity table rows for exactly `catalogNames`, in that order
+const getLiveSpecs_entityTableByName = async (
+    specType: Entity,
+    catalogNames: string[]
+) => {
+    const limiter = pLimit(3);
+    const responses = await Promise.all(
+        chunk(catalogNames, CHUNK_SIZE).map((names) =>
+            limiter(() =>
+                supabaseClient
+                    .from(TABLES.LIVE_SPECS_EXT)
+                    .select(entityTableColumns[specType])
+                    .in('catalog_name', names)
+                    .eq('spec_type', specType)
+                    .returns<LiveSpecsExtBaseQuery[]>()
+            )
+        )
+    );
+
+    const { data, error } = parsePagedFetchAllResponse(responses);
+
+    return {
+        data:
+            data &&
+            sortBy(data, (row) => catalogNames.indexOf(row.catalog_name)),
+        error,
+    };
 };
 
 const collectionsSelectorColumns = 'catalog_name, id, updated_at, spec_type';
@@ -520,6 +556,7 @@ export {
     getLiveSpecs_dataPlaneAuthReq,
     getLiveSpecs_detailsForm,
     getLiveSpecs_entitySelector,
+    getLiveSpecs_entityTableByName,
     getLiveSpecs_existingTasks,
     getLiveSpecs_materializations,
     getLiveSpecsByCatalogName,

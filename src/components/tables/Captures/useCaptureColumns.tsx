@@ -20,12 +20,22 @@ const defaultColumns: ColumnProps[] = [
     {
         field: null,
         cols: 2,
-        renderHeader: (index, selectableTableStoreName) => {
+        renderHeader: (index, selectableTableStoreName, sort) => {
             return (
                 <StatsHeader
                     key={`captures-statsHeader-${index}`}
-                    firstHeaderSuffix="data.written"
+                    columns={[
+                        {
+                            field: 'bytes_written_by_me',
+                            label: 'Data Written',
+                        },
+                        {
+                            field: 'docs_written_by_me',
+                            label: 'Docs Written',
+                        },
+                    ]}
                     selectableTableStoreName={selectableTableStoreName}
+                    sort={sort}
                 />
             );
         },

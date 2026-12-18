@@ -127,7 +127,10 @@ export const getStoreWithHydrationSettings = (
 };
 
 export interface AsyncOperationProps {
-    fetcher: PostgrestFilterBuilder<any, any, any> | null;
+    fetcher:
+        | PostgrestFilterBuilder<any, any, any>
+        | (() => Promise<unknown>)
+        | null;
     loading: boolean;
     response: any;
     error: any;

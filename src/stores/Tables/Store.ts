@@ -1,8 +1,4 @@
-import type {
-    PostgrestFilterBuilder,
-    PostgrestResponse,
-} from '@supabase/postgrest-js';
-import type { StatsFilter } from 'src/api/stats';
+import type { PostgrestResponse } from '@supabase/postgrest-js';
 import type { LiveSpecsExtQuery } from 'src/hooks/useLiveSpecsExt';
 import type {
     AsyncOperationProps,
@@ -57,12 +53,9 @@ export interface SelectableTableStore extends StoreWithHydration {
 
     resetState: (keepCount: boolean) => void;
 
-    setQuery: (query: PostgrestFilterBuilder<any, any, any>) => void;
+    setQuery: (query: AsyncOperationProps['fetcher']) => void;
     query: AsyncOperationProps;
     hydrate: () => void;
-
-    statsFilter: StatsFilter;
-    setStatsFilter: (val: SelectableTableStore['statsFilter']) => void;
 
     actionSettings: TableActionSettings;
     setActionSettings: (
@@ -91,7 +84,6 @@ const getInitialStateData = (): Pick<
     | 'rows'
     | 'selected'
     | 'disableMultiSelect'
-    | 'statsFilter'
     | 'successfulTransformations'
 > => {
     return {
@@ -101,7 +93,6 @@ const getInitialStateData = (): Pick<
         rows: initialCreateStates.rows(),
         selected: initialCreateStates.selected(),
         disableMultiSelect: false,
-        statsFilter: 'today',
         successfulTransformations:
             initialCreateStates.successfulTransformations,
     };
@@ -238,16 +229,6 @@ const getInitialState = (
             );
         },
 
-        setStatsFilter: (val) => {
-            set(
-                produce((state: SelectableTableStore) => {
-                    state.statsFilter = val;
-                }),
-                false,
-                'Setting stats filter'
-            );
-        },
-
         removeRows: () => {
             set(
                 produce(({ rows }) => {
@@ -334,15 +315,21 @@ const getInitialState = (
             set(
                 produce((state) => {
                     state.query.loading = true;
+                    state.query.error = null;
                 }),
                 false,
                 'Table Store Hydration Start'
             );
 
             const response = await supabaseRetry<PostgrestResponse<any>>(
-                () => fetcher,
+                () => (typeof fetcher === 'function' ? fetcher() : fetcher),
                 'tablesHydrateStore'
             );
+
+            // The table moved on to another query while this one was in flight
+            if (get().query.fetcher !== fetcher) {
+                return;
+            }
 
             if (response.error) {
                 set(
@@ -408,10 +395,6 @@ export const createSelectableTableStore = (key: string) => {
 export const selectableTableStoreSelectors = {
     state: {
         reset: (state: SelectableTableStore) => state.resetState,
-    },
-    statsFilter: {
-        set: (state: SelectableTableStore) => state.setStatsFilter,
-        get: (state: SelectableTableStore) => state.statsFilter,
     },
     query: {
         hydrate: (state: SelectableTableStore) => state.hydrate,

@@ -1,12 +1,10 @@
-import { useMemo } from 'react';
-
 import { Box } from '@mui/material';
 
-import { getLiveSpecs_captures } from 'src/api/liveSpecsExt';
 import CaptureExportButton from 'src/components/tables/Captures/Export';
 import Rows from 'src/components/tables/Captures/Rows';
 import useCaptureColumns from 'src/components/tables/Captures/useCaptureColumns';
 import EntityTable from 'src/components/tables/EntityTable';
+import { useEntityTableQuery } from 'src/components/tables/hooks/useEntityTableQuery';
 import RowSelector from 'src/components/tables/RowActions/RowSelector';
 import { selectKeyValueName } from 'src/components/tables/shared';
 import { TableStatsProvider } from 'src/components/tables/TableStatsContext';
@@ -18,6 +16,7 @@ import TableHydrator from 'src/stores/Tables/Hydrator';
 const selectableTableStoreName = SelectTableStoreNames.CAPTURE;
 
 function CapturesTable() {
+    const tableState = useTableState('cap', 'updated_at', 'desc');
     const {
         pagination,
         setPagination,
@@ -29,17 +28,11 @@ function CapturesTable() {
         setSortDirection,
         columnToSort,
         setColumnToSort,
-    } = useTableState('cap', 'updated_at', 'desc');
+        statsFilter,
+        setStatsFilter,
+    } = tableState;
     const tableColumns = useCaptureColumns();
-
-    const query = useMemo(() => {
-        return getLiveSpecs_captures(pagination, searchQuery, [
-            {
-                col: columnToSort,
-                direction: sortDirection,
-            },
-        ]);
-    }, [columnToSort, pagination, searchQuery, sortDirection]);
+    const query = useEntityTableQuery('capture', tableState);
 
     return (
         <Box>
@@ -49,6 +42,8 @@ function CapturesTable() {
             >
                 <TableStatsProvider
                     selectableTableStoreName={selectableTableStoreName}
+                    filter={statsFilter}
+                    setFilter={setStatsFilter}
                 >
                     <EntityTable
                         ExportComponent={CaptureExportButton}

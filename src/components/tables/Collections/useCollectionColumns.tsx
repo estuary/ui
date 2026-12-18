@@ -16,15 +16,23 @@ const defaultColumns: ColumnProps[] = [
     {
         field: null,
         cols: 2,
-        renderHeader: (index, selectableTableStoreName) => {
+        renderHeader: (index, selectableTableStoreName, sort) => {
             return (
                 <StatsHeader
                     hideFilter
                     key={`collection-docsStatsHeader-${index}`}
-                    header="data.data"
-                    firstHeaderSuffix="data.in"
-                    secondHeaderSuffix="data.out"
+                    columns={[
+                        {
+                            field: 'bytes_written_to_me',
+                            label: 'Data In',
+                        },
+                        {
+                            field: 'bytes_read_from_me',
+                            label: 'Data Out',
+                        },
+                    ]}
                     selectableTableStoreName={selectableTableStoreName}
+                    sort={sort}
                 />
             );
         },
@@ -32,14 +40,22 @@ const defaultColumns: ColumnProps[] = [
     {
         field: null,
         cols: 2,
-        renderHeader: (index, selectableTableStoreName) => {
+        renderHeader: (index, selectableTableStoreName, sort) => {
             return (
                 <StatsHeader
                     key={`collection-docsStatsHeader-${index}`}
-                    header="data.docs"
-                    firstHeaderSuffix="data.in"
-                    secondHeaderSuffix="data.out"
+                    columns={[
+                        {
+                            field: 'docs_written_to_me',
+                            label: 'Docs In',
+                        },
+                        {
+                            field: 'docs_read_from_me',
+                            label: 'Docs Out',
+                        },
+                    ]}
                     selectableTableStoreName={selectableTableStoreName}
+                    sort={sort}
                 />
             );
         },
