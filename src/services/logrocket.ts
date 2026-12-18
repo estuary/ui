@@ -30,6 +30,9 @@ const logRocketSettings = getLogRocketSettings();
 export const MISSING = '**MISSING**';
 
 const completelyIgnoredURLs = [
+    // Both the filter and the returned records can contain collection data.
+    '/api/graphql/stream',
+
     // Consent tickets and authorization callbacks must not be recorded.
     '/oauth/consent-context',
     '/oauth/authorize',
