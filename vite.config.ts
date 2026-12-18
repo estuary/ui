@@ -116,6 +116,7 @@ function isLicenseAllowed({ name, license }: Dependency) {
 
 // https://vitejs.dev/config/
 export default defineConfig({
+    worker: { plugins: () => [viteTsconfigPaths()] },
     build: {
         assetsDir: 'static',
         outDir: './build',
