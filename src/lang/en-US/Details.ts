@@ -4,12 +4,6 @@ const RETRY_AND_CONTACT =
     'Reload the page and if the issue persists, please contact support.';
 
 export const Details: Record<string, string> = {
-    'details.tabs.overview': `Overview`,
-    'details.tabs.alerts': `Alerts`,
-    'details.tabs.spec': `Spec`,
-    'details.tabs.history': `History`,
-    'details.tabs.ops': `Logs`,
-
     'details.ops.status.overview.autoDiscovery.subheaderLastFailure': `Last Failure`,
     'details.ops.status.overview.autoDiscovery.subheaderLastSuccess': `Last Success`,
     'details.ops.status.overview.autoDiscovery.subheaderAdded': `Added`,
@@ -39,8 +33,4 @@ export const Details: Record<string, string> = {
     'detailsPanel.shardDetails.id.label': `ID`,
 
     'detailsPanel.recentUsage.title.prefix': `Usage over the past`,
-    'detailsPanel.recentUsage.filter.label.hours': `{range} hours`,
-    'detailsPanel.recentUsage.filter.label.days': `{range} days`,
-    'detailsPanel.recentUsage.filter.label.months': `{range} months`,
-    'detailsPanel.recentUsage.filter.label.year': `Year`,
 };

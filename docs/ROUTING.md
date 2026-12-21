@@ -40,7 +40,6 @@ navigate(authenticatedRoutes.captures.create.fullPath);
 /materializations/...      same shape as captures
 
 /admin/...                 admin pages (access grants, billing, etc.)
-/beta/...                  beta features (may be phased out)
 ```
 
 ### Unauthenticated routes

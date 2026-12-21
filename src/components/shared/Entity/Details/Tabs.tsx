@@ -9,7 +9,6 @@ import useGlobalSearchParams, {
     GlobalSearchParams,
 } from 'src/hooks/searchParams/useGlobalSearchParams';
 
-const TAB_KEY = 'details-tabs';
 function DetailTabs() {
     const catalogName = useGlobalSearchParams(GlobalSearchParams.CATALOG_NAME);
 
@@ -30,7 +29,7 @@ function DetailTabs() {
     const tabProps = useMemo(() => {
         const response = [
             {
-                labelMessageId: 'details.tabs.overview',
+                label: 'Overview',
                 path: 'overview',
             },
             {
@@ -38,22 +37,22 @@ function DetailTabs() {
                 wrapperProps: {
                     catalogName,
                 },
-                labelMessageId: 'details.tabs.alerts',
+                label: 'Alerts',
                 path: 'alerts',
             },
             {
-                labelMessageId: 'details.tabs.spec',
+                label: 'Spec',
                 path: 'spec',
             },
             {
-                labelMessageId: 'details.tabs.history',
+                label: 'History',
                 path: 'history',
             },
         ];
 
         if (shouldShowLogs) {
             response.push({
-                labelMessageId: 'details.tabs.ops',
+                label: 'Logs',
                 path: 'ops',
             });
         }
@@ -61,9 +60,7 @@ function DetailTabs() {
         return response;
     }, [catalogName, shouldShowLogs]);
 
-    return (
-        <NavigationTabs keyPrefix={TAB_KEY} tabs={tabProps} getPath={getPath} />
-    );
+    return <NavigationTabs tabs={tabProps} getPath={getPath} />;
 }
 
 export default DetailTabs;

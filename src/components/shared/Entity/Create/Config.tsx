@@ -1,4 +1,4 @@
-import type { EntityCreateConfigProps } from 'src/components/shared/Entity/Create/types';
+import type { EntityWithCreateWorkflow } from 'src/types';
 
 import { useEffect } from 'react';
 
@@ -10,10 +10,10 @@ import useGlobalSearchParams, {
     GlobalSearchParams,
 } from 'src/hooks/searchParams/useGlobalSearchParams';
 
-function EntityCreateConfig({
-    condensed,
-    entityType,
-}: EntityCreateConfigProps) {
+interface EntityCreateConfigProps {
+    entityType: EntityWithCreateWorkflow;
+}
+function EntityCreateConfig({ entityType }: EntityCreateConfigProps) {
     const connectorImagePath = useGlobalSearchParams(
         GlobalSearchParams.CONNECTOR_IMAGE_PATH
     );
@@ -38,7 +38,7 @@ function EntityCreateConfig({
                 are looking for please let us know by requesting the connector.
             </Typography>
 
-            <ConnectorGrid condensed={condensed} protocolPreset={entityType} />
+            <ConnectorGrid protocolPreset={entityType} />
         </Collapse>
     );
 }

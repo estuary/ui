@@ -4,51 +4,37 @@ import { Fragment, useMemo, useState } from 'react';
 
 import { alpha, Tab, tabClasses, Tabs, tabsClasses } from '@mui/material';
 
-import { useIntl } from 'react-intl';
 import { Link, useLocation } from 'react-router-dom';
 
-function NavigationTabs({
-    getPath,
-    keyPrefix,
-    tabs,
-    TabsProps,
-}: NavigationTabsProps) {
-    const intl = useIntl();
+function NavigationTabs({ getPath, tabs, TabsProps }: NavigationTabsProps) {
     const [selectedTab, setSelectedTab] = useState(0);
     const { pathname } = useLocation();
 
     const tabsRendered = useMemo(
         () =>
-            tabs.map(
-                (
-                    { labelMessageId, path, wrapperProps, Wrapper, ref },
-                    index
-                ) => {
-                    const to = getPath ? getPath(path) : path;
-                    const WrapperElement = Wrapper ?? Fragment;
+            tabs.map(({ label, path, wrapperProps, Wrapper, ref }, index) => {
+                const to = getPath ? getPath(path) : path;
+                const WrapperElement = Wrapper ?? Fragment;
 
-                    if (pathname.includes(path)) {
-                        setSelectedTab(index);
-                    }
-
-                    return (
-                        <Tab
-                            ref={ref}
-                            key={`${keyPrefix}-${labelMessageId}-${index}`}
-                            label={
-                                <WrapperElement {...(wrapperProps ?? {})}>
-                                    {intl.formatMessage({
-                                        id: labelMessageId,
-                                    })}
-                                </WrapperElement>
-                            }
-                            component={Link}
-                            to={to}
-                        />
-                    );
+                if (pathname.includes(path)) {
+                    setSelectedTab(index);
                 }
-            ),
-        [getPath, intl, keyPrefix, pathname, tabs]
+
+                return (
+                    <Tab
+                        ref={ref}
+                        key={path}
+                        label={
+                            <WrapperElement {...(wrapperProps ?? {})}>
+                                {label}
+                            </WrapperElement>
+                        }
+                        component={Link}
+                        to={to}
+                    />
+                );
+            }),
+        [getPath, pathname, tabs]
     );
 
     // A filled pill for the selected tab instead of MUI's sliding underline.

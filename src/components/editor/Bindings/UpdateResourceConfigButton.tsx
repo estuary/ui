@@ -63,8 +63,8 @@ function UpdateResourceConfigButton({ toggle }: AddCollectionDialogCTAProps) {
 
             const confirmed = await confirmationContext?.showConfirmation(
                 {
-                    title: 'destinationLayout.dialog.title',
-                    confirmText: 'destinationLayout.dialog.cta.addBindings',
+                    title: 'Destination Layout',
+                    confirmText: 'Add Collections',
                     dialogProps: {
                         maxWidth: 'md',
                     },

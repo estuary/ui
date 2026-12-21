@@ -4,7 +4,7 @@ import type { TargetNamingStrategy } from 'src/types';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import TargetNamingDialog from 'src/components/materialization/targetNaming/Dialog';
+import { TargetNamingDialog } from 'src/components/materialization/targetNaming/Dialog';
 import { useEntityWorkflow_Editing } from 'src/context/Workflow';
 import useApplyCollectionSelections from 'src/hooks/materialization/useApplyCollectionSelections';
 import { useBinding_sourceCaptureFlags } from 'src/stores/Binding/hooks';
@@ -114,8 +114,8 @@ export function PrefillSourceCaptureGate({ response, children }: Props) {
             readyToPrefill &&
             sourceCaptureTargetSchemaSupported ? (
                 <TargetNamingDialog
-                    alertIntlKey="destinationLayout.dialog.alert"
-                    confirmIntlKey="cta.continue"
+                    alertMessage="Set your default naming strategy to continue"
+                    confirmLabel="Continue"
                     open={true}
                     // This will DROP all the prefilling on purpose. The user has to provide the settings
                     //  to get the prefill to work.

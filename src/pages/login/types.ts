@@ -4,7 +4,6 @@ export interface LoginWrapperProps extends BaseComponentProps {
     isRegister: boolean;
     tabIndex: number;
     handleChange?: (event: any, val: any) => void;
-    headerMessageId?: string;
     showBack?: boolean;
 }
 
@@ -13,8 +12,3 @@ export interface RegisterPerkProps {
     disableNoWrap?: boolean;
     disableEmphasisColor?: boolean;
 }
-
-export type HeaderMessageProps = Pick<
-    LoginWrapperProps,
-    'isRegister' | 'headerMessageId'
->;

@@ -2,7 +2,15 @@ import type { StatsFilter } from 'src/api/stats';
 
 import { MenuItem } from '@mui/material';
 
-import { FormattedMessage } from 'react-intl';
+export const statsFilterLabels: Record<StatsFilter, string> = {
+    today: 'Today',
+    yesterday: 'Yesterday',
+    lastWeek: 'Last Week',
+    thisWeek: 'This Week',
+    lastMonth: 'Last Month',
+    thisMonth: 'This Month',
+    allTime: 'All Time',
+};
 
 interface Props {
     currentOption: StatsFilter;
@@ -10,15 +18,13 @@ interface Props {
     option: StatsFilter;
 }
 
-function DateFilterOption({ currentOption, onClick, option }: Props) {
+export function DateFilterOption({ currentOption, onClick, option }: Props) {
     return (
         <MenuItem
             onClick={() => onClick(option)}
             selected={Boolean(currentOption === option)}
         >
-            <FormattedMessage id={`filter.time.${option}`} />
+            {statsFilterLabels[option]}
         </MenuItem>
     );
 }
-
-export default DateFilterOption;

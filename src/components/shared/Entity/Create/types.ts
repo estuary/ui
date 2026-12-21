@@ -7,11 +7,6 @@ export interface BaseEntityCreateProps {
     Toolbar: ReactNode;
 }
 
-export interface EntityCreateConfigProps {
-    entityType: EntityWithCreateWorkflow;
-    condensed?: boolean;
-}
-
 export interface EntityCreateProps extends BaseEntityCreateProps {
     draftSpecMetadata: Pick<
         DraftSpecSwrMetadata,

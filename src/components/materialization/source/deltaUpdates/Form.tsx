@@ -36,7 +36,7 @@ export default function DeltaUpdatesForm({
     return (
         <SpecPropBoolean
             currentSetting={currentSetting}
-            inputLabelId="deltaUpdates.input.label"
+            inputLabel='Default setting for the "Delta Updates" field of newly adding bindings.'
             scope={scope}
             updateDraftedSetting={updateDraftedSetting}
             setErrorExists={(errorExists) => {

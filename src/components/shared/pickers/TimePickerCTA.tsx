@@ -40,7 +40,7 @@ const CustomLayout = forwardRef<HTMLDivElement, PickersLayoutProps<any>>(
 );
 
 function TimePickerCTA(props: PickerProps) {
-    const { enabled, state, value, onChange } = props;
+    const { buttonRef, enabled, label, state, value, onChange } = props;
 
     const formatDate = (formatValue: Date) => {
         try {
@@ -53,8 +53,10 @@ function TimePickerCTA(props: PickerProps) {
     return (
         <DateOrTimePickerWrapper
             icon={<Clock />}
-            iconAriaId="timePicker.button.ariaLabel"
-            {...props}
+            iconAriaLabel={`Open time picker for ${label}`}
+            buttonRef={buttonRef}
+            enabled={enabled}
+            state={state}
         >
             <StaticTimePicker
                 ampm={false}
