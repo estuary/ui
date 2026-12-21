@@ -51,7 +51,6 @@ export const BASE_ERROR: PostgrestError = {
 export enum TABLES {
     ALERT_DATA_PROCESSING = 'alert_data_processing',
     ALERT_SUBSCRIPTIONS = 'alert_subscriptions',
-    CATALOG_STATS = 'catalog_stats',
     COMBINED_GRANTS_EXT = 'combined_grants_ext',
     CONNECTOR_TAGS = 'connector_tags',
     CONNECTORS = 'connectors',

@@ -2,6 +2,11 @@
 
 Guidance for coding agents in this repository. Setup and local run: see `README.md`.
 
+## Tests and documentation
+
+- During development, do not add, update, or suggest changes to tests or documentation unless the user explicitly asks. This includes draft PRs opened for self-review. You can still run existing tests and read the docs.
+- Once the implementation has settled and the PR is nearly ready for peer review, suggest an update only if you can point to a specific gap, such as untested behavior or outdated instructions. If there’s no gap, skip the suggestion. Wait for the user’s go-ahead before making edits.
+
 ## Docs Index
 
 Read the matching doc before you work in an area:

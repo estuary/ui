@@ -1,6 +1,6 @@
-import type { CaptureQueryWithStats } from 'src/api/liveSpecsExt';
+import type { CaptureQuery } from 'src/api/liveSpecsExt';
+import type { TableStats } from 'src/hooks/catalogStats/useTableStats';
 import type { ShardEntityTypes } from 'src/stores/ShardDetail/types';
-import type { StatsResponse } from 'src/stores/Tables/Store';
 
 import { TableRow, useTheme } from '@mui/material';
 
@@ -22,14 +22,14 @@ import { SelectTableStoreNames } from 'src/stores/names';
 const CAPTURE_STATUS_TYPES: ShardEntityTypes[] = ['capture'];
 
 interface RowsProps {
-    data: CaptureQueryWithStats[];
+    data: CaptureQuery[];
     showEntityStatus: boolean;
 }
 
 interface RowProps {
-    stats?: StatsResponse;
+    stats?: TableStats;
     statsFailed?: boolean;
-    row: CaptureQueryWithStats;
+    row: CaptureQuery;
     setRow: any;
     isSelected: boolean;
     showEntityStatus: boolean;

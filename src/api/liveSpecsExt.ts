@@ -3,7 +3,6 @@ import type { ProtocolLabel } from 'data-plane-gateway/types/gen/consumer/protoc
 import type { LiveSpecsExtQuery_GroupedUpdates } from 'src/api/types';
 import type { SortingProps } from 'src/services/supabase';
 import type {
-    CatalogStats,
     Entity,
     EntityWithCreateWorkflow,
     LiveSpecsExtBaseQuery,
@@ -54,22 +53,13 @@ export interface CaptureQuery extends LiveSpecsExtBaseQuery {
 interface CaptureQueryWithSpec extends CaptureQuery {
     spec: any;
 }
-export interface CaptureQueryWithStats extends CaptureQuery {
-    stats?: CatalogStats;
-}
-interface MaterializationQuery extends LiveSpecsExtBaseQuery {
+export interface MaterializationQuery extends LiveSpecsExtBaseQuery {
     reads_from: string[];
 }
 interface MaterializationQueryWithSpec extends MaterializationQuery {
     spec: any;
 }
-export interface MaterializationQueryWithStats extends MaterializationQuery {
-    stats?: CatalogStats;
-}
-type CollectionQuery = LiveSpecsExtBaseQuery;
-export interface CollectionQueryWithStats extends CollectionQuery {
-    stats?: CatalogStats;
-}
+export type CollectionQuery = LiveSpecsExtBaseQuery;
 
 const captureColumns = commonColumns.concat(['writes_to']).join(',');
 const captureColumnsWithSpec = captureColumns.concat(',spec');
