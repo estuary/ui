@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
-import type { CapabilityBundle } from 'src/gql-types/graphql';
+import type { BillingPlan } from 'src/api/gql/billing';
+import type {
+    CapabilityBundle,
+    TenantBillingPlanQuery,
+} from 'src/gql-types/graphql';
 
 import {
     act,
@@ -8,20 +12,26 @@ import {
     render,
     screen,
     waitFor,
+    within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { SemanticConfig } from 'react-semantic-tree';
-import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import AdminBilling from 'src/components/admin/Billing';
+import { ActivePlan } from 'src/components/admin/Billing/ActivePlan';
 import ContentProvider from 'src/context/Content';
 import { UrqlConfigProvider } from 'src/context/URQL';
+import * as pageVisibility from 'src/hooks/usePageVisibility';
 import { useTenantStore } from 'src/stores/Tenant';
 import {
+    billing,
     billingGraphql,
     completeContact,
     contactData,
+    freeTier,
+    marketplacePlan,
     paymentMethodsData,
     setupIntent,
 } from 'src/test/billing';
@@ -157,6 +167,20 @@ const grant = (grants: Record<string, CapabilityBundle[]>) =>
         )
     );
 
+const planQuery = (
+    getPlan: (tenant: string) => BillingPlan | null | Promise<BillingPlan>
+) =>
+    billingGraphql.query('TenantBillingPlan', async ({ variables }) => {
+        const plan = await getPlan(variables.tenant);
+        const tenant: TenantBillingPlanQuery['tenant'] = plan && {
+            __typename: 'Tenant',
+            billing: { __typename: 'TenantBilling', plan },
+        };
+        return HttpResponse.json({ data: { tenant } });
+    });
+
+afterEach(() => vi.useRealTimers());
+
 beforeEach(() => {
     dropFetchSignals();
     track.mockClear();
@@ -174,6 +198,7 @@ beforeEach(() => {
         billingGraphql.query('TenantBillingContact', () =>
             HttpResponse.json({ data: contactData(completeContact) })
         ),
+        planQuery(() => freeTier),
         billingGraphql.query('TenantBillingPaymentMethods', () =>
             HttpResponse.json({ data: paymentMethodsData() })
         ),
@@ -183,9 +208,6 @@ beforeEach(() => {
 
 test('a viewer can open and close a preview with the keyboard', async () => {
     vi.setSystemTime(new Date('2026-09-28T00:00:00Z'));
-    onTestFinished(() => {
-        vi.useRealTimers();
-    });
     const user = userEvent.setup();
     grant({ 'acme/': ['ViewBilling'] });
     const preview = invoice('09', {
@@ -426,6 +448,7 @@ test.each([
     );
     render(<AdminBilling />, { wrapper });
 
+    await screen.findByRole('heading', { name: 'Free tier' });
     await screen.findByText(
         /There was an error loading your billing information/
     );
@@ -503,4 +526,136 @@ test('hides edit actions on switching to a view-only tenant', async () => {
     );
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(operations).not.toContain('CreateBillingSetupIntent viewer/');
+});
+
+function expectInPlan(...lines: string[]) {
+    const plan = within(screen.getByRole('region', { name: 'Plan' }));
+    for (const line of lines) expect(plan.getByText(line)).toBeTruthy();
+}
+
+test('shows marketplace and overage settings separately without a saved card', async () => {
+    server.use(
+        planQuery(() => marketplacePlan),
+        billingGraphql.query('TenantBillingPaymentMethods', () =>
+            HttpResponse.json({ data: paymentMethodsData(billing([])) })
+        )
+    );
+    render(<AdminBilling />, { wrapper });
+    await screen.findByText('Snowflake Marketplace');
+    expectInPlan('Monthly task usage', 'Overage billing', 'Automatic payment');
+    expect(
+        screen.queryByText(/Billed through|charged to your default/i)
+    ).toBeNull();
+});
+
+const trial = {
+    __typename: 'TrialPeriod',
+    start: '2026-10-21',
+    end: '2026-11-21',
+} as const;
+const trialPlan = { ...freeTier, phase: 'TRIAL', trial } satisfies BillingPlan;
+
+test('shows monthly rates to trial viewers and clears them when switching tenants', async () => {
+    vi.setSystemTime('2026-11-20T00:01:00Z');
+    grant({ 'acme/': ['ViewBilling'], 'other/': ['ViewBilling'] });
+    server.use(
+        planQuery((tenant) => (tenant === 'acme/' ? trialPlan : freeTier))
+    );
+    render(<AdminBilling />, { wrapper });
+
+    await screen.findByText('Your trial ends at 00:00 UTC on Nov 21, 2026.');
+    expectInPlan(
+        'Trial usage is free and counts toward monthly pricing tiers.',
+        'Monthly data processing',
+        '$0.50/GB'
+    );
+    expect(screen.queryByText('Monthly task usage')).toBeNull();
+
+    act(() => useTenantStore.setState({ selectedTenant: 'other/' }));
+    expect(screen.queryByText('$0.50/GB')).toBeNull();
+    await screen.findByRole('heading', { name: 'Free tier' });
+    expectInPlan(
+        'Up to 10 GB of data processing per month, with daily and monthly limits on task hours.'
+    );
+    expect(screen.queryByText('$0.50/GB')).toBeNull();
+    expect(screen.queryByText('Start Free Trial')).toBeNull();
+
+    // A missing tenant on return must not bring back its old rates.
+    server.use(planQuery(() => null));
+    act(() => useTenantStore.setState({ selectedTenant: 'acme/' }));
+    await screen.findByText(/Unable to load your billing plan/);
+    expect(screen.queryByText('$0.50/GB')).toBeNull();
+});
+
+const advanceClock = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+async function renderPlanAt(plan: BillingPlan, now: string) {
+    vi.useFakeTimers({
+        toFake: ['Date', 'setTimeout', 'clearTimeout'],
+        now: new Date(now),
+    });
+    server.use(planQuery(() => plan));
+    const view = render(<ActivePlan tenant="acme/" />, { wrapper });
+    await advanceClock();
+    return view;
+}
+
+test('hides expired terms while refreshing at midnight UTC', async () => {
+    await renderPlanAt(trialPlan, trial.start);
+    const pending = Promise.withResolvers<BillingPlan>();
+    server.use(planQuery(() => pending.promise));
+
+    // A full month exceeds the maximum delay for a single browser timer.
+    await advanceClock(Date.parse(trial.end) - Date.now() - 1);
+    expect(billingReads()).toHaveLength(1);
+    expectInPlan('Free trial');
+    await advanceClock(1);
+    expect(screen.queryByText('Free trial')).toBeNull();
+    expectInPlan('Updating your plan…');
+
+    pending.resolve({ ...trialPlan, phase: 'PAID' });
+    await advanceClock();
+    expectInPlan('Cloud');
+    expect(billingReads()).toHaveLength(2);
+});
+
+test('rechecks a scheduled start on tab resume and rejects a stale response', async () => {
+    const visible = vi.spyOn(pageVisibility, 'usePageVisibility');
+    visible.mockReturnValue(false);
+    const scheduled = { ...freeTier, trial };
+    const { rerender } = await renderPlanAt(scheduled, '2026-10-20T23:59:00Z');
+    expectInPlan('Your free trial starts at 00:00 UTC on Oct 21, 2026.');
+    await advanceClock(120_000);
+    expect(billingReads()).toHaveLength(1);
+
+    visible.mockReturnValue(true);
+    rerender(<ActivePlan tenant="acme/" />);
+    await advanceClock();
+    expect(screen.getByText(/Unable to load your billing plan/)).toBeTruthy();
+    expect(screen.queryByText('Free tier')).toBeNull();
+    expect(billingReads()).toHaveLength(2);
+
+    server.use(planQuery(() => trialPlan));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await advanceClock();
+    expectInPlan('Free trial');
+});
+
+test('retries the plan without interrupting the rest of billing', async () => {
+    const path = ['tenant', 'billing', 'plan'];
+    const errors = [{ message: 'Plan unavailable', path }];
+    const data = { tenant: null };
+    server.use(
+        billingGraphql.query(
+            'TenantBillingPlan',
+            () => HttpResponse.json({ data, errors }),
+            { once: true }
+        )
+    );
+    render(<AdminBilling />, { wrapper });
+
+    await screen.findByText('Acme card');
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await screen.findByRole('heading', { name: 'Free tier' });
+    expect(screen.getByText('Acme card')).toBeTruthy();
 });

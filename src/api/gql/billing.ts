@@ -1,4 +1,7 @@
-import type { TenantBillingInvoicesQuery } from 'src/gql-types/graphql';
+import type {
+    TenantBillingInvoicesQuery,
+    TenantBillingPlanQuery,
+} from 'src/gql-types/graphql';
 import type { TenantPaymentDetails } from 'src/types';
 import type { Client } from 'urql';
 
@@ -238,3 +241,47 @@ export const SET_BILLING_CONTACT = graphql(`
         }
     }
 `);
+
+export const TENANT_BILLING_PLAN_QUERY = graphql(`
+    query TenantBillingPlan($tenant: String!) {
+        tenant(name: $tenant) {
+            billing {
+                plan {
+                    __typename
+                    ... on SelfServePlan {
+                        phase
+                        collectionMethod
+                        trial {
+                            start
+                            end
+                        }
+                        dataTiers {
+                            rateCents
+                            quantity
+                        }
+                        usageTiers {
+                            rateCents
+                            quantity
+                        }
+                    }
+                    ... on ContractPlan {
+                        paymentProvider
+                        collectionMethod
+                        dataTiers {
+                            rateCents
+                            quantity
+                        }
+                        usageTiers {
+                            rateCents
+                            quantity
+                        }
+                    }
+                }
+            }
+        }
+    }
+`);
+
+export type BillingPlan = NonNullable<
+    TenantBillingPlanQuery['tenant']
+>['billing']['plan'];
