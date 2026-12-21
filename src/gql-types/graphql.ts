@@ -247,6 +247,7 @@ export type AlertSubscriptionsBy = {
 export type AlertType =
   | 'auto_discover_failed'
   | 'background_publication_failed'
+  | 'billing_threshold_exceeded'
   | 'bindings_auto_disabled'
   | 'data_movement_stalled'
   | 'free_trial'
@@ -1529,6 +1530,12 @@ export type LiveSpec = {
   liveSpecId: Scalars['Id']['output'];
   model?: Maybe<Scalars['JSON']['output']>;
   /**
+   * Network ports which this task's connector listens on, and to which its
+   * data plane proxies connections. Empty if the connector declares none,
+   * or if this spec is not a task.
+   */
+  networkPorts: Array<NetworkPort>;
+  /**
    * Returns a list of live specs that read from this spec. This will always
    * be empty if this spec is a not a collection.
    */
@@ -2023,6 +2030,10 @@ export type MutationRoot = {
    *
    * If `detail` is omitted or `null` on update, the existing `detail`
    * value is preserved.
+   *
+   * `billingThresholdExceeded` is accepted only on a tenant prefix, since
+   * invoices are per tenant. Its `condition.usdCents` is a positive integer
+   * in US cents. The alert is enabled unless `enabled` is `false`.
    */
   updateAlertConfig: UpdateAlertConfigResult;
   /**
@@ -2285,6 +2296,31 @@ export type MutationRootUpdateStorageMappingArgs = {
   catalogPrefix: Scalars['Prefix']['input'];
   detail?: InputMaybe<Scalars['String']['input']>;
   spec: Scalars['JSON']['input'];
+};
+
+/** A network port of a task's connector. */
+export type NetworkPort = {
+  __typename?: 'NetworkPort';
+  /**
+   * Host of the port, and `:port` of its data plane if that isn't 443.
+   * Connections always use TLS, so `https://<address>/` is the base URL of
+   * an HTTP port. It's stable while the task keeps its name and data plane.
+   */
+  address: Scalars['String']['output'];
+  /** Number of the port on which the connector listens. */
+  number: Scalars['Int']['output'];
+  /**
+   * ALPN protocol which the connector declares for the port, if any.
+   * A public port with a protocol other than `http/1.1` is proxied as TCP.
+   * Every other port is proxied as HTTP.
+   */
+  protocol?: Maybe<Scalars['String']['output']>;
+  /**
+   * Whether the port accepts connections without authorization.
+   * A private port accepts only HTTP requests bearing a data-plane token
+   * which authorizes the caller to the task.
+   */
+  public: Scalars['Boolean']['output'];
 };
 
 /** Information about pagination in a connection */
