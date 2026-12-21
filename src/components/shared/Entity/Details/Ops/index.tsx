@@ -1,29 +1,19 @@
-import { Box, Stack } from '@mui/material';
+import { useCallback, useState } from 'react';
+
+import { Button } from '@mui/material';
 
 import AlertBox from 'src/components/shared/AlertBox';
-import CardWrapper from 'src/components/shared/CardWrapper';
-import HydrationErrorAlert from 'src/components/shared/Entity/Details/Ops/HydrationErrorAlert';
-import LogsTable from 'src/components/tables/Logs';
-import useDetailsEntityTaskTypes from 'src/hooks/details/useDetailsEntityTaskTypes';
+import { TaskLogViewer } from 'src/components/shared/Entity/Details/Ops/TaskLogs';
+import { useUserStore } from 'src/context/User/useUserContextStore';
 import useEntityShouldShowLogs from 'src/hooks/details/useEntityShouldShowLogs';
 import useGlobalSearchParams, {
     GlobalSearchParams,
 } from 'src/hooks/searchParams/useGlobalSearchParams';
-import JournalHydrator from 'src/stores/JournalData/Hydrator';
-import JournalDataLogsHydrator from 'src/stores/JournalData/Logs/Hydrator';
-import { useJournalDataLogsStore } from 'src/stores/JournalData/Logs/Store';
 
-// TODO: Display the logs table in a loading state until the initial journal
-//   data can be fetched.
 function Ops() {
     const catalogName = useGlobalSearchParams(GlobalSearchParams.CATALOG_NAME);
-    const taskTypes = useDetailsEntityTaskTypes();
-
+    const userId = useUserStore((state) => state.user?.id);
     const shouldShowLogs = useEntityShouldShowLogs();
-
-    const hydrationError = useJournalDataLogsStore(
-        (state) => state.hydrationError
-    );
 
     if (!shouldShowLogs) {
         return (
@@ -33,28 +23,24 @@ function Ops() {
         );
     }
 
-    return (
-        <CardWrapper message="Task Logs">
-            <JournalHydrator
-                catalogName={catalogName}
-                isCollection={taskTypes.length === 0}
-            >
-                <JournalDataLogsHydrator>
-                    <Stack spacing={2}>
-                        <Box>
-                            {hydrationError ? (
-                                <HydrationErrorAlert
-                                    hydrationError={hydrationError}
-                                />
-                            ) : (
-                                <LogsTable />
-                            )}
-                        </Box>
-                    </Stack>
-                </JournalDataLogsHydrator>
-            </JournalHydrator>
-        </CardWrapper>
-    );
+    return userId && catalogName ? (
+        <TaskLogs key={`${userId}:${catalogName}`} task={catalogName} />
+    ) : null;
+}
+
+function TaskLogs({ task }: { task: string }) {
+    const [denied, setDenied] = useState(false);
+    const onDenied = useCallback(() => setDenied(true), []);
+
+    if (denied) {
+        return (
+            <AlertBox short severity="warning">
+                Unable to authorize this log read.
+                <Button onClick={() => setDenied(false)}>Check again</Button>
+            </AlertBox>
+        );
+    }
+    return <TaskLogViewer task={task} onDenied={onDenied} />;
 }
 
 export default Ops;

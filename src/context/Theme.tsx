@@ -1,4 +1,3 @@
-import type { ThemeKeys } from '@microlink/react-json-view';
 import type {
     AlertColor,
     PaletteOptions,
@@ -410,24 +409,6 @@ export const intensifiedOutlineThick = {
     dark: `2px solid rgba(247, 249, 252, 0.25)`,
 };
 
-export const jsonViewTheme: {
-    light: ThemeKeys;
-    dark: ThemeKeys;
-} = {
-    light: `bright:inverted`,
-    dark: `bright`,
-};
-
-// Based on the colors in the theme above
-export const jsonObjectPreview_key = {
-    light: `rgb(26, 25, 26)`,
-    dark: `rgb(255, 255, 255)`,
-};
-export const jsonObjectPreview_value = {
-    light: `rgb(246, 103, 30)`,
-    dark: `rgb(252, 109, 36)`,
-};
-
 // Styles
 // TODO (styling) - we use this styling on non-cards we should probably rename this
 //  and use in other places
@@ -655,18 +636,6 @@ export const shardStatusDefaultColor = {
     dark: '#E1E9F4',
 };
 
-export const tableRowActive__Background = {
-    light: 'rgba(225, 244, 225, 0.5)', // '#E1E9F4' used hue 120 at https://www.w3schools.com/colors/colors_picker.asp?color=e1e9f4
-    dark: 'rgba(11, 30, 11, 0.7)', // '#0B131E' used hue 120 at https://www.w3schools.com/colors/colors_picker.asp?color=0B131E
-    //  not sure which dark we want to use yet
-    // dark: 'rgba(195, 233, 195, 0.7)', // '#C4D3E9' used hue 120 at https://www.w3schools.com/colors/colors_picker.asp?color=c4d3e9
-};
-
-export const tableRowActive_Finished__Background = {
-    light: 'rgba(225, 233, 244, 0.5)',
-    dark: 'rgba(196, 211, 233, 0.7)',
-};
-
 export const diminishedTextColor = {
     light: '#54585E',
     dark: '#B6BCC4',
@@ -855,12 +824,6 @@ export const wrappingTableBodyCell: SxProps<Theme> = {
 export const wrappingTableBodyHeader: SxProps<Theme> = {
     ...wrappingTableCell,
     background: (theme) => theme.palette.background.default,
-};
-
-// RGB translation of #CA3B55.
-export const errorOutlinedButtonBackground = {
-    light: `rgba(202, 59, 85, 0.12)`,
-    dark: `rgba(202, 59, 85, 0.12)`,
 };
 
 // TODO: Remove disabled button text-related style objects.

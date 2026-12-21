@@ -17,7 +17,7 @@ export default function Status() {
     }
 
     return (
-        <Stack spacing={2} style={{ marginTop: 40 }}>
+        <Stack spacing={2} sx={{ mt: 2, maxHeight: '40%', overflow: 'auto' }}>
             <Stack
                 direction="row"
                 spacing={4}

@@ -32,10 +32,18 @@ See `docs/GRAPHQL.md` for the full migration status and usage patterns.
 Task and shard management.
 
 - Bundled as a local `.tgz` file in `__inline-deps__/`
-- Provides `ShardClient` for journal data (logs, metrics)
+- Provides `JournalClient` for logs, stats and data previews, and `ShardClient` for shard status
 - 3-second timeout on `list()` operations
 
 **Gotcha:** Data-plane tokens expire. Check `shouldRefreshToken()` on errors and re-authenticate before retrying the request.
+
+### Task logs
+
+`src/api/taskLogs/index.ts` uses `authorizeTask` for each page or live connection. The worker reads the authorized task journal directly from the broker. It applies level, event time and literal text filters locally. A narrow time range still requires scanning the intervening bytes because event times can be out of order.
+
+`scan.ts` reads backwards from the journal head until it finds 100 matches or reaches the oldest retained record. A rare or absent term can download the entire journal. `journal.ts` fetches ranges of up to 1 MiB and caches up to 8 MiB of the newest data in the worker. Each search rechecks the retained range.
+
+The toolbar counts bytes read for the current page, including cached ranges. The worker reports partial downloads but checkpoints only complete lines. Stop and retry preserve the remaining row count and byte offset. Follow starts at the original head, even if the user switches to live logs during a search. Changing the task or user terminates the worker.
 
 ---
 

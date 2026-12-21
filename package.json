@@ -61,7 +61,6 @@
         "@jsonforms/core": "^3.7.0",
         "@jsonforms/material-renderers": "^3.7.0",
         "@jsonforms/react": "^3.7.0",
-        "@microlink/react-json-view": "^1.23.0",
         "@monaco-editor/react": "^4.7.0",
         "@mui/icons-material": "^7.3.7",
         "@mui/material": "^7.3.7",
@@ -112,7 +111,6 @@
         "react-google-button": "^0.8.0",
         "react-helmet-async": "^2.0.5",
         "react-hook-form": "^7.71.0",
-        "react-inspector": "^6.0.2",
         "react-intl": "^6.4.4",
         "react-reflex": "^4.1.0",
         "react-router": "^7.18.7",
@@ -129,7 +127,6 @@
         "urql": "^5.0.5",
         "use-constant": "^1.1.1",
         "use-query-params": "^2.2.1",
-        "use-resize-observer": "^9.1.0",
         "zustand": "^5.0.11"
     },
     "devDependencies": {
