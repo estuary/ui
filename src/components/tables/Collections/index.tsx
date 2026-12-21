@@ -1,12 +1,10 @@
-import { useMemo } from 'react';
-
 import { Box } from '@mui/material';
 
-import { getLiveSpecs_collections } from 'src/api/liveSpecsExt';
 import CollectionExportButton from 'src/components/tables/Collections/Export';
 import Rows from 'src/components/tables/Collections/Rows';
 import useCollectionColumns from 'src/components/tables/Collections/useCollectionColumns';
 import EntityTable from 'src/components/tables/EntityTable';
+import { useEntityTableQuery } from 'src/components/tables/hooks/useEntityTableQuery';
 import RowSelector from 'src/components/tables/RowActions/RowSelector';
 import { selectKeyValueName } from 'src/components/tables/shared';
 import { TableStatsProvider } from 'src/components/tables/TableStatsContext';
@@ -18,6 +16,7 @@ import TableHydrator from 'src/stores/Tables/Hydrator';
 const selectableTableStoreName = SelectTableStoreNames.COLLECTION;
 
 function CollectionsTable() {
+    const tableState = useTableState('col', 'updated_at', 'desc');
     const {
         pagination,
         setPagination,
@@ -29,17 +28,11 @@ function CollectionsTable() {
         setSortDirection,
         columnToSort,
         setColumnToSort,
-    } = useTableState('col', 'updated_at', 'desc');
+        statsFilter,
+        setStatsFilter,
+    } = tableState;
     const tableColumns = useCollectionColumns();
-
-    const query = useMemo(() => {
-        return getLiveSpecs_collections(pagination, searchQuery, [
-            {
-                col: columnToSort,
-                direction: sortDirection,
-            },
-        ]);
-    }, [columnToSort, pagination, searchQuery, sortDirection]);
+    const query = useEntityTableQuery('collection', tableState);
 
     return (
         <Box>
@@ -49,6 +42,8 @@ function CollectionsTable() {
             >
                 <TableStatsProvider
                     selectableTableStoreName={selectableTableStoreName}
+                    filter={statsFilter}
+                    setFilter={setStatsFilter}
                 >
                     <EntityTable
                         ExportComponent={CollectionExportButton}

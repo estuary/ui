@@ -1,7 +1,8 @@
+import type { StatsFilter } from 'src/api/stats';
 import type { CatalogStatsBy } from 'src/gql-types/graphql';
 import type { SelectableTableStore } from 'src/stores/Tables/Store';
 
-import { Profiler } from 'react';
+import { Profiler, useState } from 'react';
 
 import { act, render, waitFor } from '@testing-library/react';
 import { cacheExchange, Client, fetchExchange, Provider } from 'urql';
@@ -54,10 +55,24 @@ const setQuery = (patch: Partial<SelectableTableStore['query']>) =>
         store.setState((state) => ({ query: { ...state.query, ...patch } }));
     });
 
-const setStatsFilter = (filter: SelectableTableStore['statsFilter']) =>
+const setStatsFilter = (filter: StatsFilter) =>
     act(() => {
-        store.getState().setStatsFilter(filter);
+        seen.setFilter(filter);
     });
+
+function Table() {
+    const [filter, setFilter] = useState<StatsFilter>('today');
+
+    return (
+        <TableStatsProvider
+            filter={filter}
+            selectableTableStoreName={SelectTableStoreNames.CAPTURE}
+            setFilter={setFilter}
+        >
+            <Consumer />
+        </TableStatsProvider>
+    );
+}
 
 const renderProvider = () =>
     render(
@@ -71,11 +86,7 @@ const renderProvider = () =>
         >
             <ZustandProvider>
                 <Profiler id="stats" onRender={() => (commits += 1)}>
-                    <TableStatsProvider
-                        selectableTableStoreName={SelectTableStoreNames.CAPTURE}
-                    >
-                        <Consumer />
-                    </TableStatsProvider>
+                    <Table />
                 </Profiler>
             </ZustandProvider>
         </Provider>
@@ -163,7 +174,7 @@ describe('TableStatsProvider', () => {
         await waitFor(() => expect(requests).toHaveLength(2));
 
         setQuery({ loading: true });
-        expect(seen).toEqual({ stats: undefined, failed: false });
+        expect(seen).toMatchObject({ stats: undefined, failed: false });
 
         setQuery({ loading: false, response: [...ROWS] });
         open();
@@ -192,7 +203,7 @@ describe('TableStatsProvider', () => {
         renderProvider();
         await act(async () => {});
         expect(fetch).not.toHaveBeenCalled();
-        expect(seen).toEqual({ stats: undefined, failed: false });
+        expect(seen).toMatchObject({ stats: undefined, failed: false });
 
         act(() => {
             useUserInfoSummaryStore.setState({ hasAnyAccess: true });

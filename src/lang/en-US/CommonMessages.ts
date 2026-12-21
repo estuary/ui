@@ -105,16 +105,6 @@ export const CommonMessages: Record<string, string> = {
     'directives.grant.skipped.title': `Access Grant Token Skipped`,
     'directives.grant.skipped.message': `The access grant link you submitted was not applied as you already have the requested access.`,
 
-    // User in filters for tables
-    'filter.time.label': `Stats Range`,
-    'filter.time.today': `Today`,
-    'filter.time.yesterday': `Yesterday`,
-    'filter.time.lastWeek': `Last Week`,
-    'filter.time.thisWeek': `This Week`,
-    'filter.time.lastMonth': `Last Month`,
-    'filter.time.thisMonth': `This Month`,
-    'filter.time.allTime': `All Time`,
-
     'catalogName.limitations': `letters, numbers, periods, underscores, and hyphens`,
 
     'support.email': `mailto:support@estuary.dev`,

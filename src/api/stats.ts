@@ -1,13 +1,35 @@
-import type { CatalogStatsBy } from 'src/gql-types/graphql';
+import type { CatalogStat, CatalogStatsBy } from 'src/gql-types/graphql';
 
-export type StatsFilter =
-    | 'today'
-    | 'yesterday'
-    | 'lastWeek'
-    | 'thisWeek'
-    | 'lastMonth'
-    | 'thisMonth'
-    | 'allTime';
+export const STATS_FILTERS = [
+    'today',
+    'yesterday',
+    'thisWeek',
+    'lastWeek',
+    'thisMonth',
+    'lastMonth',
+    'allTime',
+] as const;
+
+export type StatsFilter = (typeof STATS_FILTERS)[number];
+
+const STATS_BY_COLUMN = {
+    bytes_read_by_me: 'BYTES_READ_BY_ME',
+    bytes_read_from_me: 'BYTES_READ_FROM_ME',
+    bytes_written_by_me: 'BYTES_WRITTEN_BY_ME',
+    bytes_written_to_me: 'BYTES_WRITTEN_TO_ME',
+    docs_read_by_me: 'DOCS_READ_BY_ME',
+    docs_read_from_me: 'DOCS_READ_FROM_ME',
+    docs_written_by_me: 'DOCS_WRITTEN_BY_ME',
+    docs_written_to_me: 'DOCS_WRITTEN_TO_ME',
+} satisfies Record<string, CatalogStat>;
+
+export type StatsColumn = keyof typeof STATS_BY_COLUMN;
+
+// The stat a table column shows, or undefined for a column that shows none
+export const toCatalogStat = (column: string): CatalogStat | undefined =>
+    Object.hasOwn(STATS_BY_COLUMN, column)
+        ? STATS_BY_COLUMN[column as StatsColumn]
+        : undefined;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

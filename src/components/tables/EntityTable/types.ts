@@ -14,13 +14,24 @@ import type {
 
 // These are settings that were added just for Collection Selector but might be useful elsewhere in the future (Q2 2025)
 
+// Lets a column that renders its own header take part in sorting
+export interface ColumnSort {
+    columnToSort?: string;
+    sortDirection?: SortDirection;
+    // Unset until the table has loaded
+    headerClick?: EntityTableHeaderProps['headerClick'];
+    // Reloads from the first page, for a change that reorders the rows
+    restart?: () => void;
+}
+
 interface ColumnPropsBase extends TableColumns, CollectionSelectorColumnProps {}
 
 export type ColumnProps =
     | (ColumnPropsBase & {
           renderHeader?: (
               index: number,
-              storeName: SelectTableStoreNames
+              storeName: SelectTableStoreNames,
+              sort: ColumnSort
           ) => ReactNode;
           renderInlineHeader?: never;
       })
@@ -36,6 +47,7 @@ export interface EntityTableHeaderProps extends CollectionSelectorHeaderProps {
     headerClick?: (column: any) => (event: React.MouseEvent<unknown>) => void;
     height?: number;
     hide?: boolean;
+    restart?: ColumnSort['restart'];
     selectData?: any;
     selectableTableStoreName?: SelectTableStoreNames;
     sortDirection?: SortDirection;

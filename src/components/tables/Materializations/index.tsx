@@ -1,9 +1,7 @@
-import { useMemo } from 'react';
-
 import { Box } from '@mui/material';
 
-import { getLiveSpecs_materializations } from 'src/api/liveSpecsExt';
 import EntityTable from 'src/components/tables/EntityTable';
+import { useEntityTableQuery } from 'src/components/tables/hooks/useEntityTableQuery';
 import MaterializationExportButton from 'src/components/tables/Materializations/Export';
 import Rows from 'src/components/tables/Materializations/Rows';
 import useMaterializationColumns from 'src/components/tables/Materializations/useMaterializationColumns';
@@ -17,6 +15,7 @@ import TableHydrator from 'src/stores/Tables/Hydrator';
 const selectableTableStoreName = SelectTableStoreNames.MATERIALIZATION;
 
 function MaterializationsTable() {
+    const tableState = useTableState('mat', 'updated_at', 'desc');
     const {
         pagination,
         setPagination,
@@ -28,17 +27,11 @@ function MaterializationsTable() {
         setSortDirection,
         columnToSort,
         setColumnToSort,
-    } = useTableState('mat', 'updated_at', 'desc');
+        statsFilter,
+        setStatsFilter,
+    } = tableState;
     const tableColumns = useMaterializationColumns();
-
-    const query = useMemo(() => {
-        return getLiveSpecs_materializations(pagination, searchQuery, [
-            {
-                col: columnToSort,
-                direction: sortDirection,
-            },
-        ]);
-    }, [columnToSort, pagination, searchQuery, sortDirection]);
+    const query = useEntityTableQuery('materialization', tableState);
 
     return (
         <Box>
@@ -48,6 +41,8 @@ function MaterializationsTable() {
             >
                 <TableStatsProvider
                     selectableTableStoreName={selectableTableStoreName}
+                    filter={statsFilter}
+                    setFilter={setStatsFilter}
                 >
                     <EntityTable
                         ExportComponent={MaterializationExportButton}

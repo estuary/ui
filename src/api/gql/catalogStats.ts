@@ -72,3 +72,25 @@ export const CATALOG_TASK_STATS_FRAGMENT = graphql(`
         }
     }
 `);
+
+export const LIVE_SPECS_BY_STAT_QUERY = graphql(`
+    query LiveSpecsByStat(
+        $catalogType: CatalogType!
+        $search: String
+        $stat: CatalogStat!
+        $descending: Boolean!
+        $grain: CatalogStatsGrain!
+        $start: DateTime!
+        $end: DateTime!
+    ) {
+        liveSpecsByStat(
+            catalogType: $catalogType
+            search: $search
+            stat: $stat
+            descending: $descending
+            grain: $grain
+            start: $start
+            end: $end
+        )
+    }
+`);

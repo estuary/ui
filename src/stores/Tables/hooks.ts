@@ -1,7 +1,9 @@
+import type { StatsFilter } from 'src/api/stats';
 import type { SortDirection } from 'src/types';
 
 import { useCallback, useMemo } from 'react';
 import {
+    createEnumParam,
     JsonParam,
     NumberParam,
     StringParam,
@@ -9,6 +11,7 @@ import {
     withDefault,
 } from 'use-query-params';
 
+import { STATS_FILTERS } from 'src/api/stats';
 import { getPagination } from 'src/utils/table-utils';
 
 enum TableFilterKeys {
@@ -17,6 +20,7 @@ enum TableFilterKeys {
     searchQuery = 's',
     sortColumn = 'c',
     sortDirection = 'd',
+    statsFilter = 't',
 }
 
 export enum TablePrefixes {
@@ -50,6 +54,7 @@ function useTableState(
         searchQueryKey,
         sortDirectionKey,
         sortColumnKey,
+        statsFilterKey,
     } = useMemo(() => {
         return {
             paginationKey: `${keyPrefix}-${TableFilterKeys.pagination}`,
@@ -57,6 +62,7 @@ function useTableState(
             searchQueryKey: `${keyPrefix}-${TableFilterKeys.searchQuery}`,
             sortDirectionKey: `${keyPrefix}-${TableFilterKeys.sortDirection}`,
             sortColumnKey: `${keyPrefix}-${TableFilterKeys.sortColumn}`,
+            statsFilterKey: `${keyPrefix}-${TableFilterKeys.statsFilter}`,
         };
     }, [keyPrefix]);
 
@@ -65,6 +71,10 @@ function useTableState(
         [sortColumnKey]: withDefault(StringParam, defaultSortCol),
         [sortDirectionKey]: withDefault(StringParam, defaultSortDir ?? 'asc'),
         [searchQueryKey]: withDefault(StringParam, null),
+        [statsFilterKey]: withDefault(
+            createEnumParam([...STATS_FILTERS]),
+            'today' as const
+        ),
         [paginationKey]: withDefault(
             JsonParam,
             getPagination(0, defaultPage ?? 10)
@@ -106,6 +116,13 @@ function useTableState(
         [sortColumnKey, setQuery]
     );
 
+    const setStatsFilter = useCallback(
+        (val: StatsFilter) => {
+            setQuery({ [statsFilterKey]: val });
+        },
+        [statsFilterKey, setQuery]
+    );
+
     const reset = useCallback(() => {
         setPagination(null);
         setRowsPerPage(null);
@@ -133,6 +150,8 @@ function useTableState(
             setSortDirection,
             columnToSort: query[sortColumnKey],
             setColumnToSort,
+            statsFilter: query[statsFilterKey] as StatsFilter,
+            setStatsFilter,
         };
     }, [
         reset,
@@ -145,8 +164,10 @@ function useTableState(
         setRowsPerPage,
         setSearchQuery,
         setSortDirection,
+        setStatsFilter,
         sortColumnKey,
         sortDirectionKey,
+        statsFilterKey,
     ]);
 }
 
