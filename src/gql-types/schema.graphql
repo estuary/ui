@@ -203,6 +203,7 @@ input AlertSubscriptionsBy {
 enum AlertType {
   auto_discover_failed
   background_publication_failed
+  billing_threshold_exceeded
   bindings_auto_disabled
   data_movement_stalled
   free_trial
@@ -1632,6 +1633,13 @@ type LiveSpec {
   model: JSON
 
   """
+  Network ports which this task's connector listens on, and to which its
+  data plane proxies connections. Empty if the connector declares none,
+  or if this spec is not a task.
+  """
+  networkPorts: [NetworkPort!]!
+
+  """
   Returns a list of live specs that read from this spec. This will always
   be empty if this spec is a not a collection.
   """
@@ -2183,6 +2191,10 @@ type MutationRoot {
   
   If `detail` is omitted or `null` on update, the existing `detail`
   value is preserved.
+  
+  `billingThresholdExceeded` is accepted only on a tenant prefix, since
+  invoices are per tenant. Its `condition.usdCents` is a positive integer
+  in US cents. The alert is enabled unless `enabled` is `false`.
   """
   updateAlertConfig(catalogPrefixOrName: String!, config: JSON!, detail: String): UpdateAlertConfigResult!
 
@@ -2234,6 +2246,33 @@ Format: %Y-%m-%d
 scalar NaiveDate
 
 scalar Name
+
+"""A network port of a task's connector."""
+type NetworkPort {
+  """
+  Host of the port, and `:port` of its data plane if that isn't 443.
+  Connections always use TLS, so `https://<address>/` is the base URL of
+  an HTTP port. It's stable while the task keeps its name and data plane.
+  """
+  address: String!
+
+  """Number of the port on which the connector listens."""
+  number: Int!
+
+  """
+  ALPN protocol which the connector declares for the port, if any.
+  A public port with a protocol other than `http/1.1` is proxied as TCP.
+  Every other port is proxied as HTTP.
+  """
+  protocol: String
+
+  """
+  Whether the port accepts connections without authorization.
+  A private port accepts only HTTP requests bearing a data-plane token
+  which authorizes the caller to the task.
+  """
+  public: Boolean!
+}
 
 """Information about pagination in a connection"""
 type PageInfo {
