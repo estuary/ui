@@ -6,6 +6,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { Branch } from 'react-semantic-tree';
 
 import { authenticatedRoutes } from 'src/app/routes';
+import { ActivePlan } from 'src/components/admin/Billing/ActivePlan';
 import { BillingContactSection } from 'src/components/admin/Billing/BillingContactSection';
 import { Invoices } from 'src/components/admin/Billing/Invoices';
 import PaymentMethods from 'src/components/admin/Billing/PaymentMethods';
@@ -24,10 +25,7 @@ import { TOTAL_CARD_HEIGHT } from 'src/utils/billing-utils';
 const routeTitle = authenticatedRoutes.admin.billing.title;
 
 function AdminBilling({ showAddPayment }: AdminBillingProps) {
-    usePageTitle({
-        header: routeTitle,
-        headerLink: 'https://www.estuary.dev/pricing/',
-    });
+    usePageTitle({ header: routeTitle });
 
     const selectedTenant = useTenantStore((state) => state.selectedTenant);
 
@@ -88,7 +86,7 @@ function BillingForTenant({
         );
     }
 
-    return (
+    const details = (
         <ErrorBoundary
             fallback={
                 <AlertBox short severity="error">
@@ -110,6 +108,13 @@ function BillingForTenant({
                 showAddPayment={showAddPayment}
             />
         </ErrorBoundary>
+    );
+
+    return (
+        <>
+            <ActivePlan tenant={tenant} />
+            {details}
+        </>
     );
 }
 
