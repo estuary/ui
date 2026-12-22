@@ -3,7 +3,7 @@ import type {
     PostgrestFilterBuilder,
     PostgrestTransformBuilder,
 } from '@supabase/postgrest-js';
-import type { ProtocolStatus } from 'data-plane-gateway/types/gen/broker/protocol/broker';
+import type { ProtocolStatus } from 'src/services/gazette/gen/broker';
 import type { BaseGrant, Grant_UserExt } from 'src/types';
 
 import { isEmpty, isObject } from 'lodash';

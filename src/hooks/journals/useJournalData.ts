@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useShallow } from 'zustand/react/shallow';
 
-import { JournalClient, JournalSelector } from 'data-plane-gateway';
 import { useCounter } from 'react-use';
 import useSWR from 'swr';
 
 import { singleCallSettings } from 'src/context/SWR';
 import { useUserStore } from 'src/context/User/useUserContextStore';
 import { loadDocuments } from 'src/hooks/journals/shared';
+import { JournalClient } from 'src/services/gazette/journalClient';
+import { JournalSelector } from 'src/services/gazette/selector';
 import {
     FETCH_DEFAULT_ERROR,
     logRocketConsole,

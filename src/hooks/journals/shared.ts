@@ -1,18 +1,17 @@
 /* eslint-disable no-await-in-loop */
 import type {
-    ProtocolReadResponse,
-    ProtocolStatus,
-} from 'data-plane-gateway/types/gen/broker/protocol/broker';
-import type {
     AttemptToReadResponse,
     JournalByteRange,
     JournalRecord,
     LoadDocumentsProps,
     LoadDocumentsResponse,
 } from 'src/hooks/journals/types';
+import type {
+    ProtocolReadResponse,
+    ProtocolStatus,
+} from 'src/services/gazette/gen/broker';
 
-import { parseJournalDocuments } from 'data-plane-gateway';
-
+import { parseJournalDocuments } from 'src/services/gazette/journalClient';
 import { logRocketConsole, logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
 import { INCREMENT } from 'src/utils/dataPlane-utils';

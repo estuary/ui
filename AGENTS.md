@@ -17,7 +17,7 @@ Read the matching doc before you work in an area:
 - `docs/ROUTING.md` — routes (`src/app/routes.ts`), guards, URL param conventions
 - `docs/JSONFORMS.md` — connector form renderer pipeline, custom annotations, AJV
 - `docs/ERROR_HANDLING.md` — error flow, display components
-- `docs/INTEGRATIONS.md` — Supabase, Data-Plane-Gateway, Monaco, LogRocket; initialization order
+- `docs/INTEGRATIONS.md` — Supabase, Gazette data-plane client, Monaco, LogRocket; initialization order
 - `docs/BUILD.md` — Vite plugins
 - `docs/TESTING.md` — test scenarios; Vitest unit tests in `src/**/__tests__/`, Playwright E2E in `playwright-tests/`
 - `docs/ENV.md` — env var files and load order
