@@ -1,21 +1,13 @@
+import type { BillingContact } from 'src/utils/billing-contact-utils';
+
 import { useState } from 'react';
 
-import {
-    Button,
-    Chip,
-    Divider,
-    Skeleton,
-    Stack,
-    Typography,
-} from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 
 import { useLeaf, withBranch } from 'react-semantic-tree';
 
 import { BillingContactDialog } from 'src/components/admin/Billing/BillingContactDialog';
-import { TaxExemptionNote } from 'src/components/admin/Billing/TaxExemptionNote';
-import CardWrapper from 'src/components/shared/CardWrapper';
-import { useBillingContact } from 'src/hooks/billing/useBillingContact';
-import { useTenantStore } from 'src/stores/Tenant';
+import { PaymentSummaryRow } from 'src/components/admin/Billing/PaymentSummaryRow';
 import {
     formatAddress,
     getContactStatus,
@@ -28,128 +20,84 @@ const actionLabels = {
     missing: 'Add billing contact',
 };
 
-// The page remounts this section when the selected tenant changes.
-function _BillingContactSection({ canEdit }: { canEdit: boolean }) {
+interface Props {
+    tenant: string;
+    contact: BillingContact;
+    canEdit: boolean;
+}
+
+function ContactRow({ tenant, contact, canEdit }: Props) {
     const { ref: semanticEditBillingContactRef } = useLeaf(
         'Edit Billing Contact'
     );
-
-    const tenant = useTenantStore((state) => state.selectedTenant);
-    const { contact, isLoading, error } = useBillingContact(tenant);
-
     const [editing, setEditing] = useState(false);
-
-    if (error) {
-        throw error;
-    }
-
     const status = getContactStatus(contact);
-    const missing = getMissingContactFields(contact).join(', ');
-    const address = formatAddress(contact?.address);
-
-    const action =
-        isLoading || !canEdit ? null : (
-            <Button
-                ref={semanticEditBillingContactRef}
-                variant={status === 'complete' ? 'text' : 'contained'}
-                onClick={() => setEditing(true)}
-                sx={{ whiteSpace: 'nowrap' }}
-            >
-                {actionLabels[status]}
-            </Button>
-        );
+    const address = formatAddress(contact.address);
+    const email = contact.emails[0];
 
     return (
-        <Stack spacing={1.5}>
-            <Typography sx={{ fontSize: 18, fontWeight: 400 }}>
-                Billing contact
-            </Typography>
-
-            <CardWrapper
-                disableMinWidth
-                sx={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    columnGap: 2,
-                    minHeight: 56,
-                    py: 1.25,
-                    pl: 2,
-                    pr: 1.5,
-                }}
-            >
-                <Stack
-                    direction="row"
-                    useFlexGap
-                    divider={<Divider orientation="vertical" flexItem />}
-                    sx={{
-                        flex: 1,
-                        minWidth: 0,
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        columnGap: 1.25,
-                        rowGap: 0.5,
-                    }}
-                >
-                    {isLoading ? (
-                        <Skeleton sx={{ width: '60%' }} />
-                    ) : status === 'missing' ? (
-                        <Typography sx={{ color: 'text.secondary' }}>
-                            {canEdit
-                                ? 'Add the legal name and address to show on invoices and receipts.'
-                                : `Someone who can edit billing for ${tenant} can add the name and address shown on invoices.`}
-                        </Typography>
-                    ) : (
-                        // An array, so the Stack places a divider between the parts that are present.
-                        [
-                            contact?.name ? (
-                                <Typography
-                                    key="name"
+        <PaymentSummaryRow
+            label="Billing contact"
+            action={
+                canEdit ? (
+                    <Button
+                        ref={semanticEditBillingContactRef}
+                        variant="text"
+                        onClick={() => setEditing(true)}
+                    >
+                        {actionLabels[status]}
+                    </Button>
+                ) : null
+            }
+        >
+            {status === 'missing' ? (
+                <Typography>
+                    {canEdit
+                        ? 'Add the legal name and address to show on invoices and receipts.'
+                        : `Someone who can edit billing for ${tenant} can add the name and address shown on invoices.`}
+                </Typography>
+            ) : (
+                <>
+                    {contact.name || email ? (
+                        <Typography>
+                            <span>{contact.name}</span>
+                            {contact.name && email ? (
+                                <Box
+                                    component="span"
                                     sx={{
-                                        fontWeight: 700,
-                                        fontSize: 16,
-                                        overflowWrap: 'anywhere',
+                                        display: { xs: 'none', sm: 'inline' },
                                     }}
                                 >
-                                    {contact.name}
-                                </Typography>
-                            ) : null,
-                            contact?.emails[0] ? (
-                                <Typography
-                                    key="email"
-                                    sx={{ overflowWrap: 'anywhere' }}
-                                >
-                                    {contact.emails[0]}
-                                </Typography>
-                            ) : null,
-                            address ? (
-                                <Typography
-                                    key="address"
-                                    sx={{ color: 'text.disabled' }}
-                                >
-                                    {address}
-                                </Typography>
-                            ) : null,
-                            status === 'incomplete' ? (
-                                <Chip
-                                    key="missing"
-                                    size="small"
-                                    color="warning"
-                                    variant="outlined"
-                                    label={`Missing ${missing}`}
-                                />
-                            ) : null,
-                        ]
-                    )}
-                </Stack>
-
-                {action}
-            </CardWrapper>
-
-            <TaxExemptionNote />
-
-            {canEdit ? (
+                                    {' '}
+                                    ·{' '}
+                                </Box>
+                            ) : null}
+                            <Box
+                                component="span"
+                                sx={{ display: { xs: 'block', sm: 'inline' } }}
+                            >
+                                {email}
+                            </Box>
+                        </Typography>
+                    ) : null}
+                    {address ? (
+                        <Typography sx={{ fontSize: 13, opacity: 0.8 }}>
+                            {address}
+                        </Typography>
+                    ) : null}
+                    {status === 'incomplete' ? (
+                        <Typography
+                            sx={{ fontSize: 13, color: 'warning.main' }}
+                        >
+                            Missing{' '}
+                            {getMissingContactFields(contact).join(', ')}
+                        </Typography>
+                    ) : null}
+                </>
+            )}
+            {canEdit && editing ? (
                 <BillingContactDialog
-                    open={editing}
+                    open
                     tenant={tenant}
                     contact={contact}
                     mode="edit"
@@ -157,10 +105,8 @@ function _BillingContactSection({ canEdit }: { canEdit: boolean }) {
                     onSaved={() => setEditing(false)}
                 />
             ) : null}
-        </Stack>
+        </PaymentSummaryRow>
     );
 }
 
-export const BillingContactSection = withBranch('Billing Contact')(
-    _BillingContactSection
-);
+export const BillingContactSection = withBranch('Billing Contact')(ContactRow);

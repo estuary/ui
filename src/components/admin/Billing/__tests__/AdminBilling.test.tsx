@@ -20,7 +20,6 @@ import { SemanticConfig } from 'react-semantic-tree';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import AdminBilling from 'src/components/admin/Billing';
-import { ActivePlan } from 'src/components/admin/Billing/ActivePlan';
 import ContentProvider from 'src/context/Content';
 import { UrqlConfigProvider } from 'src/context/URQL';
 import * as pageVisibility from 'src/hooks/usePageVisibility';
@@ -32,6 +31,7 @@ import {
     contactData,
     freeTier,
     marketplacePlan,
+    paymentMethod,
     paymentMethodsData,
     setupIntent,
 } from 'src/test/billing';
@@ -179,6 +179,17 @@ const planQuery = (
         return HttpResponse.json({ data: { tenant } });
     });
 
+const planReads = () =>
+    operations.filter((op) => op.startsWith('TenantBillingPlan'));
+const planShortcut = () =>
+    within(screen.getByRole('region', { name: 'Plan' })).queryByRole('button', {
+        name: 'Add Payment Method',
+    });
+const methodsQuery = (methods: ReturnType<typeof billing>) =>
+    billingGraphql.query('TenantBillingPaymentMethods', () =>
+        HttpResponse.json({ data: paymentMethodsData(methods) })
+    );
+
 afterEach(() => vi.useRealTimers());
 
 beforeEach(() => {
@@ -199,9 +210,7 @@ beforeEach(() => {
             HttpResponse.json({ data: contactData(completeContact) })
         ),
         planQuery(() => freeTier),
-        billingGraphql.query('TenantBillingPaymentMethods', () =>
-            HttpResponse.json({ data: paymentMethodsData() })
-        ),
+        methodsQuery(billing([paymentMethod], paymentMethod.id)),
         billingGraphql.mutation('CreateBillingSetupIntent', () => setupIntent())
     );
 });
@@ -472,12 +481,12 @@ test('reads no billing data until access loads', async () => {
     );
     render(<AdminBilling />, { wrapper });
 
-    expect(screen.queryByText('Payment Information')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Payment' })).toBeNull();
     await waitFor(() => expect(requested).toBe(true));
     expect(billingReads()).toEqual([]);
 
     release();
-    await screen.findByText('Acme card');
+    await screen.findByText('•••• 0042');
 });
 
 test.each([
@@ -509,23 +518,35 @@ test('hides edit actions on switching to a view-only tenant', async () => {
     });
     render(<AdminBilling showAddPayment />, { wrapper });
 
-    // Editors get the add-payment form from the route, and every action.
     await screen.findByRole('dialog');
-    await screen.findByText('Acme card');
-    const actions = ['Add Payment Method', 'Delete', 'Make Primary', 'Edit'];
-    actions.forEach((name) =>
-        expect(screen.getByRole('button', { name })).toBeTruthy()
+    await waitFor(() =>
+        expect(operations).toContain('CreateBillingSetupIntent acme/')
     );
+    const actions = [
+        'Add Payment Method',
+        'Change',
+        'Delete',
+        'Make Primary',
+        'Edit',
+    ];
 
     // Viewers on the same route get no actions, setup or form.
     act(() => useTenantStore.setState({ selectedTenant: 'viewer/' }));
 
-    await screen.findByRole('row', { name: /Acme card/ });
+    await screen.findByText('•••• 0042');
     actions.forEach((name) =>
         expect(screen.queryByRole('button', { name })).toBeNull()
     );
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(operations).not.toContain('CreateBillingSetupIntent viewer/');
+
+    // Returning to the same route must not reopen the form.
+    act(() => useTenantStore.setState({ selectedTenant: 'acme/' }));
+    await screen.findByRole('button', { name: 'Change' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+        operations.filter((op) => op.startsWith('CreateBillingSetupIntent'))
+    ).toEqual(['CreateBillingSetupIntent acme/']);
 });
 
 function expectInPlan(...lines: string[]) {
@@ -536,9 +557,7 @@ function expectInPlan(...lines: string[]) {
 test('shows marketplace and overage settings separately without a saved card', async () => {
     server.use(
         planQuery(() => marketplacePlan),
-        billingGraphql.query('TenantBillingPaymentMethods', () =>
-            HttpResponse.json({ data: paymentMethodsData(billing([])) })
-        )
+        methodsQuery(billing([]))
     );
     render(<AdminBilling />, { wrapper });
     await screen.findByText('Snowflake Marketplace');
@@ -595,28 +614,35 @@ async function renderPlanAt(plan: BillingPlan, now: string) {
         now: new Date(now),
     });
     server.use(planQuery(() => plan));
-    const view = render(<ActivePlan tenant="acme/" />, { wrapper });
+    const view = render(<AdminBilling />, { wrapper });
     await advanceClock();
     return view;
 }
 
 test('hides expired terms while refreshing at midnight UTC', async () => {
+    server.use(methodsQuery(billing([])));
     await renderPlanAt(trialPlan, trial.start);
     const pending = Promise.withResolvers<BillingPlan>();
     server.use(planQuery(() => pending.promise));
 
     // A full month exceeds the maximum delay for a single browser timer.
     await advanceClock(Date.parse(trial.end) - Date.now() - 1);
-    expect(billingReads()).toHaveLength(1);
+    expect(planReads()).toHaveLength(1);
     expectInPlan('Free trial');
+    expect(planShortcut()).toBeTruthy();
     await advanceClock(1);
+    expect(planShortcut()).toBeNull();
     expect(screen.queryByText('Free trial')).toBeNull();
     expectInPlan('Updating your plan…');
 
     pending.resolve({ ...trialPlan, phase: 'PAID' });
     await advanceClock();
     expectInPlan('Cloud');
-    expect(billingReads()).toHaveLength(2);
+    expect(planShortcut()).toBeNull();
+    expect(
+        screen.getByRole('button', { name: 'Add Payment Method' })
+    ).toBeTruthy();
+    expect(planReads()).toHaveLength(2);
 });
 
 test('rechecks a scheduled start on tab resume and rejects a stale response', async () => {
@@ -626,14 +652,14 @@ test('rechecks a scheduled start on tab resume and rejects a stale response', as
     const { rerender } = await renderPlanAt(scheduled, '2026-10-20T23:59:00Z');
     expectInPlan('Your free trial starts at 00:00 UTC on Oct 21, 2026.');
     await advanceClock(120_000);
-    expect(billingReads()).toHaveLength(1);
+    expect(planReads()).toHaveLength(1);
 
     visible.mockReturnValue(true);
-    rerender(<ActivePlan tenant="acme/" />);
+    rerender(<AdminBilling />);
     await advanceClock();
     expect(screen.getByText(/Unable to load your billing plan/)).toBeTruthy();
     expect(screen.queryByText('Free tier')).toBeNull();
-    expect(billingReads()).toHaveLength(2);
+    expect(planReads()).toHaveLength(2);
 
     server.use(planQuery(() => trialPlan));
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -654,8 +680,82 @@ test('retries the plan without interrupting the rest of billing', async () => {
     );
     render(<AdminBilling />, { wrapper });
 
-    await screen.findByText('Acme card');
+    await screen.findByText('•••• 0042');
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     await screen.findByRole('heading', { name: 'Free tier' });
-    expect(screen.getByText('Acme card')).toBeTruthy();
+    expect(screen.getByText('•••• 0042')).toBeTruthy();
+});
+
+test('opens the same contact-first Add flow from Plan and Payment on a trial', async () => {
+    vi.setSystemTime(trial.start);
+    server.use(
+        planQuery(() => trialPlan),
+        methodsQuery(billing([])),
+        billingGraphql.query('TenantBillingContact', () =>
+            HttpResponse.json({
+                data: contactData({ ...completeContact, name: null }),
+            })
+        )
+    );
+    render(<AdminBilling />, { wrapper });
+    for (const name of ['Plan', 'Payment']) {
+        const region = await screen.findByRole('region', { name });
+        fireEvent.click(
+            await within(region).findByRole('button', {
+                name: 'Add Payment Method',
+            })
+        );
+        const dialog = await screen.findByRole('dialog');
+        expect(
+            within(dialog).getByText(/before adding a payment method/)
+        ).toBeTruthy();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+    expect(planReads()).toEqual(['TenantBillingPlan acme/']);
+    expect(operations).not.toContain('CreateBillingSetupIntent acme/');
+});
+
+test.each(['view only', 'invoice', 'saved method', 'unavailable contact'])(
+    'omits the trial shortcut for %s',
+    async (state) => {
+        vi.setSystemTime(trial.start);
+        if (state === 'view only') grant({ 'acme/': ['ViewBilling'] });
+        server.use(
+            planQuery(() =>
+                state === 'invoice'
+                    ? { ...trialPlan, collectionMethod: 'SEND_INVOICE' }
+                    : trialPlan
+            ),
+            methodsQuery(state === 'saved method' ? billing() : billing([]))
+        );
+        const unavailable = state === 'unavailable contact';
+        if (unavailable) {
+            server.use(
+                billingGraphql.query('TenantBillingContact', () =>
+                    HttpResponse.json({ data: { tenant: null } })
+                )
+            );
+        }
+        render(<AdminBilling showAddPayment={unavailable} />, { wrapper });
+        await screen.findByText(
+            unavailable
+                ? /error loading your billing information/
+                : 'Billing contact'
+        );
+        expectInPlan('Free trial');
+        expect(planShortcut()).toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(operations).not.toContain('CreateBillingSetupIntent acme/');
+    }
+);
+
+test('skips the payment section and setup entirely for internal tenants', async () => {
+    server.use(planQuery(() => ({ __typename: 'InternalPlan' })));
+    render(<AdminBilling showAddPayment />, { wrapper });
+    await screen.findByRole('heading', { name: 'Internal' });
+    expect(screen.queryByRole('region', { name: 'Payment' })).toBeNull();
+    expect(operations).not.toContain('TenantBillingContact acme/');
+    expect(operations).not.toContain('TenantBillingPaymentMethods acme/');
+    expect(operations).not.toContain('CreateBillingSetupIntent acme/');
 });

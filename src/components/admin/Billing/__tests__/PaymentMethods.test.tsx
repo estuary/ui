@@ -9,11 +9,12 @@ import {
     within,
 } from '@testing-library/react';
 import { ErrorBoundary } from 'react-error-boundary';
-import { IntlProvider } from 'react-intl';
 import { SemanticConfig } from 'react-semantic-tree';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import PaymentMethods from 'src/components/admin/Billing/PaymentMethods';
+import { Payment } from 'src/components/admin/Billing/Payment';
+import { usePayment } from 'src/components/admin/Billing/usePayment';
+import ContentProvider from 'src/context/Content';
 import { UrqlConfigProvider } from 'src/context/URQL';
 import { fireGtmEvent } from 'src/services/gtm';
 import {
@@ -22,6 +23,7 @@ import {
     billingGraphql,
     completeContact,
     contactData,
+    freeTier,
     handleContactSaves,
     incompleteContact,
     paymentMethod,
@@ -36,10 +38,6 @@ const stripe = vi.hoisted(() => ({
     confirmSetup: vi.fn(),
     update: vi.fn(),
     getValue: vi.fn(),
-}));
-vi.mock('src/stores/Tenant', () => ({
-    useTenantStore: (selector: (state: typeof tenant) => unknown) =>
-        selector(tenant),
 }));
 vi.mock('@posthog/react', () => ({ usePostHog: () => ({ capture: vi.fn() }) }));
 vi.mock('src/services/gtm', () => ({ fireGtmEvent: vi.fn() }));
@@ -81,28 +79,41 @@ const failure = () =>
     HttpResponse.json<{ errors: { message: string }[] }>({
         errors: [{ message: 'Payment provider unavailable' }],
     });
-const addPaymentMethodEnabled = () =>
-    waitFor(() =>
-        expect(
-            screen
-                .getByRole('button', { name: 'Add Payment Method' })
-                .hasAttribute('disabled')
-        ).toBe(false)
+const change = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    return screen.findByRole('list', { name: 'Saved payment methods' });
+};
+const add = async () => {
+    fireEvent.click(
+        await screen.findByRole('button', { name: 'Add Payment Method' })
     );
+};
 
-// Like the page, remount for each tenant.
-const view = (showAddPayment = false) => (
-    <PaymentMethods
-        key={tenant.selectedTenant}
-        canEdit
-        showAddPayment={showAddPayment}
-    />
+function PaymentView({
+    autoOpen = false,
+    canEdit = true,
+}: {
+    autoOpen?: boolean;
+    canEdit?: boolean;
+}) {
+    const payment = usePayment({
+        tenant: tenant.selectedTenant,
+        canEdit,
+        plan: { ...freeTier, phase: 'PAID' },
+        loading: false,
+        consumeAddRequest: autoOpen ? consume : undefined,
+    });
+    return <Payment {...payment} />;
+}
+const consume = vi.fn();
+const view = (autoOpen = false) => (
+    <PaymentView key={tenant.selectedTenant} autoOpen={autoOpen} />
 );
 const wrapper = ({ children }: { children: ReactNode }) => (
     <SemanticConfig adapter={() => {}}>
-        <IntlProvider locale="en">
+        <ContentProvider>
             <UrqlConfigProvider>{children}</UrqlConfigProvider>
-        </IntlProvider>
+        </ContentProvider>
     </SemanticConfig>
 );
 
@@ -135,7 +146,7 @@ describe('billing payments', () => {
         ['Delete', false],
         ['Delete', true],
     ] as const)(
-        'blocks table actions during %s and restores them afterward (fails: %s)',
+        'blocks other actions during %s and restores them afterward (fails: %s)',
         async (action, fails) => {
             const otherMethod = {
                 ...paymentMethod,
@@ -188,14 +199,16 @@ describe('billing payments', () => {
                 )
             );
             render(view(), { wrapper });
-            const table = screen.getByRole('table', { name: 'simple table' });
+            const list = await change();
             const actions = () =>
-                within(table).getAllByRole('button', {
+                within(list).getAllByRole('button', {
                     name: /^(Delete|Make Primary)$/,
                 });
             try {
                 await screen.findByText('Acme card');
-                const row = screen.getByRole('row', { name: /Acme card/ });
+                const row = screen
+                    .getAllByRole('listitem')
+                    .find((item) => within(item).queryByText('Acme card'))!;
                 fireEvent.click(
                     within(row).getByRole('button', { name: action })
                 );
@@ -206,7 +219,7 @@ describe('billing payments', () => {
                     expect(button.hasAttribute('disabled')).toBe(true);
                     fireEvent.click(button);
                 }
-                expect(within(table).getAllByRole('progressbar')).toHaveLength(
+                expect(within(list).getAllByRole('progressbar')).toHaveLength(
                     1
                 );
             } finally {
@@ -214,7 +227,7 @@ describe('billing payments', () => {
             }
             if (fails) await screen.findByText('Payment provider unavailable');
             await waitFor(() => {
-                expect(within(table).queryByRole('progressbar')).toBeNull();
+                expect(within(list).queryByRole('progressbar')).toBeNull();
                 expect(
                     actions().every(
                         (button) => !button.hasAttribute('disabled')
@@ -222,7 +235,7 @@ describe('billing payments', () => {
                 ).toBe(true);
             });
             expect(mutations).toBe(1);
-            expect(setups).toBe(1);
+            expect(setups).toBe(0);
             expect(screen.getByText('Other card')).toBeTruthy();
             expect(screen.queryByText('Acme card') !== null).toBe(
                 fails || action === 'Make Primary'
@@ -230,7 +243,7 @@ describe('billing payments', () => {
         }
     );
 
-    test('updates the payment table after making a method primary and deleting it', async () => {
+    test('updates the payment summary after making a method primary and deleting it', async () => {
         let paymentReads = 0;
         server.use(
             billingGraphql.query('TenantBillingPaymentMethods', () => {
@@ -244,17 +257,50 @@ describe('billing payments', () => {
             )
         );
         render(view(), { wrapper });
-        await screen.findByText('Acme card');
-        expect(screen.getByText('0042')).toBeTruthy();
+        await screen.findByText('No primary payment method');
+        await change();
+        expect(screen.getByText('•••• 0042')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Make Primary' }));
         await waitFor(() =>
             expect(
                 screen.queryByRole('button', { name: 'Make Primary' })
             ).toBeNull()
         );
+        fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+        expect(screen.getByText('•••• 0042')).toBeTruthy();
+        await change();
         fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
         await screen.findByText('No payment methods available.');
+        fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+        await screen.findByText('None yet');
         expect(paymentReads).toBe(1);
+    });
+
+    test('shows the explicit primary even when it is outside the saved list', async () => {
+        const other = {
+            ...paymentMethod,
+            id: 'pm_other',
+            card: { ...paymentMethod.card, last4: '1234' },
+        };
+        server.use(
+            billingGraphql.query('TenantBillingPaymentMethods', () =>
+                HttpResponse.json({
+                    data: paymentMethodsData({
+                        ...billing([other]),
+                        primaryPaymentMethod: paymentMethod,
+                    }),
+                })
+            )
+        );
+        render(<PaymentView canEdit={false} />, { wrapper });
+        await screen.findByText('•••• 0042');
+        expect(screen.queryByText('•••• 1234')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'View' }));
+        const list = within(
+            screen.getByRole('list', { name: 'Saved payment methods' })
+        );
+        expect(list.getByText('•••• 1234')).toBeTruthy();
+        expect(list.queryByRole('button')).toBeNull();
     });
 
     test('shows mutation and setup failures', async () => {
@@ -268,7 +314,7 @@ describe('billing payments', () => {
             )
         );
         render(view(), { wrapper });
-        await screen.findByText('Acme card');
+        await change();
         fireEvent.click(screen.getByRole('button', { name: 'Make Primary' }));
         await screen.findByText('Payment provider unavailable');
         expect(
@@ -276,83 +322,74 @@ describe('billing payments', () => {
         ).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
         await screen.findByText('Payment provider unavailable');
-        expect(
-            screen
-                .getByRole('button', { name: 'Add Payment Method' })
-                .hasAttribute('disabled')
-        ).toBe(true);
-        expect(
-            screen.getByText(
-                /There was an issue attempting to get a token from Stripe/
+        await add();
+        await screen.findByText(/Unable to start payment setup/);
+        server.use(
+            billingGraphql.mutation('CreateBillingSetupIntent', () =>
+                setupIntent('retry')
             )
-        ).toBeTruthy();
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(
+            (await screen.findByTestId('stripe-form')).getAttribute(
+                'data-secret'
+            )
+        ).toBe('retry');
     });
 
-    test('prefetches setup, opens from the add-payment route, and refreshes setup after adding', async () => {
+    test('starts one fresh setup for each Add and ignores late responses from a closed form', async () => {
         let release!: () => void;
         const pending = new Promise<void>((resolve) => {
             release = resolve;
-        });
-        let releaseReplacement!: () => void;
-        const replacement = new Promise<void>((resolve) => {
-            releaseReplacement = resolve;
         });
         let setups = 0;
         server.use(
             billingGraphql.mutation('CreateBillingSetupIntent', async () => {
                 const attempt = ++setups;
-                if (attempt === 1) {
-                    await pending;
-                } else {
-                    await replacement;
-                }
+                if (attempt === 1) await pending;
                 return setupIntent(`secret_${attempt}`);
             })
         );
         render(view(true), { wrapper });
         await screen.findByRole('dialog');
+        await waitFor(() => expect(setups).toBe(1));
+        expect(consume).toHaveBeenCalledTimes(1);
         expect(screen.queryByTestId('stripe-form')).toBeNull();
-        expect(
-            screen
-                .getByRole('button', { name: 'Add Payment Method' })
-                .hasAttribute('disabled')
-        ).toBe(true);
-
-        await act(async () => release());
-        expect(
-            (await screen.findByTestId('stripe-form')).getAttribute(
-                'data-secret'
-            )
-        ).toBe('secret_1');
         try {
-            fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-            await waitFor(() =>
-                expect(screen.queryByRole('dialog')).toBeNull()
-            );
-            await waitFor(() => expect(setups).toBe(2));
+            fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+            await change();
+            await add();
             expect(
-                screen
-                    .getByRole('button', { name: 'Add Payment Method' })
-                    .hasAttribute('disabled')
-            ).toBe(true);
+                (await screen.findByTestId('stripe-form')).getAttribute(
+                    'data-secret'
+                )
+            ).toBe('secret_2');
         } finally {
-            await act(async () => releaseReplacement());
+            await act(async () => release());
         }
-        await addPaymentMethodEnabled();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Add Payment Method' })
-        );
         expect(
-            (await screen.findByTestId('stripe-form')).getAttribute(
-                'data-secret'
-            )
+            screen.getByTestId('stripe-form').getAttribute('data-secret')
         ).toBe('secret_2');
+        fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(setups).toBe(2);
+        const returnUrl = new URL(
+            stripe.confirmSetup.mock.calls[0][0].confirmParams.return_url
+        );
+        expect(returnUrl.pathname).toBe('/admin/billing');
+        expect(returnUrl.searchParams.get('prefix')).toBe('acme/');
         expect(fireGtmEvent).toHaveBeenCalledWith('Payment_Entered', {
             tenant: 'acme/',
         });
+        await add();
+        expect(
+            (await screen.findByTestId('stripe-form')).getAttribute(
+                'data-secret'
+            )
+        ).toBe('secret_3');
     });
 
-    test('closes the form and refreshes the table when a new method fails to become primary', async () => {
+    test('closes the form and refreshes saved methods when a new method fails to become primary', async () => {
         const savedMethod = {
             ...paymentMethod,
             id: 'pm_saved',
@@ -376,10 +413,8 @@ describe('billing payments', () => {
             })
         );
         render(view(), { wrapper });
-        await addPaymentMethodEnabled();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Add Payment Method' })
-        );
+        await change();
+        await add();
         await screen.findByTestId('stripe-form');
         fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
         await screen.findByText('Payment provider unavailable');
@@ -425,7 +460,7 @@ describe('billing payments', () => {
 
         tenant.selectedTenant = 'other/';
         rerender(paymentMethods());
-        await screen.findByText('Acme card');
+        await screen.findByText('No primary payment method');
         tenant.selectedTenant = 'acme/';
         rerender(paymentMethods());
 
@@ -456,11 +491,9 @@ describe('billing contact', () => {
             )
         );
         handleContactSaves();
-        render(<PaymentMethods canEdit />, { wrapper });
-        await addPaymentMethodEnabled();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Add Payment Method' })
-        );
+        render(view(), { wrapper });
+        await change();
+        await add();
 
         const contactDialog = await screen.findByRole('dialog');
         expect(within(contactDialog).getByText('Billing contact')).toBeTruthy();
@@ -482,11 +515,9 @@ describe('billing contact', () => {
     });
 
     test('can be replaced by a different address for one payment method', async () => {
-        render(<PaymentMethods canEdit />, { wrapper });
-        await addPaymentMethodEnabled();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Add Payment Method' })
-        );
+        render(view(), { wrapper });
+        await change();
+        await add();
 
         const dialog = await screen.findByRole('dialog');
         fireEvent.click(
@@ -508,7 +539,7 @@ describe('billing contact', () => {
                 HttpResponse.json({ data: contactData(incompleteContact) })
             )
         );
-        render(<PaymentMethods canEdit showAddPayment />, { wrapper });
+        render(view(true), { wrapper });
 
         const dialog = await screen.findByRole('dialog');
         expect(

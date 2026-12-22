@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Skeleton } from '@mui/material';
 
 import { noop } from 'lodash';
+import { useLocation } from 'react-router-dom';
 
 import AutocompletedField from 'src/components/shared/toolbar/AutocompletedField';
 import useGlobalSearchParams, {
@@ -28,12 +29,12 @@ function TenantSelector({ updateStoreState }: Props) {
         (state) => state.setSelectedTenant
     );
 
-    const handledDefault = useRef(false);
+    const { key } = useLocation();
+    const [handledKey, setHandledKey] = useState<string>();
     const defaultSelectedTenant = useGlobalSearchParams(
         GlobalSearchParams.PREFIX
     );
     const [inputValue, setInputValue] = useState('');
-    const [defaultValue, setDefaultValue] = useState<string | null>(null);
 
     const updateState = useCallback(
         (value: string) => {
@@ -48,27 +49,31 @@ function TenantSelector({ updateStoreState }: Props) {
     );
 
     useEffect(() => {
-        if (tenantNamesHaveLength) {
-            // Try using the value from the URL first so if the param gets updated the dropdown changes
-            const newVal =
+        if (!tenantNamesHaveLength) {
+            return;
+        }
+
+        // Apply a link's prefix once, so it doesn't override later selections.
+        if (handledKey !== key) {
+            setHandledKey(key);
+            if (
                 hasLength(defaultSelectedTenant) &&
                 tenantNames.includes(defaultSelectedTenant)
-                    ? defaultSelectedTenant
-                    : hasLength(selectedTenant) &&
-                        tenantNames.includes(selectedTenant)
-                      ? selectedTenant
-                      : tenantNames[0];
-
-            updateState(newVal);
-
-            if (!handledDefault.current) {
-                setDefaultValue(defaultValue);
-                handledDefault.current = true;
+            ) {
+                updateState(defaultSelectedTenant);
+                return;
             }
         }
+
+        updateState(
+            hasLength(selectedTenant) && tenantNames.includes(selectedTenant)
+                ? selectedTenant
+                : tenantNames[0]
+        );
     }, [
         defaultSelectedTenant,
-        defaultValue,
+        handledKey,
+        key,
         selectedTenant,
         tenantNames,
         tenantNamesHaveLength,
