@@ -9,7 +9,7 @@ import { DateTime } from 'luxon';
 
 import { formatCents } from 'src/utils/billing-utils';
 
-type Unit = 'GB' | 'h';
+export type Unit = 'GB' | 'h';
 
 // Use TB only when both ends of the range convert exactly.
 function quantity(unit: Unit, to: number, from = 0) {

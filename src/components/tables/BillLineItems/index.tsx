@@ -19,7 +19,7 @@ const units = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 
 // Flow sends labels like "Task usage (first 4464 hours at $0.14/hour)".
 // Use tier widths only for display. All amounts come from the invoice.
-const usageTier =
+export const usageTier =
     /^(Data processing|Task usage) \((?:(first|next) (\d+) (?:GBs|hours) )?at -?\$\d+\.\d{2}\/(?:GB|hour)\)$/;
 
 function displayLines(lines: InvoiceLineItem[]) {
