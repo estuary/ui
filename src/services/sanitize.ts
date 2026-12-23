@@ -3,7 +3,16 @@ import { isPlainObject } from 'lodash';
 export const MASKED = '**MASKED**';
 
 // Query params removed from recorded URLs
-const strippedParams = ['code', 'grantToken', 'request', 'state', 'token'];
+const strippedParams = [
+    'amazon_state',
+    'code',
+    'grantToken',
+    'request',
+    'selling_partner_id',
+    'spapi_oauth_code',
+    'state',
+    'token',
+];
 
 // How many levels of URLs nested inside param values are cleaned
 const maxUrlDepth = 3;

@@ -8,6 +8,7 @@ import {
     OAUTH_RESPONSE,
     OAUTH_STATE_KEY,
 } from 'src/hooks/forks/react-use-oauth2/components/constants';
+import { getLoginHop } from 'src/hooks/forks/react-use-oauth2/components/login-hop';
 import { logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
 import { base64RemovePadding } from 'src/utils/misc-utils';
@@ -20,6 +21,14 @@ const checkState = (receivedState: string) => {
 const queryToObject = (query: string) => {
     const parameters = new URLSearchParams(query);
     return Object.fromEntries(parameters.entries());
+};
+
+const LOGIN_HOP_ERRORS = {
+    callback_not_allowed:
+        'OAuth error: The sign-in was sent to an address that is not allowed.',
+    provider_state_missing:
+        'OAuth error: The sign-in request was incomplete. Please try again.',
+    saved_state_missing: 'OAuth error: State mismatch.',
 };
 
 type Props = {
@@ -45,7 +54,7 @@ const OAuthPopup = (props: Props) => {
     // On mount
     useEffect(() => {
         const payload = {
-            ...queryToObject(window.location.search.split('?')[1]),
+            ...queryToObject(window.location.search),
             ...queryToObject(window.location.hash.split('#')[1]),
         };
         const { error, state } = payload;
@@ -59,9 +68,39 @@ const OAuthPopup = (props: Props) => {
             return;
         }
 
+        // A provider's login hop arrives without our state. If the callback is
+        //  allowed, send the popup on; otherwise report it as refused.
+        const hop =
+            !state && !error
+                ? getLoginHop(
+                      payload,
+                      sessionStorage.getItem(OAUTH_STATE_KEY),
+                      window.location.origin
+                  )
+                : null;
+
+        if (hop && 'redirect' in hop) {
+            logRocketEvent('OAuthLoginHop', {
+                host: hop.host,
+            });
+            window.location.replace(hop.redirect);
+            return;
+        }
+
+        if (hop) {
+            logRocketEvent('OAuthLoginHop', {
+                host: hop.host,
+                refused: hop.refused,
+            });
+            sendMessage({
+                error: LOGIN_HOP_ERRORS[hop.refused],
+            });
+            return;
+        }
+
         if (error) {
             sendMessage({
-                error: decodeURI(error) || 'OAuth error: An error has occured.',
+                error,
             });
         } else if (state && checkState(state)) {
             sendMessage({

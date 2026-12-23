@@ -24,6 +24,14 @@ describe('sanitizeUrl', () => {
         ).toBe('https://example.com/login?keep=1');
     });
 
+    it("removes Amazon's OAuth params", () => {
+        expect(
+            sanitizeUrl(
+                'https://example.com/oauth?state=s&selling_partner_id=p&spapi_oauth_code=c&amazon_state=a&keep=1'
+            )
+        ).toBe('https://example.com/oauth?keep=1');
+    });
+
     it('cleans URLs nested in param values', () => {
         const nested = `https://example.com/auth?redirect_to=${encodeURIComponent(
             '/home?grantToken=abc&tab=2'

@@ -4,7 +4,11 @@ import { isEmpty } from 'lodash';
 import { useBeforeUnload } from 'react-use';
 
 import { accessToken, authURL } from 'src/api/oauth';
-import { CREDENTIALS, INJECTED_VALUES } from 'src/forms/renderers/OAuth/shared';
+import {
+    CREDENTIALS,
+    getAuthorizationCode,
+    INJECTED_VALUES,
+} from 'src/forms/renderers/OAuth/shared';
 import { useOAuth2 } from 'src/hooks/forks/react-use-oauth2/components';
 import { logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
@@ -39,6 +43,14 @@ export const useOauthHandler = (
     // handler for the useOauth stuff
     const onSuccess = useCallback(
         async (payload: any, codeVerifier: string) => {
+            const code = getAuthorizationCode(payload);
+            if (!code) {
+                setErrorMessage(
+                    `We did not get an authorization code from ${provider ?? ''}. Try again and if the issue persists please contact support.`
+                );
+                return;
+            }
+
             const preparedData = endpointConfigData;
             preparedData[CREDENTIALS] = {
                 ...endpointConfigData[CREDENTIALS],
@@ -52,7 +64,7 @@ export const useOauthHandler = (
 
             const tokenResponse = await accessToken(
                 payload.state,
-                payload.code,
+                code,
                 preparedData,
                 codeVerifier
             );
