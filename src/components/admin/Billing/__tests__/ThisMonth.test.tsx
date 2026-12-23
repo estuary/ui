@@ -203,8 +203,14 @@ const wrapper = ({ children }: { children: ReactNode }) => (
         </MemoryRouter>
     </SemanticConfig>
 );
-const renderCard = (plan: BillingPlan | undefined = cloud) =>
-    render(<ThisMonth plan={plan} planLoading={false} />, { wrapper });
+const renderCard = (
+    plan: BillingPlan | undefined = cloud,
+    alertCents: number | null = null
+) =>
+    render(
+        <ThisMonth plan={plan} planLoading={false} alertCents={alertCents} />,
+        { wrapper }
+    );
 const card = () => within(screen.getByRole('region', { name: 'This month' }));
 // Each row's label and charge.
 const rows = () =>
@@ -454,6 +460,27 @@ test('charts today’s actual charges, then projected days', async () => {
         'Dec 17 · about $442 projected'
     );
 });
+
+// The tallest bar is $806, and 8% of the scale stays clear above the highest
+// of the bars and the line.
+test.each([
+    ['above the bars', 100000, 'Alert $1,000', '92.5', '74.6'],
+    ['among the bars', 50025, 'Alert $500.25', '57.4', '92.5'],
+    ['too far above to draw', 241801, 'Alert $2,418.01 ↑', '100', '92.5'],
+])(
+    'marks an alert %s',
+    async (_, alertCents, label, lineBottom, tallestBar) => {
+        serveInvoices(paid);
+        serveProjection(projection((day) => day * 2600));
+        renderCard(cloud, alertCents);
+
+        const line = await card().findByText(label);
+        expect(getComputedStyle(line).bottom).toContain(lineBottom);
+        const [bar] = card().getByLabelText(/^Dec 31/).children;
+        expect(getComputedStyle(bar).height).toContain(tallestBar);
+        card().getByRole('figure', { name: /, alert at \$[\d,.]+$/ });
+    }
+);
 
 test.each([
     ['is missing', () => serveProjection(null)],
