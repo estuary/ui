@@ -1,7 +1,6 @@
 import { OAUTH_OPERATIONS } from 'src/api/shared';
+import { authenticatedRoutes } from 'src/app/routes';
 import { FUNCTIONS, invokeSupabase } from 'src/services/supabase';
-
-const OAUTH_URL_SUFFIX = '/oauth';
 
 export interface AccessTokenResponse {
     [k: string]: any;
@@ -17,7 +16,7 @@ export const authURL = (connectorId: string, config: any) => {
     return invokeSupabase<AuthURLResponse>(FUNCTIONS.OAUTH, {
         operation: OAUTH_OPERATIONS.AUTH_URL,
         connector_id: connectorId,
-        redirect_uri: `${window.location.origin}${OAUTH_URL_SUFFIX}`,
+        redirect_uri: `${window.location.origin}${authenticatedRoutes.oauth.path}`,
         config,
     });
 };
@@ -30,7 +29,7 @@ export const accessToken = (
 ) => {
     return invokeSupabase<AccessTokenResponse>(FUNCTIONS.OAUTH, {
         operation: OAUTH_OPERATIONS.ACCESS_TOKEN,
-        redirect_uri: `${window.location.origin}${OAUTH_URL_SUFFIX}`,
+        redirect_uri: `${window.location.origin}${authenticatedRoutes.oauth.path}`,
         state,
         code,
         config,

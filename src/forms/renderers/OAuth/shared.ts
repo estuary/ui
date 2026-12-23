@@ -12,3 +12,10 @@ export const INJECTED_VALUES = {
     [CLIENT_ID]: INJECTED,
     [CLIENT_SECRET]: INJECTED,
 };
+
+// Some providers name the authorization code differently on the redirect
+//  (Amazon Selling Partner API sends spapi_oauth_code). The edge function
+//  always reads `code`.
+export const getAuthorizationCode = (
+    payload: Record<string, string | undefined>
+): string | undefined => payload.code || payload.spapi_oauth_code || undefined;

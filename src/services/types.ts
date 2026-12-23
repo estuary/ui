@@ -8,6 +8,7 @@ export type KnownEvents =
     | 'EndpointConfig'
     | 'JsonForms'
     | 'MonacoEditor'
+    | 'OAuthLoginHop'
     | 'ResetInvalidSetting'
     | 'SkimProjections'
     | 'StoreCleaner'
