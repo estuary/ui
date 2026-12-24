@@ -5,7 +5,6 @@ import { Box } from '@mui/material';
 import CardWrapper from 'src/components/shared/CardWrapper';
 import { EndpointLink } from 'src/components/shared/Endpoints/EndpointLink';
 import Error from 'src/components/shared/Error';
-import { useEntityType } from 'src/context/EntityContext';
 import { useShardEndpoints } from 'src/hooks/shards/useShardEndpoints';
 
 // TODO (task endpoints) This was designed to quickly get added to the old
@@ -14,11 +13,8 @@ import { useShardEndpoints } from 'src/hooks/shards/useShardEndpoints';
 //  exists and has other lists we should work on getting this redesigned to
 //  make the experience better and consistent.
 export function TaskEndpoints({ reactorAddress, taskName }: TaskEndpointProps) {
-    const entityType = useEntityType();
-
     const { endpoints, gatewayHostname } = useShardEndpoints(
         taskName,
-        [entityType],
         reactorAddress
     );
 

@@ -23,6 +23,9 @@ export const SHARDS_DISABLE = `spec->shards->disable`;
 
 export const SHARD_LABELS = `shard_labels:built_spec->shardTemplate->labels->labels`;
 
+// A derivation is part of its collection's built spec, and nests its shard template there.
+export const DERIVATION_SHARD_LABELS = `derivation_shard_labels:built_spec->derivation->shardTemplate->labels->labels`;
+
 const ERROR_MESSAGES = {
     jwtExpired: 'JWT expired',
     jwtInvalid: 'invalid JWT',

@@ -44,23 +44,28 @@ function Overview({ name }: DetailsOverviewProps) {
         </Grid>
     ) : null;
 
-    // Everything below the chart and the rail. A collection has neither.
-    const taskSections = isCollection ? null : (
+    // A collection has no bindings, but one that's a derivation is also a task,
+    // and may have endpoints.
+    const taskSections = (
         <>
-            <Grid size={{ xs: 12 }}>
-                <Bindings
-                    entityName={entityName}
-                    latestLiveSpec={latestLiveSpec}
-                />
-            </Grid>
+            {isCollection ? null : (
+                <Grid size={{ xs: 12 }}>
+                    <Bindings
+                        entityName={entityName}
+                        latestLiveSpec={latestLiveSpec}
+                    />
+                </Grid>
+            )}
 
-            {/* The grid item below exists when no children are present which creates 16 pixels of vertical padding. */}
-            <Grid size={{ xs: 12 }}>
-                <TaskEndpoints
-                    reactorAddress={latestLiveSpec?.reactor_address}
-                    taskName={catalogName}
-                />
-            </Grid>
+            {/* The grid item below exists when a task has no endpoints which creates 16 pixels of vertical padding. */}
+            {hasLength(taskTypes) ? (
+                <Grid size={{ xs: 12 }}>
+                    <TaskEndpoints
+                        reactorAddress={latestLiveSpec?.reactor_address}
+                        taskName={catalogName}
+                    />
+                </Grid>
+            ) : null}
         </>
     );
 
