@@ -3,7 +3,6 @@ import type { TaskEndpointProps } from 'src/components/shared/Endpoints/types';
 import { Box, Typography } from '@mui/material';
 
 import { EndpointLink } from 'src/components/shared/Endpoints/EndpointLink';
-import { useEntityType } from 'src/context/EntityContext';
 import { useShardEndpoints } from 'src/hooks/shards/useShardEndpoints';
 import useShardHydration from 'src/hooks/shards/useShardHydration';
 
@@ -15,10 +14,8 @@ import useShardHydration from 'src/hooks/shards/useShardHydration';
 export function TaskEndpoint({ reactorAddress, taskName }: TaskEndpointProps) {
     useShardHydration([taskName]);
 
-    const entityType = useEntityType();
     const { endpoints, gatewayHostname } = useShardEndpoints(
         taskName,
-        [entityType],
         reactorAddress
     );
 

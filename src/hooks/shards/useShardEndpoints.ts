@@ -1,5 +1,3 @@
-import type { ShardEntityTypes } from 'src/stores/ShardDetail/types';
-
 import { useMemo } from 'react';
 
 import { useShardDetail_readDictionary } from 'src/stores/ShardDetail/hooks';
@@ -8,10 +6,9 @@ import { getURL, hasLength } from 'src/utils/misc-utils';
 
 export const useShardEndpoints = (
     taskName: string,
-    taskTypes: ShardEntityTypes[],
     reactorAddress: string | undefined
 ) => {
-    const dictionaryVal = useShardDetail_readDictionary(taskName, taskTypes);
+    const dictionaryVal = useShardDetail_readDictionary(taskName);
 
     const gatewayHostname = useMemo<string | null>(() => {
         if (typeof reactorAddress === 'string' && hasLength(reactorAddress)) {
