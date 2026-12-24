@@ -45,10 +45,12 @@ const DataPlaneAuthReq = () => {
         } else if (reactorUrl && reactorToken) {
             getLiveSpecs_dataPlaneAuthReq(catalogPrefix).then(
                 (response) => {
-                    const hostnameLabelValue =
-                        response.data?.[0]?.shard_labels.find(
-                            (label) => label.name === SHARD_LABELS.HOSTNAME
-                        )?.value;
+                    const task = response.data?.[0];
+                    const hostnameLabelValue = (
+                        task?.shard_labels ?? task?.derivation_shard_labels
+                    )?.find(
+                        (label) => label.name === SHARD_LABELS.HOSTNAME
+                    )?.value;
 
                     if (response.error || !hostnameLabelValue) {
                         setRedirectResult({

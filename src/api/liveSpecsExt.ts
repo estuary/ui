@@ -15,6 +15,7 @@ import pLimit from 'p-limit';
 import { CONNECTOR_IMAGE, CONNECTOR_TITLE } from 'src/api/shared';
 import {
     defaultTableFilter,
+    DERIVATION_SHARD_LABELS,
     handleFailure,
     handleSuccess,
     parsePagedFetchAllResponse,
@@ -242,7 +243,10 @@ const getLiveSpecs_detailsForm = async (liveSpecId: string) => {
 };
 
 interface LiveSpecsExtQuery_DataPlaneAuthReq {
-    shard_labels: ProtocolLabel[];
+    // Null for a derivation, or for a task without a shard template.
+    shard_labels: ProtocolLabel[] | null;
+    // Null for a capture or materialization.
+    derivation_shard_labels: ProtocolLabel[] | null;
 }
 
 const getLiveSpecs_dataPlaneAuthReq = async (catalogName: string) => {
@@ -250,7 +254,7 @@ const getLiveSpecs_dataPlaneAuthReq = async (catalogName: string) => {
         () =>
             supabaseClient
                 .from(TABLES.LIVE_SPECS_EXT)
-                .select(SHARD_LABELS)
+                .select([SHARD_LABELS, DERIVATION_SHARD_LABELS].join(','))
                 .eq('catalog_name', catalogName),
         'getLiveSpecs_dataPlaneAuthReq'
     ).then(handleSuccess<LiveSpecsExtQuery_DataPlaneAuthReq[]>, handleFailure);
