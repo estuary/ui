@@ -31,8 +31,3 @@ export interface LoadDocumentsResponse {
         status: ProtocolStatus | undefined;
     };
 }
-
-export interface AttemptToReadResponse {
-    range: JournalByteRange;
-    allDocs: JournalRecord<Record<string, any>>[];
-}

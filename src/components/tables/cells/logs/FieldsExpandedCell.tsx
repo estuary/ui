@@ -5,6 +5,7 @@ import ReactJson from '@microlink/react-json-view';
 import { jsonViewTheme, paperBackground } from 'src/context/Theme';
 
 interface Props {
+    decryptFailed: boolean;
     fields: any;
     message: string;
     open: boolean;
@@ -13,6 +14,7 @@ interface Props {
 }
 
 function FieldsExpandedCell({
+    decryptFailed,
     fields,
     open,
     heightChanging,
@@ -48,6 +50,13 @@ function FieldsExpandedCell({
                 </Typography>
 
                 <Divider sx={{ my: 2 }} />
+
+                {decryptFailed ? (
+                    <Typography color="text.secondary" sx={{ mb: 1 }}>
+                        Some values of this log could not be decrypted, and are
+                        not shown.
+                    </Typography>
+                ) : null}
 
                 {fields ? (
                     <Box

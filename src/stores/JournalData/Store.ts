@@ -20,6 +20,7 @@ interface JournalState {
     resetState: () => void;
     taskBrokerAddress: string;
     taskBrokerToken: string;
+    taskReactorAddress: string;
 }
 
 const getInitialState = (): Pick<
@@ -29,12 +30,14 @@ const getInitialState = (): Pick<
     | 'opsLogsJournal'
     | 'taskBrokerAddress'
     | 'taskBrokerToken'
+    | 'taskReactorAddress'
 > => ({
     collectionBrokerAddress: '',
     collectionBrokerToken: '',
     opsLogsJournal: '',
     taskBrokerAddress: '',
     taskBrokerToken: '',
+    taskReactorAddress: '',
 });
 
 const useJournalStore = create<JournalState>()(
@@ -70,6 +73,7 @@ const useJournalStore = create<JournalState>()(
 
                         state.taskBrokerAddress = response.brokerAddress;
                         state.taskBrokerToken = response.brokerToken;
+                        state.taskReactorAddress = response.reactorAddress;
                     }),
                     false,
                     'getTaskAuthToken'

@@ -27,6 +27,7 @@ export interface EntitySetting {
         connectorSelect: string;
         createNew: string;
         details: string;
+        logs: string;
         viewAll: string;
     };
     details: {

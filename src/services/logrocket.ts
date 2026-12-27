@@ -52,6 +52,7 @@ const maskEverythingURLs = [
     '/auth/v1/verify',
     '/authorize/user/',
     '/v1/journals/read',
+    '/v1/overlay/decrypt',
 
     // Support staff make A LOT of these and we do not need them
     'auth_roles?offset',
