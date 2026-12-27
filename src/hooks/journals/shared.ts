@@ -4,7 +4,6 @@ import type {
     ProtocolStatus,
 } from 'data-plane-gateway/types/gen/broker/protocol/broker';
 import type {
-    AttemptToReadResponse,
     JournalByteRange,
     JournalRecord,
     LoadDocumentsProps,
@@ -15,7 +14,7 @@ import { parseJournalDocuments } from 'data-plane-gateway';
 
 import { logRocketConsole, logRocketEvent } from 'src/services/shared';
 import { CustomEvents } from 'src/services/types';
-import { INCREMENT } from 'src/utils/dataPlane-utils';
+import { INCREMENT, MAX_DOCUMENT_SIZE } from 'src/utils/dataPlane-utils';
 import { journalStatusIsError } from 'src/utils/misc-utils';
 
 // Gazette packs message flags into the low 10 bits of a v1 UUID's clock-sequence
@@ -48,8 +47,9 @@ export const hasAckTxnFlag = (uuid: string): boolean => {
     return (flags & ACK_TXN) !== 0;
 };
 
-function isJournalRecord(val: any): val is JournalRecord {
-    return val?._meta?.uuid;
+// Whether to show `val`, which is a record of a journal unless it couldn't be parsed.
+function isShownRecord(val: any): val is JournalRecord {
+    return Boolean(val?._meta?.uuid) && !hasAckTxnFlag(val._meta.uuid);
 }
 
 async function* streamAsyncIterator<T>(stream: ReadableStream<T>) {
@@ -82,6 +82,74 @@ async function readAllDocuments<T>(stream: ReadableStream<T>) {
 
     return accum;
 }
+
+const NEWLINE = '\n'.charCodeAt(0);
+
+interface WholeRecords {
+    // Offset at which the first whole record begins, if there is one.
+    start: number | undefined;
+    // Offset at which the last whole record ends, or undefined if nothing was read.
+    end: number | undefined;
+    records: JournalRecord[];
+}
+
+// Parses the whole records of a journal read. A read that doesn't start at the
+// beginning of a record starts with the end of one, which is skipped. The read
+// before it must end at the returned `start` in order to hold that record.
+const parseWholeRecords = (
+    responses: ProtocolReadResponse[],
+    startsWithRecord: boolean
+): WholeRecords => {
+    const decoder = new TextDecoder();
+    let start: number | undefined;
+    let end: number | undefined;
+    let text = '';
+
+    responses.forEach(({ content, offset }) => {
+        if (!content) {
+            return;
+        }
+
+        const contentStart = Number(offset ?? 0);
+        const bytes = Uint8Array.from(atob(content), (char) =>
+            char.charCodeAt(0)
+        );
+        const lastNewline = bytes.lastIndexOf(NEWLINE);
+
+        if (lastNewline !== -1) {
+            end = contentStart + lastNewline + 1;
+        }
+
+        let skip = 0;
+
+        if (start === undefined) {
+            skip = startsWithRecord ? 0 : bytes.indexOf(NEWLINE) + 1;
+
+            if (!startsWithRecord && skip === 0) {
+                return;
+            }
+
+            start = contentStart + skip;
+        }
+
+        text += decoder.decode(bytes.subarray(skip), { stream: true });
+    });
+
+    // What follows the last newline is empty, or is an incomplete record.
+    const lines = text.split('\n').slice(0, -1);
+
+    const records = lines
+        .map((line) => {
+            try {
+                return JSON.parse(line);
+            } catch {
+                return null;
+            }
+        })
+        .filter(isShownRecord);
+
+    return { start: lines.length > 0 ? start : undefined, end, records };
+};
 
 export async function loadDocuments({
     journalName,
@@ -159,11 +227,8 @@ export async function loadDocuments({
     // Future work is needed to full break this hook up into the stand alone pieces that are needed.
     //  More than likely we can have a hook for "readingByDoc" and one for "readingByByte" and have those
     //  share common functions
-    const attemptToRead = async (
-        readStart: number,
-        readEnd: number
-    ): Promise<AttemptToReadResponse> => {
-        const stream = (
+    const openRead = async (readStart: number, readEnd: number) =>
+        (
             await client.read({
                 journal: journalName,
                 offset: `${readStart}`,
@@ -171,23 +236,10 @@ export async function loadDocuments({
             })
         ).unwrap();
 
-        // Read all the documents
-        const allDocs = await readAllDocuments(parseJournalDocuments(stream));
+    const readResponses = async (readStart: number, readEnd: number) =>
+        readAllDocuments(await openRead(readStart, readEnd));
 
-        // TODO: Instead of inefficiently re-reading until we get the desired row count,
-        // we should accumulate documents and shift `head` backwards using `ProtocolReadResponse.offset`
-        return {
-            range: [readStart, readEnd],
-            allDocs: allDocs
-                .filter(isJournalRecord)
-                .filter((record) => !hasAckTxnFlag(record._meta.uuid)),
-        };
-    };
-
-    const getDocumentMinCount = async (
-        minDocCount: number,
-        returnAllDocs?: boolean
-    ) => {
+    const getDocumentMinCount = async (minDocCount: number) => {
         while (
             documents.length < minDocCount &&
             start > 0 &&
@@ -195,36 +247,77 @@ export async function loadDocuments({
         ) {
             attempt += 1;
             start = Math.max(0, start - INCREMENT * attempt);
-            const readResponse = await attemptToRead(start, end);
-            range = readResponse.range;
-            documents = returnAllDocs
-                ? readResponse.allDocs
-                : readResponse.allDocs.slice(minDocCount * -1);
+
+            // TODO: Instead of inefficiently re-reading until we get the desired row count,
+            // we should accumulate documents and shift `head` backwards using `ProtocolReadResponse.offset`
+            const parsed = await readAllDocuments(
+                parseJournalDocuments(await openRead(start, end))
+            );
+
+            range = [start, end];
+            documents = parsed.filter(isShownRecord).slice(minDocCount * -1);
         }
     };
 
-    if (!documentCount) {
-        // If we have provided a start we do not want to mess with it. Otherwise, we might
-        //  end up fetching data that was already previously fetched.
-        start = providedStart ? start : Math.max(0, start - maxBytes);
+    // Older records may have expired. The metadata is of a read from offset zero,
+    // which the broker moves forward to the oldest record that remains.
+    const oldest = Math.min(Number(metadataResponse.offset ?? 0), end);
 
-        // Make sure we are actually trying to load data. If the start and end are the same
-        //  that usually means we are loading newer documents but there is nothing newer to load
-        if (start !== end) {
-            const readResponse = await attemptToRead(start, end);
-            range = readResponse.range;
-            documents = readResponse.allDocs;
+    // Reads the records before `end`. A window that begins part way through a record
+    // starts at the next one, so that the next older window ends where this one
+    // starts and holds the whole record. A window with nothing to show is widened.
+    const readOlderRecords = async () => {
+        for (
+            let size = maxBytes;
+            ;
+            size = Math.min(size * 4, MAX_DOCUMENT_SIZE)
+        ) {
+            const windowStart = Math.max(oldest, end - size);
+            const whole = parseWholeRecords(
+                await readResponses(windowStart, end),
+                windowStart === oldest
+            );
 
-            if (documents.length === 0) {
-                logRocketConsole(
-                    CustomEvents.JOURNAL_DATA_MAX_BYTES_NOT_ENOUGH
-                );
-                // If we didn't get anything go ahead and try to keep reading more data until we get something back
-                await getDocumentMinCount(1, true);
+            // An older window must reach the records that are already loaded. If
+            // the read was cut short then load nothing, so that it's tried again.
+            if (end !== head && whole.end !== end) {
+                start = end;
+                range = [end, end];
+                return;
             }
+
+            // A start of zero means that there's nothing older to read.
+            start = windowStart === oldest ? 0 : (whole.start ?? windowStart);
+            range = [start, whole.end ?? end];
+            documents = whole.records;
+
+            if (
+                documents.length > 0 ||
+                windowStart === oldest ||
+                size >= MAX_DOCUMENT_SIZE
+            ) {
+                return;
+            }
+
+            logRocketConsole(CustomEvents.JOURNAL_DATA_MAX_BYTES_NOT_ENOUGH);
         }
-    } else {
-        await getDocumentMinCount(documentCount, false);
+    };
+
+    if (documentCount) {
+        await getDocumentMinCount(documentCount);
+    } else if (!providedStart && oldest === end) {
+        // Everything older has expired.
+        range = [0, end];
+    } else if (!providedStart) {
+        await readOlderRecords();
+    } else if (start !== end) {
+        // The start is the end of a prior read, so a record begins there. If the
+        // start and end are the same then nothing newer has been written. The next
+        // read starts after the last whole record, in case this one was cut short.
+        const whole = parseWholeRecords(await readResponses(start, end), true);
+
+        documents = whole.records;
+        range = [start, whole.end ?? start];
     }
 
     return {

@@ -209,7 +209,7 @@ const getInitialState = (
                 }
 
                 // Helper props for future calls and scrolling
-                state.olderFinished = Boolean(olderFinished);
+                state.olderFinished = state.olderFinished || olderFinished;
                 state.fetchingMore = false;
 
                 // If we have docs lets make sure we keep local state updated
