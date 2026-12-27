@@ -7,6 +7,7 @@ import FieldsExpandedCell from 'src/components/tables/cells/logs/FieldsExpandedC
 import LevelCell from 'src/components/tables/cells/logs/LevelCell';
 import MessageCell from 'src/components/tables/cells/logs/MessageCell';
 import TimestampCell from 'src/components/tables/cells/logs/TimestampCell';
+import { useDecryptedLog } from 'src/hooks/journals/useDecryptedLog';
 
 interface RowProps {
     row: OpsLogFlowDocument;
@@ -21,19 +22,27 @@ export function LogsTableColumns({
     open,
     heightChanging,
 }: RowProps) {
+    const { log, hasOverlay, failed } = useDecryptedLog(row);
+
     return (
-        <Stack ref={sizeRef}>
+        <Stack
+            ref={sizeRef}
+            // Rows with an overlay are masked by LogRocket and ignored by PostHog.
+            data-private={hasOverlay ? true : undefined}
+            className={hasOverlay ? 'ph-no-capture' : undefined}
+        >
             <Box>
                 <LevelCell expanded={open} row={row} />
 
                 <TimestampCell ts={row.ts} />
 
-                <MessageCell message={row.message} fields={row.fields} />
+                <MessageCell message={log.message} fields={log.fields} />
             </Box>
             <FieldsExpandedCell
-                fields={row.fields}
+                decryptFailed={failed}
+                fields={log.fields}
                 uuid={row._meta.uuid}
-                message={row.message}
+                message={log.message}
                 open={open}
                 heightChanging={heightChanging}
             />
