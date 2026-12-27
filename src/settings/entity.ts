@@ -31,6 +31,7 @@ export const ENTITY_SETTINGS: { [k in Entity]: EntitySetting } = {
             connectorSelect: authenticatedRoutes.captures.create.fullPath,
             createNew: authenticatedRoutes.captures.create.new.fullPath,
             details: authenticatedRoutes.captures.details.overview.fullPath,
+            logs: authenticatedRoutes.captures.details.ops.fullPath,
             viewAll: authenticatedRoutes.captures.fullPath,
         },
         details: {
@@ -76,6 +77,7 @@ export const ENTITY_SETTINGS: { [k in Entity]: EntitySetting } = {
             connectorSelect: authenticatedRoutes.collections.create.fullPath,
             createNew: authenticatedRoutes.collections.create.new.fullPath,
             details: authenticatedRoutes.collections.details.overview.fullPath,
+            logs: authenticatedRoutes.collections.details.ops.fullPath,
             viewAll: authenticatedRoutes.collections.fullPath,
         },
         details: {
@@ -119,6 +121,7 @@ export const ENTITY_SETTINGS: { [k in Entity]: EntitySetting } = {
             createNew: authenticatedRoutes.materializations.create.new.fullPath,
             details:
                 authenticatedRoutes.materializations.details.overview.fullPath,
+            logs: authenticatedRoutes.materializations.details.ops.fullPath,
             viewAll: authenticatedRoutes.materializations.fullPath,
         },
         details: {
